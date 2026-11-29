@@ -124,7 +124,7 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
 
     private fun startLocal(channel: Channel, mimeType: String?, startPositionMs: Long) {
         val http = DefaultHttpDataSource.Factory()
-            .setUserAgent(channel.userAgent ?: "NovaIPTV/1.0 (Android) ExoPlayer")
+            .setUserAgent(channel.userAgent ?: com.novaiptv.player.data.Http.PLAYER_USER_AGENT)
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15_000)
             .setReadTimeoutMs(20_000)

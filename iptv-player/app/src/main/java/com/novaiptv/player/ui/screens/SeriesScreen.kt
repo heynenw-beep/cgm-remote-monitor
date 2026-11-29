@@ -60,17 +60,21 @@ import com.novaiptv.player.ui.theme.Nova
 fun SeriesScreen(vm: AppViewModel) {
     val library by vm.library.collectAsState()
     val progress by vm.progress.collectAsState()
+    val loaded by vm.episodes.collectAsState()
     val shows = library.shows
     var showName by rememberSaveable { mutableStateOf<String?>(null) }
-    val show = shows.firstOrNull { it.name == showName } ?: remember(shows, progress) {
+    val picked = shows.firstOrNull { it.name == showName } ?: remember(shows, progress) {
         // Default: the show you watched most recently.
         shows.maxByOrNull { s -> s.episodes.maxOfOrNull { progress[it.channel.key]?.updated ?: 0 } ?: 0 }
     }
+    LaunchedEffect(picked?.infoUrl) { picked?.let(vm::loadEpisodes) }
+    val show = remember(picked, loaded) { picked?.let(vm::withEpisodes) }
+    val episodesPending = show != null && show.infoUrl != null && show.infoUrl !in loaded
     val resume = remember(show, progress) { show?.let { resumeEpisode(it, progress) } }
-    var season by remember(show) { mutableIntStateOf(resume?.season ?: show?.seasons?.firstOrNull() ?: 1) }
+    var season by remember(show?.name, show?.episodes?.size) { mutableIntStateOf(resume?.season ?: show?.seasons?.firstOrNull() ?: 1) }
     val primary = remember { FocusRequester() }
     val episodesFocus = remember { FocusRequester() }
-    LaunchedEffect(show?.name) { runCatching { primary.requestFocus() } }
+    LaunchedEffect(show?.name, show?.episodes?.isNotEmpty()) { runCatching { primary.requestFocus() } }
 
     NovaScaffold(vm, RailItem.SERIES) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -91,13 +95,17 @@ fun SeriesScreen(vm: AppViewModel) {
                     maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(0.6f),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (episodesPending) Tag("Loading episodes…")
+                    else if (show.episodes.isEmpty()) Tag("No episodes available")
                     show.episodes.firstNotNullOfOrNull { it.channel.quality }?.let { Tag(it) }
-                    Tag("${show.seasons.size} Season${if (show.seasons.size > 1) "s" else ""}")
-                    Tag("${show.episodes.size} Episodes")
+                    if (show.episodes.isNotEmpty()) {
+                        Tag("${show.seasons.size} Season${if (show.seasons.size > 1) "s" else ""}")
+                        Tag("${show.episodes.size} Episodes")
+                    }
                 }
                 VSpace(16.dp)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val target = resume ?: show.episodes.first()
+                val target = resume ?: show.episodes.firstOrNull()
+                if (target != null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val started = progress[target.channel.key]?.inProgress == true
                     PillButton(
                         "${if (started) "Resume" else "Play"} S${target.season} E${target.number}",

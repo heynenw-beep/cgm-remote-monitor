@@ -91,6 +91,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _epgVersion = MutableStateFlow(0)
     val epgVersion: StateFlow<Int> = _epgVersion.asStateFlow()
 
+    /** Episodes of Xtream series, loaded when a show is opened (key = show.infoUrl). */
+    private val _episodes = MutableStateFlow<Map<String, List<com.novaiptv.player.data.Episode>>>(emptyMap())
+    val episodes: StateFlow<Map<String, List<com.novaiptv.player.data.Episode>>> = _episodes.asStateFlow()
+    private val episodeErrors = HashSet<String>()
+
+    fun loadEpisodes(show: Show) {
+        val url = show.infoUrl ?: return
+        if (url in _episodes.value || url in episodeErrors) return
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { com.novaiptv.player.data.XtreamClient.loadEpisodes(url, show.name, show.group) }
+                .onSuccess { list -> _episodes.update { it + (url to list) } }
+                .onFailure { episodeErrors += url; _episodes.update { it + (url to emptyList()) } }
+        }
+    }
+
+    /** The show with its episodes (loaded on demand for Xtream series). */
+    fun withEpisodes(show: Show): Show =
+        if (show.infoUrl == null) show else show.copy(episodes = _episodes.value[show.infoUrl].orEmpty())
+
     private val _logoCache = MutableStateFlow(LogoCacheStatus())
     val logoCache: StateFlow<LogoCacheStatus> = _logoCache.asStateFlow()
 
@@ -276,9 +295,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun continueWatching(): Channel? {
         val lib = _library.value
         val vod = progress.value.entries.filter { it.value.inProgress }.sortedByDescending { it.value.updated }
-            .firstNotNullOfOrNull { lib.byKey[it.key] }
-        return vod ?: lastPlayed.value?.let { lib.byKey[it] }
+            .firstNotNullOfOrNull { e -> lib.byKey[e.key] ?: loadedEpisode(e.key) }
+        return vod ?: lastPlayed.value?.let { lib.byKey[it] ?: loadedEpisode(it) }
     }
+
+    private fun loadedEpisode(key: String): Channel? =
+        _episodes.value.values.asSequence().flatten().firstOrNull { it.channel.key == key }?.channel
 
     fun play(channel: Channel) {
         val lib = _library.value
@@ -286,7 +308,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             ContentType.LIVE -> lib.live.filter { it.group == channel.group }
             ContentType.RADIO -> lib.radio.filter { it.group == channel.group }
             ContentType.MOVIE -> lib.movies.filter { it.group == channel.group }
-            ContentType.SERIES -> lib.shows.firstOrNull { s -> s.episodes.any { it.channel.key == channel.key } }
+            ContentType.SERIES -> (lib.shows.map(::withEpisodes))
+                .firstOrNull { s -> s.episodes.any { it.channel.key == channel.key } }
                 ?.episodes?.map { it.channel } ?: listOf(channel)
         }
         openPlayer(channel, queue)

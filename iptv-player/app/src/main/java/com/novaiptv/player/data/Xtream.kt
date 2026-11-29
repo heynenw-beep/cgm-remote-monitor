@@ -1,0 +1,183 @@
+package com.novaiptv.player.data
+
+import android.net.Uri
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.URLEncoder
+
+/**
+ * Xtream Codes panel credentials, taken from a `…/get.php?username=…&password=…` link
+ * (or a `player_api.php` link).
+ */
+data class XtreamLogin(val baseUrl: String, val username: String, val password: String) {
+
+    private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
+
+    fun api(action: String? = null, extra: String = ""): String =
+        "$baseUrl/player_api.php?username=${enc(username)}&password=${enc(password)}" +
+            (action?.let { "&action=$it" } ?: "") + extra
+
+    val xmltvUrl: String get() = "$baseUrl/xmltv.php?username=${enc(username)}&password=${enc(password)}"
+
+    fun liveUrl(id: String) = "$baseUrl/live/$username/$password/$id.ts"
+    fun movieUrl(id: String, ext: String) = "$baseUrl/movie/$username/$password/$id.${ext.ifBlank { "mp4" }}"
+    fun episodeUrl(id: String, ext: String) = "$baseUrl/series/$username/$password/$id.${ext.ifBlank { "mp4" }}"
+
+    companion object {
+        fun fromUrl(url: String): XtreamLogin? {
+            val uri = runCatching { Uri.parse(url.trim()) }.getOrNull() ?: return null
+            if (uri.scheme?.startsWith("http") != true || uri.host.isNullOrBlank()) return null
+            val user = uri.getQueryParameter("username") ?: return null
+            val pass = uri.getQueryParameter("password") ?: return null
+            val path = uri.path.orEmpty()
+            val dir = path.substringBeforeLast('/', "")
+            val base = "${uri.scheme}://${uri.encodedAuthority}$dir".trimEnd('/')
+            return XtreamLogin(base, user, pass)
+        }
+    }
+}
+
+/**
+ * Loads a whole Xtream library through `player_api.php` — the API used by most IPTV apps —
+ * for providers that disable the get.php M3U export. Series episodes are loaded on demand.
+ */
+class XtreamClient(private val login: XtreamLogin) {
+
+    private fun get(url: String): String {
+        var last: Exception? = null
+        for (ua in Http.PLAYLIST_USER_AGENTS) {
+            try {
+                val body = Http.readText(url, ua).trim()
+                if (body.startsWith("{") || body.startsWith("[")) return body
+                last = IllegalStateException("Unexpected answer from the provider")
+            } catch (e: HttpStatusException) {
+                last = e
+            }
+        }
+        throw last ?: IllegalStateException("No answer from the provider")
+    }
+
+    private fun array(action: String): JSONArray {
+        val body = get(login.api(action))
+        return if (body.startsWith("[")) JSONArray(body) else JSONArray()
+    }
+
+    private fun categories(action: String): Map<String, String> {
+        val arr = array(action)
+        return (0 until arr.length()).associate {
+            val o = arr.getJSONObject(it)
+            o.optString("category_id") to o.optString("category_name").ifBlank { "Uncategorized" }
+        }
+    }
+
+    /** Verifies the login; throws a readable error when the account is refused or expired. */
+    fun checkAccount() {
+        val info = JSONObject(get(login.api())).optJSONObject("user_info")
+            ?: throw IllegalStateException("This server does not look like an Xtream Codes panel")
+        if (info.optString("auth") == "0") throw IllegalStateException("Login refused by the provider: check username and password")
+        val status = info.optString("status")
+        if (status.isNotBlank() && !status.equals("Active", true)) throw IllegalStateException("Provider account status: $status")
+    }
+
+    fun loadLibrary(): List<Channel> {
+        checkAccount()
+        val out = ArrayList<Channel>()
+
+        val liveCats = categories("get_live_categories")
+        array("get_live_streams").forEachObject { o ->
+            val id = o.optString("stream_id").ifBlank { return@forEachObject }
+            val radio = o.optString("stream_type").contains("radio", true)
+            out += Channel(
+                name = o.optString("name").trim(),
+                url = login.liveUrl(id),
+                logo = o.optString("stream_icon").takeIf { it.startsWith("http") },
+                group = liveCats[o.optString("category_id")] ?: "Uncategorized",
+                tvgId = o.optString("epg_channel_id").takeIf { it.isNotBlank() && it != "null" },
+                type = if (radio) ContentType.RADIO else ContentType.LIVE,
+            )
+        }
+
+        val vodCats = categories("get_vod_categories")
+        array("get_vod_streams").forEachObject { o ->
+            val id = o.optString("stream_id").ifBlank { return@forEachObject }
+            out += Channel(
+                name = o.optString("name").trim(),
+                url = login.movieUrl(id, o.optString("container_extension")),
+                logo = o.optString("stream_icon").takeIf { it.startsWith("http") },
+                group = vodCats[o.optString("category_id")] ?: "Movies",
+                tvgId = null,
+                type = ContentType.MOVIE,
+            )
+        }
+
+        // Each series becomes one entry pointing at its get_series_info call; episodes load when opened.
+        val seriesCats = categories("get_series_categories")
+        array("get_series").forEachObject { o ->
+            val id = o.optString("series_id").ifBlank { return@forEachObject }
+            out += Channel(
+                name = o.optString("name").trim(),
+                url = login.api("get_series_info", "&series_id=$id"),
+                logo = o.optString("cover").takeIf { it.startsWith("http") },
+                group = seriesCats[o.optString("category_id")] ?: "Series",
+                tvgId = null,
+                type = ContentType.SERIES,
+            )
+        }
+        return out
+    }
+
+    companion object {
+        fun isSeriesInfoUrl(url: String) = url.contains("action=get_series_info")
+
+        /** Fetches the episodes of one series from its get_series_info URL. */
+        fun loadEpisodes(infoUrl: String, showName: String, group: String): List<Episode> {
+            val login = XtreamLogin.fromUrl(infoUrl) ?: return emptyList()
+            val json = JSONObject(XtreamClient(login).get(infoUrl))
+            val cover = json.optJSONObject("info")?.optString("cover")?.takeIf { it.startsWith("http") }
+            val seasons = json.optJSONObject("episodes") ?: return emptyList()
+            val out = ArrayList<Episode>()
+            seasons.keys().forEach { key ->
+                seasons.optJSONArray(key)?.forEachObject { e ->
+                    val season = e.optString("season").toIntOrNull() ?: key.toIntOrNull() ?: 1
+                    val number = e.optString("episode_num").toIntOrNull() ?: (out.size + 1)
+                    val title = e.optString("title").trim()
+                    val image = e.optJSONObject("info")?.optString("movie_image")?.takeIf { it.startsWith("http") }
+                    val channel = Channel(
+                        name = "$showName S%02d E%02d".format(season, number),
+                        url = login.episodeUrl(e.optString("id"), e.optString("container_extension")),
+                        logo = image ?: cover,
+                        group = group,
+                        tvgId = null,
+                        type = ContentType.SERIES,
+                    )
+                    out += Episode(channel, season, number, title.removePrefix(showName).trim(' ', '-', '|', ':').ifBlank { "Episode $number" })
+                }
+            }
+            return out.sortedWith(compareBy({ it.season }, { it.number }))
+        }
+    }
+}
+
+private inline fun JSONArray.forEachObject(block: (JSONObject) -> Unit) {
+    for (i in 0 until length()) optJSONObject(i)?.let(block)
+}
+
+/** Writes channels as an extended M3U, so Xtream libraries share the M3U cache format. */
+object M3uWriter {
+    fun write(channels: List<Channel>, epgUrl: String?): String = buildString {
+        append("#EXTM3U")
+        epgUrl?.let { append(" url-tvg=\"").append(it.q()).append('"') }
+        append('\n')
+        channels.forEach { c ->
+            append("#EXTINF:-1")
+            c.tvgId?.let { append(" tvg-id=\"").append(it.q()).append('"') }
+            c.logo?.let { append(" tvg-logo=\"").append(it.q()).append('"') }
+            append(" group-title=\"").append(c.group.q()).append('"')
+            append(" nova-type=\"").append(c.type.name.lowercase()).append('"')
+            append(',').append(c.name.replace('\n', ' ')).append('\n')
+            append(c.url).append('\n')
+        }
+    }
+
+    private fun String.q() = replace('"', '\'')
+}

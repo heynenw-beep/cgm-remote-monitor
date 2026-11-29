@@ -103,6 +103,8 @@ object M3uParser {
 
     internal fun classify(group: String, url: String, attrs: Map<String, String>): ContentType {
         val path = url.substringBefore('?').lowercase()
+        // Written by M3uWriter for libraries loaded through the Xtream API.
+        attrs["nova-type"]?.let { t -> ContentType.entries.firstOrNull { it.name.equals(t, true) } }?.let { return it }
         return when {
             attrs["radio"].equals("true", ignoreCase = true) -> ContentType.RADIO
             group.contains("radio", ignoreCase = true) -> ContentType.RADIO

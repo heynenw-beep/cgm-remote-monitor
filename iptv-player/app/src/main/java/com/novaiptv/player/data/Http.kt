@@ -9,16 +9,32 @@ import java.util.zip.GZIPInputStream
 object Http {
     const val USER_AGENT = "NovaIPTV/1.0 (Android)"
 
+    /**
+     * IPTV panels often return an empty page to unknown apps. These player user-agents are
+     * tried in order when downloading playlists; the first one is also used for streams.
+     */
+    const val PLAYER_USER_AGENT = "VLC/3.0.20 LibVLC/3.0.20"
+    val PLAYLIST_USER_AGENTS = listOf(
+        PLAYER_USER_AGENT,
+        "okhttp/4.12.0",
+        "Mozilla/5.0 (Linux; Android 12; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+        USER_AGENT,
+    )
+
+    /** Downloads a text resource (gzip handled). */
+    fun readText(url: String, userAgent: String = USER_AGENT): String =
+        maybeGunzip(open(url, userAgent)).use { it.bufferedReader().readText() }
+
     /** GET with manual redirect handling (HttpURLConnection won't follow http <-> https). */
-    fun open(url: String): InputStream {
+    fun open(url: String, userAgent: String = USER_AGENT): InputStream {
         var target = URL(url)
         repeat(6) {
             val c = target.openConnection() as HttpURLConnection
             c.connectTimeout = 15_000
             c.readTimeout = 60_000
             c.instanceFollowRedirects = false
-            c.setRequestProperty("User-Agent", USER_AGENT)
-            c.setRequestProperty("Accept-Encoding", "gzip")
+            c.setRequestProperty("User-Agent", userAgent)
+            c.setRequestProperty("Accept", "*/*")
             val code = c.responseCode
             if (code in 300..399) {
                 val location = c.getHeaderField("Location") ?: error("Redirect without location")
@@ -26,9 +42,8 @@ object Http {
                 target = URL(target, location)
                 return@repeat
             }
-            if (code !in 200..299) error("Server answered HTTP $code")
-            val body = c.inputStream
-            return if (c.contentEncoding.equals("gzip", true)) GZIPInputStream(body) else body
+            if (code !in 200..299) throw HttpStatusException(code)
+            return c.inputStream
         }
         error("Too many redirects")
     }
@@ -42,3 +57,16 @@ object Http {
         return if (m1 == 0x1f && m2 == 0x8b) GZIPInputStream(b, 64 * 1024) else b
     }
 }
+
+class HttpStatusException(val code: Int) : java.io.IOException(
+    when (code) {
+        401, 403 -> "The server refused access (HTTP $code). Check your username / password or subscription."
+        404 -> "Not found on the server (HTTP 404). Check the link."
+        else -> "Server answered HTTP $code"
+    },
+)
+
+/** Removes username / password from links before showing them in messages. */
+fun String.redactCredentials(): String =
+    replace(Regex("""(?i)(username|password|user|pass)=[^&\s]*"""), "$1=***")
+        .replace(Regex("""/(live|movie|series)/[^/]+/[^/]+/"""), "/$1/***/***/")

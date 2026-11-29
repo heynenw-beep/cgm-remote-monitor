@@ -2,7 +2,14 @@ package com.novaiptv.player.data
 
 data class Episode(val channel: Channel, val season: Int, val number: Int, val title: String)
 
-data class Show(val name: String, val group: String, val poster: String?, val episodes: List<Episode>) {
+data class Show(
+    val name: String,
+    val group: String,
+    val poster: String?,
+    val episodes: List<Episode>,
+    /** Xtream get_series_info URL when episodes are loaded on demand. */
+    val infoUrl: String? = null,
+) {
     val seasons: List<Int> get() = episodes.map { it.season }.distinct().sorted()
     fun episodesOf(season: Int) = episodes.filter { it.season == season }
 }
@@ -15,7 +22,12 @@ object SeriesGrouper {
 
     fun group(entries: List<Channel>): List<Show> {
         val byShow = LinkedHashMap<String, MutableList<Episode>>()
+        val remote = ArrayList<Show>()
         for (c in entries) {
+            if (XtreamClient.isSeriesInfoUrl(c.url)) {
+                remote += Show(c.name, c.group, c.logo, emptyList(), c.url)
+                continue
+            }
             val m = PATTERN.find(c.name)
             val ep = if (m != null) {
                 val show = m.groupValues[1].trim().ifEmpty { c.group }
@@ -29,7 +41,7 @@ object SeriesGrouper {
         return byShow.map { (name, eps) ->
             val sorted = eps.sortedWith(compareBy({ it.season }, { it.number }))
             Show(name, sorted.first().channel.group, sorted.firstNotNullOfOrNull { it.channel.logo }, sorted)
-        }
+        } + remote
     }
 }
 

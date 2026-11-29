@@ -76,23 +76,75 @@ class PlaylistRepository(private val context: Context) {
         save(current().filterNot { it.id == id })
     }
 
-    /** Downloads (or reads) the playlist source, caches it and returns the parsed channels. */
+    /**
+     * Downloads (or reads) the playlist, caches it and returns the parsed channels.
+     * Remote M3U links are retried with common player user-agents; Xtream Codes links
+     * (get.php?username=…&password=…) fall back to the player_api.php API when the M3U export
+     * is empty or disabled.
+     */
     suspend fun refresh(playlist: Playlist): List<Channel> = withContext(Dispatchers.IO) {
-        val text = open(playlist.source).use { it.bufferedReader().readText() }
-        require(text.contains("#EXTINF", ignoreCase = true) || text.contains("://")) {
-            "\"${playlist.name}\" is not a valid M3U playlist"
+        val remote = playlist.source.startsWith("http://", true) || playlist.source.startsWith("https://", true)
+        var problem: String? = null
+        var text: String? = null
+        if (!remote) {
+            text = open(playlist.source).use { Http.maybeGunzip(it).bufferedReader().readText() }
+            if (!looksLikeM3u(text)) problem = describe(text)
+        } else {
+            for (ua in Http.PLAYLIST_USER_AGENTS) {
+                val body = try {
+                    Http.readText(playlist.source, ua)
+                } catch (e: HttpStatusException) {
+                    problem = e.message; continue
+                } catch (e: java.io.IOException) {
+                    problem = "Cannot reach the server: ${e.message ?: e.javaClass.simpleName}"; continue
+                }
+                if (looksLikeM3u(body)) { text = body; problem = null; break }
+                problem = describe(body)
+            }
         }
+
+        var epg: String? = text?.let { M3uParser.headerEpgUrls(it).joinToString(",").ifBlank { null } }
+        if (text == null || problem != null) {
+            val login = XtreamLogin.fromUrl(playlist.source)
+                ?: throw IllegalStateException(problem ?: "Not a valid M3U playlist")
+            val channels = try {
+                XtreamClient(login).loadLibrary()
+            } catch (e: Exception) {
+                throw IllegalStateException(
+                    listOfNotNull(problem?.let { "M3U link: $it" }, "Provider API: ${e.message ?: e.javaClass.simpleName}")
+                        .joinToString("\n").redactCredentials(),
+                )
+            }
+            if (channels.isEmpty()) throw IllegalStateException("The provider returned an empty channel list")
+            epg = login.xmltvUrl
+            text = M3uWriter.write(channels, epg)
+        }
+
         cacheFile(playlist.id).writeText(text)
         val channels = M3uParser.parse(text)
-        val headerEpg = M3uParser.headerEpgUrls(text).joinToString(",").ifBlank { null }
         save(current().map {
             if (it.id == playlist.id) it.copy(
                 lastUpdated = System.currentTimeMillis(),
                 channelCount = channels.size,
-                epgUrl = it.epgUrl ?: headerEpg,
+                epgUrl = it.epgUrl ?: epg,
             ) else it
         })
         channels
+    }
+
+    private fun looksLikeM3u(text: String) = text.contains("#EXTINF", ignoreCase = true) ||
+        text.lineSequence().any { it.trim().matches(Regex("""(?i)^(https?|rtmp|rtsp|udp)://\S+$""")) }
+
+    /** Short, credential-free description of what the server sent instead of a playlist. */
+    private fun describe(body: String): String {
+        val t = body.trim()
+        return when {
+            t.isEmpty() -> "the server sent an empty answer (it may block this app or have the M3U export disabled)"
+            t.startsWith("<") -> "the server sent a web page instead of a playlist: " +
+                t.replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim().take(80)
+            t.startsWith("{") || t.startsWith("[") -> "the server sent JSON instead of a playlist: ${t.take(80)}"
+            else -> "the server sent ${t.length} characters that are not a playlist: ${t.take(60)}"
+        }.redactCredentials()
     }
 
     /** Returns cached channels, or null if this playlist was never downloaded. */

@@ -16,6 +16,10 @@ It is only a player: it ships no channels and no provider list.
 - **M3U / M3U8 playlists** from a URL (e.g. `get.php?…&type=m3u_plus`) or a local file, or "Open with" on an `.m3u` file.
   Supports `tvg-id`, `tvg-name`, `tvg-logo`, `group-title`, `#EXTGRP`, and `#EXTVLCOPT` user-agent / referrer.
   Playlists are cached on the device and work offline; "Update all" re-downloads them.
+- **Xtream Codes providers**: `get.php?username=…&password=…` links are downloaded with common player user-agents
+  (many panels return an empty page to unknown apps). If the M3U export is empty or disabled, the app logs in through
+  `player_api.php` instead (like most IPTV apps): live channels, radio, movies and series (episodes load when you
+  open a show), with the TV guide from `xmltv.php`. Error messages never show your username / password.
 - **Automatic sorting** into Live TV, Movies, TV Shows (grouped into show → season → episode from `S01E02` / `1x02` names) and Radio.
 - **Channel logos that always show**:
   1. the playlist's `tvg-logo`;

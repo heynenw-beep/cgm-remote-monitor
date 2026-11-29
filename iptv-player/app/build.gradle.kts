@@ -12,8 +12,8 @@ android {
         applicationId = "com.novaiptv.player"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     buildTypes {
@@ -69,6 +69,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // Screenshot tests of the TV layouts (JVM, no emulator needed): ./gradlew testDebugUnitTest
     testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.43.0")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.43.0")
     testImplementation("androidx.compose.ui:ui-test-junit4")
