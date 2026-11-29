@@ -180,7 +180,38 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _library.value = library
     }
 
+    val bufferSeconds: StateFlow<Int> =
+        repo.bufferSeconds.stateIn(viewModelScope, SharingStarted.Eagerly, com.novaiptv.player.playback.PlaybackManager.DEFAULT_BUFFER_SECONDS)
+
+    fun setBufferSeconds(seconds: Int) = viewModelScope.launch { repo.setBufferSeconds(seconds) }
+
+    data class StorageInfo(val imagesBytes: Long = 0, val imagesMaxBytes: Long = 0, val dataBytes: Long = 0)
+
+    private val _storage = MutableStateFlow(StorageInfo())
+    val storage: StateFlow<StorageInfo> = _storage.asStateFlow()
+
+    /** Measures the image cache (logos, posters) and saved playlists / TV guides. */
+    fun refreshStorage() = viewModelScope.launch(Dispatchers.IO) {
+        val app = getApplication<Application>()
+        val disk = app.imageLoader.diskCache
+        val data = app.filesDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+        _storage.value = StorageInfo(disk?.size ?: 0, disk?.maxSize ?: 0, data)
+    }
+
+    /** Empties the logo / poster cache; logos are downloaded again in the background. */
+    fun clearImageCache() {
+        extrasJob?.cancel()
+        extrasJob = viewModelScope.launch(Dispatchers.IO) {
+            getApplication<Application>().imageLoader.let { it.diskCache?.clear(); it.memoryCache?.clear() }
+            refreshStorage().join()
+            prefetchLogos()
+            refreshStorage()
+        }
+    }
+
     init {
+        // Apply the saved buffer (and later changes) to the player.
+        viewModelScope.launch { repo.bufferSeconds.collect { playback.setBufferSeconds(it) } }
         loadAll(forceRefresh = false)
     }
 

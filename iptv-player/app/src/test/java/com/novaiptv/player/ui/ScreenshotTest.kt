@@ -6,7 +6,9 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.novaiptv.player.NovaApp
@@ -62,6 +64,14 @@ class ScreenshotTest {
     @Test fun movies() = shoot("3_movies") { MoviesScreen(vm) }
     @Test fun series() = shoot("4_series") { SeriesScreen(vm) }
     @Test fun settings() = shoot("5_settings") { SettingsScreen(vm) }
+
+    @Test fun settingsBufferAndCache() {
+        compose.setContent { NovaTheme { SettingsScreen(vm) } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Clear logo & poster cache").performScrollTo()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/6_settings_buffer_cache.png")
+    }
 
     // ---------- sample content (generated artwork, no real brands) ----------
 

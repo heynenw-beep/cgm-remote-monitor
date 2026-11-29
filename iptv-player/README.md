@@ -34,6 +34,11 @@ It is only a player: it ships no channels and no provider list.
   or entered manually. Shows the current programme with progress and "Up Next" in the preview panel and player.
 - **Player** (Media3 / ExoPlayer): HLS, MPEG-TS, MP4, MKV, MP3/AAC radio. Retries extension-less URLs as HLS.
   Remote: OK = controls, ▲/▼ or CH+/CH− = zap, ◀/▶ = seek 10 s (movies). Live preview in the channel list.
+- **Playback buffer 0–60 s** (*Settings → Playback buffer*, slider + presets): video loaded before a stream starts
+  and after a stall; at least 15 s is kept loaded ahead while playing. A **buffer gauge** (seconds loaded ahead)
+  shows in the player controls, while buffering and in the live preview; it turns red below 2 s.
+- **Cache gauges** in Settings: logos & posters (512 MB image cache) and saved playlists / TV guides, with a button
+  to clear the image cache (logos are downloaded again automatically).
 - **Resume**: movies and episodes remember their position; "Continue Watching" on Home, "Resume S2 E4" on shows.
 - **Language filter** (All / FR / EN / ES / IT / DE / PT…) in Live TV, Radio, Movies and TV Shows, detected from the
   provider's categories and names (`FR| SPORTS`, `[IT] …`, `UK: …`, `VOSTFR`, `ESPAÑA`…). Multi-select, remembered.

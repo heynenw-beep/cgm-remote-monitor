@@ -54,6 +54,7 @@ import com.novaiptv.player.data.ContentType
 import com.novaiptv.player.ui.AppViewModel
 import com.novaiptv.player.ui.Route
 import com.novaiptv.player.ui.Section
+import com.novaiptv.player.ui.components.BufferGauge
 import com.novaiptv.player.ui.components.ChannelLogo
 import com.novaiptv.player.ui.components.CircleIconButton
 import com.novaiptv.player.ui.components.FocusSurface
@@ -345,7 +346,10 @@ private fun PreviewPanel(
                     Text(formatDuration(ui.duration), style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground)
                 }
             }
-            playing && ui.buffering -> Text("Buffering…", style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground)
+        }
+        if (playing && !casting) {
+            VSpace(8.dp)
+            BufferGauge(ui.buffered, if (ui.buffering) maxOf(vm.playback.bufferSeconds * 1000L, 1_000L) else vm.playback.bufferTargetMs)
         }
         val next = vm.upNext(channel)
         if (next.isNotEmpty()) {

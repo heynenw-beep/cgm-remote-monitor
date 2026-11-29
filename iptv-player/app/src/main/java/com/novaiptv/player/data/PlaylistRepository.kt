@@ -31,6 +31,16 @@ class PlaylistRepository(private val context: Context) {
     private val progressKey = stringPreferencesKey("progress")
     private val historyKey = stringPreferencesKey("history")
     private val languagesKey = stringSetPreferencesKey("languages")
+    private val bufferKey = androidx.datastore.preferences.core.intPreferencesKey("buffer_seconds")
+
+    /** Playback buffer in seconds (0–60). */
+    val bufferSeconds: Flow<Int> = context.store.data.map {
+        it[bufferKey] ?: com.novaiptv.player.playback.PlaybackManager.DEFAULT_BUFFER_SECONDS
+    }
+
+    suspend fun setBufferSeconds(seconds: Int) {
+        context.store.edit { it[bufferKey] = seconds.coerceIn(0, 60) }
+    }
 
     val playlists: Flow<List<Playlist>> = context.store.data.map { decode(it[playlistsKey]) }
     val favorites: Flow<Set<String>> = context.store.data.map { it[favoritesKey] ?: emptySet() }

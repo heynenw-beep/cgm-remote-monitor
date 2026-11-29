@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -271,4 +272,53 @@ fun CastButton(modifier: Modifier = Modifier, size: Dp = 48.dp) {
             modifier = Modifier.size(size * 0.8f),
         )
     }
+}
+
+/**
+ * Buffer gauge: how many seconds of video are loaded ahead, against the target buffer.
+ * Turns red when fewer than 2 seconds are left (playback about to stall).
+ */
+@Composable
+fun BufferGauge(bufferedMs: Long, targetMs: Long, modifier: Modifier = Modifier) {
+    val fraction = if (targetMs > 0) bufferedMs.toFloat() / targetMs else 0f
+    val low = bufferedMs < 2_000
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Text("Buffer", style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground)
+        Spacer(Modifier.width(8.dp))
+        Box(Modifier.width(120.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Nova.Subtle.copy(alpha = 0.5f))) {
+            Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(6.dp).background(if (low) Nova.Live else Nova.Accent))
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            "%.0f s / %d s".format(bufferedMs / 1000f, targetMs / 1000),
+            style = MaterialTheme.typography.labelMedium, color = if (low) Nova.Live else Nova.MutedForeground,
+        )
+    }
+}
+
+/** Storage gauge with a label and "used / total" text. */
+@Composable
+fun StorageGauge(label: String, usedBytes: Long, maxBytes: Long, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Row(Modifier.fillMaxWidth()) {
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = Nova.Foreground, modifier = Modifier.weight(1f))
+            Text(
+                if (maxBytes > 0) "${formatBytes(usedBytes)} / ${formatBytes(maxBytes)}" else formatBytes(usedBytes),
+                style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground,
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        val fraction = if (maxBytes > 0) usedBytes.toFloat() / maxBytes else 0f
+        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Nova.Subtle.copy(alpha = 0.5f))) {
+            Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(8.dp)
+                .background(if (fraction > 0.9f) Nova.Star else Nova.Accent))
+        }
+    }
+}
+
+fun formatBytes(bytes: Long): String = when {
+    bytes >= 1L shl 30 -> "%.1f GB".format(bytes / (1L shl 30).toFloat())
+    bytes >= 1L shl 20 -> "%.0f MB".format(bytes / (1L shl 20).toFloat())
+    bytes >= 1L shl 10 -> "%.0f KB".format(bytes / (1L shl 10).toFloat())
+    else -> "$bytes B"
 }

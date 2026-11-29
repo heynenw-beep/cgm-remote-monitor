@@ -46,6 +46,8 @@ class PlayerUiState(
     val position: Long,
     val duration: Long,
     val isLive: Boolean,
+    /** Milliseconds of media loaded ahead of the playback position. */
+    val buffered: Long,
 )
 
 /** Observes a Player and refreshes position twice per second. */
@@ -56,6 +58,7 @@ fun rememberPlayerUiState(player: Player): PlayerUiState {
     var position by remember(player) { mutableLongStateOf(0L) }
     var duration by remember(player) { mutableLongStateOf(0L) }
     var live by remember(player) { mutableStateOf(false) }
+    var buffered by remember(player) { mutableLongStateOf(0L) }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing }
@@ -69,10 +72,11 @@ fun rememberPlayerUiState(player: Player): PlayerUiState {
             position = player.currentPosition
             duration = player.duration.takeIf { it > 0 } ?: 0L
             live = player.isCurrentMediaItemLive
+            buffered = player.totalBufferedDuration.coerceAtLeast(0)
             delay(500)
         }
     }
-    return PlayerUiState(isPlaying, state == Player.STATE_BUFFERING, position, duration, live)
+    return PlayerUiState(isPlaying, state == Player.STATE_BUFFERING, position, duration, live, buffered)
 }
 
 /** Keeps the screen awake while this composable is shown. */

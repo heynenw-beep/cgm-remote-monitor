@@ -14,6 +14,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.google.android.gms.cast.framework.CastContext
@@ -30,14 +31,56 @@ import kotlinx.coroutines.flow.asStateFlow
 @OptIn(UnstableApi::class)
 class PlaybackManager(private val context: Context) : SessionAvailabilityListener {
 
-    val exoPlayer: ExoPlayer = ExoPlayer.Builder(context).build().apply {
-        playWhenReady = true
-        addListener(object : Player.Listener {
-            override fun onPlayerError(error: PlaybackException) = handleLocalError(error)
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                if (isPlaying) _error.value = null
-            }
-        })
+    /** Seconds of video loaded before playback starts / resumes (user setting, 0–60). */
+    var bufferSeconds: Int = DEFAULT_BUFFER_SECONDS
+        private set
+
+    /** Seconds ExoPlayer tries to keep loaded ahead while playing (shown as the buffer gauge's full scale). */
+    val bufferTargetMs: Long get() = targetBufferMs(bufferSeconds).toLong()
+
+    var exoPlayer: ExoPlayer = buildExoPlayer(bufferSeconds)
+        private set
+
+    private fun buildExoPlayer(seconds: Int): ExoPlayer {
+        val startMs = seconds * 1000
+        val target = targetBufferMs(seconds)
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                /* minBufferMs = */ target,
+                /* maxBufferMs = */ target + 30_000,
+                /* bufferForPlaybackMs = */ startMs,
+                /* bufferForPlaybackAfterRebufferMs = */ maxOf(startMs, 1_000),
+            )
+            .setPrioritizeTimeOverSizeThresholds(true)
+            .build()
+        return ExoPlayer.Builder(context).setLoadControl(loadControl).build().apply {
+            playWhenReady = true
+            addListener(object : Player.Listener {
+                override fun onPlayerError(error: PlaybackException) = handleLocalError(error)
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    if (isPlaying) _error.value = null
+                }
+            })
+        }
+    }
+
+    /**
+     * Changes the buffer. ExoPlayer's buffer sizes are fixed when it is created, so the local player
+     * is rebuilt and the current stream restarted (at the same position for movies).
+     */
+    fun setBufferSeconds(seconds: Int) {
+        val s = seconds.coerceIn(0, 60)
+        if (s == bufferSeconds) return
+        bufferSeconds = s
+        val old = exoPlayer
+        val wasActive = _player.value === old
+        val channel = _nowPlaying.value
+        val position = if (channel?.isVod == true) old.currentPosition.coerceAtLeast(0) else 0L
+        val restart = wasActive && channel != null && old.playbackState != Player.STATE_IDLE
+        exoPlayer = buildExoPlayer(s)
+        if (wasActive) _player.value = exoPlayer
+        old.release()
+        if (restart) play(channel!!, position)
     }
 
     private val castContext: CastContext? =
@@ -192,6 +235,11 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
             PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
         )
+
+        const val DEFAULT_BUFFER_SECONDS = 5
+
+        /** Keep at least 15 s (or the chosen start buffer) loaded ahead. */
+        fun targetBufferMs(seconds: Int) = maxOf(15_000, seconds * 1000)
 
         fun mimeFor(url: String): String? {
             val path = url.substringBefore('?').substringBefore('#').lowercase()

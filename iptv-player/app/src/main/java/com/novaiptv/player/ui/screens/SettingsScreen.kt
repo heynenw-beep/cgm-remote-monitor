@@ -49,7 +49,18 @@ import androidx.compose.ui.unit.dp
 import com.novaiptv.player.data.Playlist
 import com.novaiptv.player.ui.AppViewModel
 import com.novaiptv.player.ui.components.CircleIconButton
+import com.novaiptv.player.ui.components.Chip
 import com.novaiptv.player.ui.components.PillButton
+import com.novaiptv.player.ui.components.StorageGauge
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
+import kotlin.math.roundToInt
 import com.novaiptv.player.ui.theme.Nova
 
 @Composable
@@ -107,6 +118,10 @@ fun SettingsScreen(vm: AppViewModel) {
                 )
                 Spacer(Modifier.height(10.dp))
                 PillButton("Re-download logos", Icons.Rounded.Refresh, { vm.refreshLogos() })
+                Spacer(Modifier.height(28.dp))
+                BufferSettings(vm)
+                Spacer(Modifier.height(28.dp))
+                StorageSettings(vm)
                 Spacer(Modifier.height(20.dp))
                 Text(
                     "Only add playlists you have the right to watch. Nova IPTV is a player: it does not provide any channels.",
@@ -177,4 +192,55 @@ private fun PlaylistRow(playlist: Playlist, onDelete: () -> Unit) {
         }
         CircleIconButton(Icons.Rounded.Delete, "Delete ${playlist.name}", onDelete, size = 44.dp, color = Nova.CardHigh)
     }
+}
+
+/** Playback buffer: 0–60 s, with a slider (D-pad left / right) and quick presets. */
+@Composable
+private fun BufferSettings(vm: AppViewModel) {
+    val saved by vm.bufferSeconds.collectAsState()
+    var value by remember(saved) { mutableFloatStateOf(saved.toFloat()) }
+    Text("Playback buffer", style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
+    Text(
+        "Video loaded in advance before a channel or movie starts. More buffer = fewer freezes on a slow " +
+            "connection, but channels take longer to start. 0 s = start immediately.",
+        style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground,
+    )
+    Spacer(Modifier.height(10.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Slider(
+            value = value,
+            onValueChange = { value = it },
+            onValueChangeFinished = { vm.setBufferSeconds(value.roundToInt()) },
+            valueRange = 0f..60f,
+            steps = 59,
+            modifier = Modifier.weight(1f),
+            colors = SliderDefaults.colors(
+                thumbColor = Nova.Accent, activeTrackColor = Nova.Accent, inactiveTrackColor = Nova.Subtle,
+                activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent,
+            ),
+        )
+        Spacer(Modifier.width(14.dp))
+        Text("${value.roundToInt()} s", style = MaterialTheme.typography.titleLarge, color = Nova.Foreground,
+            modifier = Modifier.width(64.dp))
+    }
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
+        items(listOf(0, 2, 5, 10, 20, 30, 45, 60)) { s ->
+            Chip("$s s", saved == s) { value = s.toFloat(); vm.setBufferSeconds(s) }
+        }
+    }
+}
+
+/** Cache gauges: logos / posters (image cache) and saved playlists / TV guides. */
+@Composable
+private fun StorageSettings(vm: AppViewModel) {
+    val storage by vm.storage.collectAsState()
+    val logoCache by vm.logoCache.collectAsState()
+    LaunchedEffect(logoCache.done / 50, logoCache.running) { vm.refreshStorage() }
+    Text("Cache", style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
+    Spacer(Modifier.height(10.dp))
+    StorageGauge("Logos & posters", storage.imagesBytes, storage.imagesMaxBytes)
+    Spacer(Modifier.height(12.dp))
+    StorageGauge("Playlists & TV guide", storage.dataBytes, 0)
+    Spacer(Modifier.height(12.dp))
+    PillButton("Clear logo & poster cache", Icons.Rounded.Delete, { vm.clearImageCache() })
 }

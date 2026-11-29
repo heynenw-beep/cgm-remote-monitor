@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.novaiptv.player.data.ContentType
 import com.novaiptv.player.ui.AppViewModel
+import com.novaiptv.player.ui.components.BufferGauge
 import com.novaiptv.player.ui.components.CastButton
 import com.novaiptv.player.ui.components.ChannelLogo
 import com.novaiptv.player.ui.components.CircleIconButton
@@ -147,7 +148,12 @@ fun PlayerScreen(vm: AppViewModel) {
             VideoSurface(player, Modifier.fillMaxSize())
         }
 
-        if (ui.buffering) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Nova.Foreground)
+        if (ui.buffering && !casting) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+            CircularProgressIndicator(color = Nova.Accent)
+            Spacer(Modifier.height(14.dp))
+            BufferGauge(ui.buffered, maxOf(vm.playback.bufferSeconds * 1000L, 1_000L),
+                Modifier.background(Color.Black.copy(alpha = 0.6f), MaterialTheme.shapes.small).padding(horizontal = 12.dp, vertical = 8.dp))
+        }
         error?.let {
             Text(
                 it, color = Nova.Foreground, style = MaterialTheme.typography.titleMedium,
@@ -179,6 +185,10 @@ fun PlayerScreen(vm: AppViewModel) {
                             Text(it, style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground, maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.fillMaxWidth(0.6f).padding(top = 4.dp))
                         }
+                    }
+                    if (!casting) {
+                        Spacer(Modifier.height(8.dp))
+                        BufferGauge(ui.buffered, vm.playback.bufferTargetMs)
                     }
                     Spacer(Modifier.height(12.dp))
                     if (ui.duration > 0 && !ui.isLive && !casting) {
