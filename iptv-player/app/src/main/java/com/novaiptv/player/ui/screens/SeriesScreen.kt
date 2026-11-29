@@ -61,11 +61,18 @@ fun SeriesScreen(vm: AppViewModel) {
     val library by vm.library.collectAsState()
     val progress by vm.progress.collectAsState()
     val loaded by vm.episodes.collectAsState()
-    val shows = library.shows
+    val history by vm.history.collectAsState()
+    val languages by vm.languages.collectAsState()
+    var query by rememberSaveable { mutableStateOf("") }
+    val shows = remember(library, languages) { vm.showsFor("", languages) }
+    val available = remember(library) { vm.languagesInShows(library.shows) }
+    val recentShows = remember(library, history) { vm.recentShows() }
+    val results = remember(library, languages, query) { if (query.isBlank()) emptyList() else vm.showsFor(query, languages) }
     var showName by rememberSaveable { mutableStateOf<String?>(null) }
-    val picked = shows.firstOrNull { it.name == showName } ?: remember(shows, progress) {
+    val picked = library.shows.firstOrNull { it.name == showName } ?: remember(shows, recentShows, progress) {
         // Default: the show you watched most recently.
-        shows.maxByOrNull { s -> s.episodes.maxOfOrNull { progress[it.channel.key]?.updated ?: 0 } ?: 0 }
+        recentShows.firstOrNull()
+            ?: shows.maxByOrNull { s -> s.episodes.maxOfOrNull { progress[it.channel.key]?.updated ?: 0 } ?: 0 }
     }
     LaunchedEffect(picked?.infoUrl) { picked?.let(vm::loadEpisodes) }
     val show = remember(picked, loaded) { picked?.let(vm::withEpisodes) }
@@ -83,10 +90,23 @@ fun SeriesScreen(vm: AppViewModel) {
                 Poster(show.name, show.poster, Modifier.align(Alignment.TopEnd).fillMaxWidth(0.6f).fillMaxHeight(0.62f), backdrop = true)
                 Box(Modifier.fillMaxSize().heroScrim())
             }
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 36.dp, top = 30.dp, bottom = 24.dp)) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 36.dp, top = 22.dp, bottom = 24.dp)) {
+                TopBar(vm, query, { query = it }, "Search in TV Shows", Modifier.padding(end = 36.dp))
+                LanguageBar(vm, available, Modifier.padding(top = 6.dp))
+                VSpace(10.dp)
+                if (query.isNotBlank()) {
+                    // Search only looks at TV shows.
+                    SectionTitle(if (results.isEmpty()) "No TV show matches “$query”" else "Results (${results.size})")
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(end = 36.dp, top = 8.dp, bottom = 8.dp)) {
+                        items(results, key = { it.name }) { s ->
+                            ShowCard(s, (screenH * 0.34f).coerceIn(150.dp, 210.dp)) { showName = s.name; query = "" }
+                        }
+                    }
+                    return@Column
+                }
                 if (show == null) {
                     Text("TV Shows", style = MaterialTheme.typography.displayMedium, color = Nova.Foreground)
-                    Text("Your playlists don't contain series.", style = MaterialTheme.typography.bodyLarge, color = Nova.MutedForeground)
+                    Text(if (library.shows.isEmpty()) "Your playlists don't contain series." else "No series in the selected languages.", style = MaterialTheme.typography.bodyLarge, color = Nova.MutedForeground)
                     return@Column
                 }
                 Text(show.group, style = MaterialTheme.typography.labelLarge, color = Nova.Accent)
@@ -128,6 +148,15 @@ fun SeriesScreen(vm: AppViewModel) {
                     }
                 }
                 VSpace(22.dp)
+                if (recentShows.isNotEmpty()) {
+                    SectionTitle("Recently watched")
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(end = 36.dp, top = 8.dp, bottom = 8.dp)) {
+                        items(recentShows, key = { "recent-" + it.name }) { s ->
+                            ShowCard(s, (screenH * 0.32f).coerceIn(140.dp, 200.dp)) { showName = s.name }
+                        }
+                    }
+                    VSpace(18.dp)
+                }
                 SectionTitle("All Series")
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(end = 36.dp, top = 8.dp, bottom = 8.dp)) {
                     items(shows, key = { it.name }) { s ->

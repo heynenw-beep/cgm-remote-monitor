@@ -56,6 +56,7 @@ import com.novaiptv.player.ui.components.formatShort
 import com.novaiptv.player.ui.theme.Nova
 
 private const val ALL = "\u0000all"
+private const val RECENT = "\u0000recent"
 private const val CONTINUE = "\u0000continue"
 private const val WATCHLIST = "\u0000watchlist"
 
@@ -65,15 +66,26 @@ fun MoviesScreen(vm: AppViewModel) {
     val library by vm.library.collectAsState()
     val favorites by vm.favorites.collectAsState()
     val progress by vm.progress.collectAsState()
-    var filter by rememberSaveable { mutableStateOf(ALL) }
-    val groups = remember(library) { library.movies.map { it.group }.distinct() }
-    val movies = remember(library, filter, favorites, progress) {
-        when (filter) {
-            ALL -> library.movies
-            CONTINUE -> library.movies.filter { progress[it.key]?.inProgress == true }
+    val history by vm.history.collectAsState()
+    val languages by vm.languages.collectAsState()
+    var query by rememberSaveable { mutableStateOf("") }
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val recent = remember(library, history) { vm.recentMovies() }
+    val inLanguage = remember(library, languages) { vm.moviesFor("", languages) }
+    val available = remember(library) { vm.languagesIn(library.movies) }
+    val groups = remember(inLanguage) { inLanguage.map { it.group }.distinct() }
+    // "Recently watched" is the default view once something was watched.
+    val filter = chosen ?: if (recent.isNotEmpty()) RECENT else ALL
+    val movies = remember(library, filter, favorites, progress, languages, query, recent) {
+        when {
+            query.isNotBlank() -> vm.moviesFor(query, languages)
+            filter == RECENT -> recent
+            filter == ALL -> inLanguage
+            filter == CONTINUE -> inLanguage.filter { progress[it.key]?.inProgress == true }
                 .sortedByDescending { progress[it.key]?.updated }
-            WATCHLIST -> library.movies.filter { it.key in favorites }
-            else -> library.movies.filter { it.group == filter }
+            filter == WATCHLIST -> inLanguage.filter { it.key in favorites }
+            else -> inLanguage.filter { it.group == filter }
         }
     }
     var selected by remember(movies) { mutableStateOf(movies.firstOrNull()) }
@@ -88,11 +100,18 @@ fun MoviesScreen(vm: AppViewModel) {
                 Poster(hero.name, hero.logo, Modifier.align(Alignment.TopEnd).fillMaxWidth(0.6f).fillMaxHeight(0.82f), backdrop = true)
                 Box(Modifier.fillMaxSize().heroScrim())
             }
-            Column(Modifier.fillMaxSize().padding(start = 36.dp, top = 30.dp)) {
+            Column(Modifier.fillMaxSize().padding(start = 36.dp, top = 22.dp)) {
+                TopBar(vm, query, { query = it }, "Search in Movies", Modifier.padding(end = 36.dp))
+                LanguageBar(vm, available, Modifier.padding(top = 6.dp))
+                VSpace(8.dp)
                 if (hero == null) {
-                    Text("Movies", style = MaterialTheme.typography.displayMedium, color = Nova.Foreground)
+                    Text(if (query.isNotBlank()) "No results" else "Movies", style = MaterialTheme.typography.displayMedium, color = Nova.Foreground)
                     Text(
-                        if (library.movies.isEmpty()) "Your playlists don't contain movies." else "Nothing in this list yet.",
+                        when {
+                            library.movies.isEmpty() -> "Your playlists don't contain movies."
+                            query.isNotBlank() -> "No movie matches “$query” in the selected languages."
+                            else -> "Nothing in this list yet."
+                        },
                         style = MaterialTheme.typography.bodyLarge, color = Nova.MutedForeground,
                     )
                 } else {
@@ -101,13 +120,18 @@ fun MoviesScreen(vm: AppViewModel) {
                 }
                 Spacer(Modifier.weight(1f))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(end = 36.dp, top = 6.dp, bottom = 6.dp)) {
-                    item { Chip("All", filter == ALL) { filter = ALL } }
-                    if (progress.values.any { it.inProgress }) item { Chip("Continue", filter == CONTINUE) { filter = CONTINUE } }
-                    item { Chip("Watchlist", filter == WATCHLIST) { filter = WATCHLIST } }
-                    items(groups) { g -> Chip(g, filter == g) { filter = g } }
+                    if (query.isNotBlank()) {
+                        item { Chip("Results: ${movies.size}", true) { } }
+                    } else {
+                        if (recent.isNotEmpty()) item { Chip("Recently watched", filter == RECENT) { chosen = RECENT } }
+                        item { Chip("All", filter == ALL) { chosen = ALL } }
+                        if (progress.values.any { it.inProgress }) item { Chip("Continue", filter == CONTINUE) { chosen = CONTINUE } }
+                        item { Chip("Watchlist", filter == WATCHLIST) { chosen = WATCHLIST } }
+                        items(groups) { g -> Chip(g, filter == g) { chosen = g } }
+                    }
                 }
                 VSpace(12.dp)
-                val posterH = (screenH * 0.36f).coerceIn(150.dp, 230.dp)
+                val posterH = (screenH * 0.31f).coerceIn(140.dp, 220.dp)
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     contentPadding = PaddingValues(end = 36.dp, top = 12.dp, bottom = 24.dp),
@@ -136,11 +160,12 @@ private fun MovieHero(
 ) {
     Column(modifier) {
         Text(
-            Titles.clean(movie.name).uppercase(), style = MaterialTheme.typography.displayMedium, color = Nova.Foreground,
-            maxLines = 2, overflow = TextOverflow.Ellipsis,
+            Titles.clean(movie.name).uppercase(),
+            style = MaterialTheme.typography.displayMedium.copy(fontSize = MaterialTheme.typography.displayMedium.fontSize * 0.8f),
+            color = Nova.Foreground, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        Text(movie.group, style = MaterialTheme.typography.titleLarge, color = Nova.Accent, maxLines = 1)
-        VSpace(6.dp)
+        Text(movie.group, style = MaterialTheme.typography.titleMedium, color = Nova.Accent, maxLines = 1)
+        VSpace(4.dp)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val meta = listOfNotNull(
                 Titles.year(movie.name)?.toString(),
@@ -157,7 +182,7 @@ private fun MovieHero(
                 Text("${formatShort(progress.remaining)} left", style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground)
             }
         }
-        VSpace(16.dp)
+        VSpace(12.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PillButton(if (progress?.inProgress == true) "Resume" else "Watch Now", Icons.Rounded.PlayArrow, onPlay, primary = true)
             PillButton(if (inWatchlist) "In Watchlist" else "Watchlist", if (inWatchlist) Icons.Rounded.Check else Icons.Rounded.Add, onWatchlist)

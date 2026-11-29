@@ -35,7 +35,13 @@ It is only a player: it ships no channels and no provider list.
 - **Player** (Media3 / ExoPlayer): HLS, MPEG-TS, MP4, MKV, MP3/AAC radio. Retries extension-less URLs as HLS.
   Remote: OK = controls, ▲/▼ or CH+/CH− = zap, ◀/▶ = seek 10 s (movies). Live preview in the channel list.
 - **Resume**: movies and episodes remember their position; "Continue Watching" on Home, "Resume S2 E4" on shows.
-- **Favorites / Watchlist**, search with **voice search** (mic button), side navigation rail, D-pad focus glow.
+- **Language filter** (All / FR / EN / ES / IT / DE / PT…) in Live TV, Radio, Movies and TV Shows, detected from the
+  provider's categories and names (`FR| SPORTS`, `[IT] …`, `UK: …`, `VOSTFR`, `ESPAÑA`…). Multi-select, remembered.
+- **Recently watched**: the last 100 movies / episodes are remembered (survives restarts and playlist updates).
+  Movies opens on "Recently watched", TV Shows shows a "Recently watched" row and opens on your last show.
+- **Search per section**: the search field (and voice search) only searches the section you are in: Live TV,
+  Radio, Movies or TV Shows.
+- **Favorites / Watchlist**, side navigation rail, D-pad focus glow.
 - **Chromecast**: the Cast button sends the current stream to a Chromecast / Google TV using Google's Default Media
   Receiver. Xtream-style `/live/…/123.ts` links are sent as `.m3u8`, because Chromecast can't play raw MPEG-TS.
   Streams that need a custom user-agent / referrer, or that only exist as TS, may not cast.

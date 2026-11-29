@@ -82,10 +82,15 @@ fun ChannelsScreen(vm: AppViewModel, route: Route.Channels) {
     val error by vm.playback.error.collectAsState()
     vm.epgVersion.collectAsState().value
 
-    var query by rememberSaveable(route) { mutableStateOf(route.query) }
-    val section = if (route.section == Section.SEARCH && query.isBlank()) Section.SEARCH else route.section
-    val all = remember(library, section, query, if (section == Section.FAVORITES) favorites else null) {
-        vm.channelsFor(section, query)
+    val languages by vm.languages.collectAsState()
+    var query by rememberSaveable(route) { mutableStateOf("") }
+    val section = route.section
+    val inSection = remember(library, section, if (section == Section.FAVORITES) favorites else null) {
+        vm.channelsFor(section, "", emptySet())
+    }
+    val available = remember(inSection) { vm.languagesIn(inSection) }
+    val all = remember(library, section, query, languages, if (section == Section.FAVORITES) favorites else null) {
+        vm.channelsFor(section, query, languages)
     }
     val groups = remember(all) { vm.groupsOf(all) }
     var group by rememberSaveable(route) { mutableStateOf(ALL) }
@@ -109,7 +114,8 @@ fun ChannelsScreen(vm: AppViewModel, route: Route.Channels) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val compact = maxWidth < 800.dp
             Column(Modifier.fillMaxSize().padding(start = 28.dp, end = 28.dp, top = 22.dp)) {
-                TopBar(vm, query, { query = it; group = ALL }, { query = it }, Modifier.padding(bottom = 18.dp))
+                TopBar(vm, query, { query = it; group = ALL }, "Search in ${section.title}", Modifier.padding(bottom = 6.dp))
+                LanguageBar(vm, available, Modifier.padding(bottom = 10.dp))
                 Row(Modifier.weight(1f)) {
                     // ---- Groups ----
                     LazyColumn(
@@ -122,7 +128,11 @@ fun ChannelsScreen(vm: AppViewModel, route: Route.Channels) {
                         }
                         item(key = ALL) {
                             GroupRow(
-                                when (route.section) { Section.RADIO -> "All Stations"; Section.SEARCH -> "All Results"; else -> "All Channels" },
+                                when {
+                                    query.isNotBlank() -> "All Results"
+                                    route.section == Section.RADIO -> "All Stations"
+                                    else -> "All Channels"
+                                },
                                 all.size, group == ALL, icon = Icons.Rounded.Apps,
                             ) { group = ALL }
                         }
@@ -256,8 +266,7 @@ private fun EmptyState(section: Section, query: String, modifier: Modifier) {
     Column(modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             when {
-                section == Section.SEARCH && query.isBlank() -> "Search your channels"
-                section == Section.SEARCH -> "No results"
+                query.isNotBlank() -> "No results for “$query”"
                 section == Section.FAVORITES -> "No favorites yet"
                 else -> "Nothing here"
             },
@@ -265,10 +274,10 @@ private fun EmptyState(section: Section, query: String, modifier: Modifier) {
         )
         VSpace(8.dp)
         Text(
-            when (section) {
-                Section.SEARCH -> "Type or say a channel, movie or group name."
-                Section.FAVORITES -> "Use the star to add channels here."
-                else -> "Your playlists don't contain this kind of content."
+            when {
+                query.isNotBlank() -> "Only ${section.title} is searched. Check the language filter too."
+                section == Section.FAVORITES -> "Use the star to add channels here."
+                else -> "Nothing matches the selected languages."
             },
             style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground,
         )

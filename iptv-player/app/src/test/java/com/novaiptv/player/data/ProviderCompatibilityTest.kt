@@ -109,6 +109,20 @@ class ProviderCompatibilityTest {
         assertEquals(channels.map { it.name to it.type }, repo.cached(saved)!!.map { it.name to it.type })
     }
 
+    @Test fun historyIsKeptNewestFirstWithoutDuplicates() = runBlocking {
+        val r = repo
+        fun movie(n: String) = Channel(n, "http://x/$n.mp4", null, "FR| Action", null, ContentType.MOVIE)
+        r.addToHistory(HistoryEntry(movie("a"), time = 1))
+        r.addToHistory(HistoryEntry(movie("b"), time = 2))
+        r.addToHistory(HistoryEntry(Channel("Show S01 E02", "http://x/e2.mp4", null, "FR| Series", null, ContentType.SERIES),
+            showName = "Show", showInfoUrl = "http://p/player_api.php?action=get_series_info&series_id=1", time = 3))
+        r.addToHistory(HistoryEntry(movie("a"), time = 4))
+        val h = r.history.first()
+        assertEquals(listOf("a", "Show S01 E02", "b"), h.map { it.channel.name })
+        assertEquals("Show", h[1].showName)
+        assertEquals(ContentType.SERIES, h[1].channel.type)
+    }
+
     @Test fun wrongPasswordGivesReadableErrorWithoutCredentials() {
         m3uExportEnabled = false
         try {

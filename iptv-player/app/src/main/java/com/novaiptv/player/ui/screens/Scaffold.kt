@@ -26,13 +26,16 @@ import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.Radio
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tv
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,9 +76,6 @@ fun NovaScaffold(vm: AppViewModel, selected: RailItem?, content: @Composable Box
             Modifier.fillMaxHeight().width(76.dp).background(Nova.Rail).padding(vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            RailButton(Icons.Rounded.Search, "Search", selected = false, circle = true) {
-                vm.navigateTop(Route.Channels(Section.SEARCH))
-            }
             Spacer(Modifier.weight(0.6f))
             Column(verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 RailItem.entries.forEach { item ->
@@ -106,23 +106,26 @@ private fun RailButton(icon: ImageVector, label: String, selected: Boolean, circ
     }
 }
 
-/** Header: mic + search field on the left; clock, cast, profile on the right. */
+/**
+ * Header: mic + search field (searching only the current section) on the left;
+ * clock, cast, profile on the right. Pass [onQueryChange] = null for no search field.
+ */
 @Composable
 fun TopBar(
     vm: AppViewModel,
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onSearch: (String) -> Unit,
+    query: String = "",
+    onQueryChange: ((String) -> Unit)? = null,
+    placeholder: String = "Search",
     modifier: Modifier = Modifier,
 ) {
     val voice = LocalVoiceSearch.current
     val now = rememberNow()
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Row(
+        if (onQueryChange != null) Row(
             Modifier.widthIn(max = 380.dp).weight(1f, fill = false).clip(RoundedCornerShape(50)).background(Nova.Card),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FocusSurface({ voice { onQueryChange(it); onSearch(it) } }, Modifier.size(44.dp), CircleShape,
+            FocusSurface({ voice { onQueryChange(it) } }, Modifier.size(44.dp), CircleShape,
                 color = Nova.CardHigh, contentDescription = "Voice search") {
                 Icon(Icons.Rounded.Mic, "Voice search", tint = Nova.Foreground, modifier = Modifier.align(Alignment.Center).size(20.dp))
             }
@@ -131,15 +134,19 @@ fun TopBar(
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = Nova.Foreground),
                 cursorBrush = SolidColor(Nova.Accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
+                keyboardActions = KeyboardActions(onSearch = { }),
                 modifier = Modifier.weight(1f).padding(horizontal = 14.dp),
                 decorationBox = { inner ->
-                    Box(Modifier.padding(vertical = 10.dp)) {
-                        if (query.isEmpty()) Text("Search", style = MaterialTheme.typography.bodyLarge, color = Nova.MutedForeground)
+                    Box(Modifier.padding(vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
+                        if (query.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = Nova.MutedForeground)
                         inner()
                     }
                 },
             )
+            if (query.isNotEmpty()) FocusSurface({ onQueryChange("") }, Modifier.size(44.dp), CircleShape,
+                color = Nova.Card, contentDescription = "Clear search") {
+                Icon(Icons.Rounded.Close, "Clear search", tint = Nova.MutedForeground, modifier = Modifier.align(Alignment.Center).size(18.dp))
+            }
         }
         Spacer(Modifier.weight(1f))
         Text(formatTime(now), style = MaterialTheme.typography.titleLarge, color = Nova.Foreground)
@@ -180,3 +187,31 @@ fun Modifier.heroScrim(): Modifier = this
         ),
     )
 
+
+/**
+ * Language filter chips (All, FR, EN, ES, IT…). Multi-select; the choice is saved and shared
+ * by Live TV, Movies and TV Shows.
+ */
+@Composable
+fun LanguageBar(vm: AppViewModel, available: List<String>, modifier: Modifier = Modifier) {
+    val selected by vm.languages.collectAsState()
+    if (available.size <= 1 && selected.isEmpty()) return
+    androidx.compose.foundation.lazy.LazyRow(
+        modifier, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 4.dp, horizontal = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        item {
+            Icon(Icons.Rounded.Language, "Language", tint = Nova.MutedForeground, modifier = Modifier.size(20.dp))
+        }
+        item { com.novaiptv.player.ui.components.Chip("All", selected.isEmpty()) { vm.toggleLanguage(null) } }
+        // Keep selected languages visible even when the current list has none of them.
+        val codes = (available + selected.filter { it !in available }).distinct()
+        items(codes.size) { i ->
+            val code = codes[i]
+            com.novaiptv.player.ui.components.Chip(com.novaiptv.player.data.Languages.label(code), code in selected) {
+                vm.toggleLanguage(code)
+            }
+        }
+    }
+}

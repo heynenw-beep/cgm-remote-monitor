@@ -29,11 +29,50 @@ class PlaylistRepository(private val context: Context) {
     private val favoritesKey = stringSetPreferencesKey("favorites")
     private val lastPlayedKey = stringPreferencesKey("last_played")
     private val progressKey = stringPreferencesKey("progress")
+    private val historyKey = stringPreferencesKey("history")
+    private val languagesKey = stringSetPreferencesKey("languages")
 
     val playlists: Flow<List<Playlist>> = context.store.data.map { decode(it[playlistsKey]) }
     val favorites: Flow<Set<String>> = context.store.data.map { it[favoritesKey] ?: emptySet() }
     val lastPlayed: Flow<String?> = context.store.data.map { it[lastPlayedKey] }
     val progress: Flow<Map<String, WatchProgress>> = context.store.data.map { decodeProgress(it[progressKey]) }
+
+    /** Language filter (FR, EN…); empty = everything. */
+    val languages: Flow<Set<String>> = context.store.data.map { it[languagesKey] ?: emptySet() }
+
+    suspend fun setLanguages(codes: Set<String>) {
+        context.store.edit { it[languagesKey] = codes }
+    }
+
+    /** Recently watched movies / episodes, newest first. */
+    val history: Flow<List<HistoryEntry>> = context.store.data.map { decodeHistory(it[historyKey]) }
+
+    suspend fun addToHistory(entry: HistoryEntry) {
+        context.store.edit { prefs ->
+            val list = listOf(entry) + decodeHistory(prefs[historyKey]).filterNot { it.channel.key == entry.channel.key }
+            prefs[historyKey] = JSONArray().apply {
+                list.take(100).forEach { h ->
+                    put(JSONObject().put("name", h.channel.name).put("url", h.channel.url).put("logo", h.channel.logo ?: "")
+                        .put("group", h.channel.group).put("type", h.channel.type.name)
+                        .put("show", h.showName ?: "").put("info", h.showInfoUrl ?: "").put("t", h.time))
+                }
+            }.toString()
+        }
+    }
+
+    private fun decodeHistory(json: String?): List<HistoryEntry> {
+        if (json.isNullOrBlank()) return emptyList()
+        val arr = JSONArray(json)
+        return (0 until arr.length()).mapNotNull { i ->
+            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+            val type = runCatching { ContentType.valueOf(o.optString("type")) }.getOrDefault(ContentType.MOVIE)
+            HistoryEntry(
+                Channel(o.optString("name"), o.optString("url"), o.optString("logo").ifBlank { null },
+                    o.optString("group"), null, type),
+                o.optString("show").ifBlank { null }, o.optString("info").ifBlank { null }, o.optLong("t"),
+            )
+        }
+    }
 
     /** Remembers where a movie / episode was stopped (kept for the 200 most recent titles). */
     suspend fun saveProgress(key: String, position: Long, duration: Long) {

@@ -64,7 +64,6 @@ fun HomeScreen(vm: AppViewModel) {
     val progress by vm.progress.collectAsState()
     val favorites by vm.favorites.collectAsState()
     vm.lastPlayed.collectAsState().value // recompose when it changes
-    var query by rememberSaveable { mutableStateOf("") }
     val primary = remember { FocusRequester() }
 
     val noPlaylist = playlists.isEmpty() && library.channels.isEmpty()
@@ -86,7 +85,7 @@ fun HomeScreen(vm: AppViewModel) {
             Box(Modifier.fillMaxSize().heroScrim())
 
             Column(Modifier.fillMaxSize().padding(horizontal = 40.dp, vertical = 26.dp)) {
-                TopBar(vm, query, { query = it }, { if (it.isNotBlank()) vm.navigate(Route.Channels(Section.SEARCH, it.trim())) })
+                TopBar(vm)
                 Spacer(Modifier.weight(1f))
 
                 when {

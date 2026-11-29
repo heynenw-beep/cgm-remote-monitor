@@ -12,6 +12,8 @@ import com.novaiptv.player.NovaApp
 import com.novaiptv.player.data.Channel
 import com.novaiptv.player.data.ChannelGroup
 import com.novaiptv.player.data.ContentType
+import com.novaiptv.player.data.HistoryEntry
+import com.novaiptv.player.data.Languages
 import com.novaiptv.player.data.Playlist
 import com.novaiptv.player.data.Programme
 import com.novaiptv.player.data.SeriesGrouper
@@ -36,13 +38,13 @@ import kotlinx.coroutines.sync.withPermit
 
 /** Lists shown with the channel layout (groups | channels | live preview). */
 enum class Section(val title: String) {
-    LIVE("Live TV"), RADIO("Radio"), FAVORITES("Favorites"), SEARCH("Search")
+    LIVE("Live TV"), RADIO("Radio"), FAVORITES("Favorites")
 }
 
 /** Typed routes (no string routes). */
 sealed interface Route {
     data object Home : Route
-    data class Channels(val section: Section, val query: String = "") : Route
+    data class Channels(val section: Section) : Route
     data object Movies : Route
     data object Series : Route
     data object Player : Route
@@ -86,6 +88,56 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         repo.lastPlayed.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val progress: StateFlow<Map<String, WatchProgress>> =
         repo.progress.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+    val history: StateFlow<List<HistoryEntry>> =
+        repo.history.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Selected languages (FR, EN…); empty = show everything. Shared by TV, Movies and Series. */
+    val languages: StateFlow<Set<String>> =
+        repo.languages.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    fun toggleLanguage(code: String?) = viewModelScope.launch {
+        val current = languages.value
+        repo.setLanguages(
+            when {
+                code == null -> emptySet()
+                code in current -> current - code
+                else -> current + code
+            },
+        )
+    }
+
+    fun languageOk(c: Channel, selected: Set<String> = languages.value) = selected.isEmpty() || Languages.of(c) in selected
+    fun languageOk(s: Show, selected: Set<String> = languages.value) = selected.isEmpty() || Languages.of(s) in selected
+
+    /** Recently watched movies (newest first). Uses the current library entry when it still exists. */
+    fun recentMovies(): List<Channel> {
+        val lib = _library.value
+        return history.value.filter { it.channel.type == ContentType.MOVIE }.map { lib.byKey[it.channel.key] ?: it.channel }
+    }
+
+    /** Recently watched shows (newest first). */
+    fun recentShows(): List<Show> {
+        val shows = _library.value.shows
+        return history.value.filter { it.channel.type == ContentType.SERIES }
+            .mapNotNull { h -> shows.firstOrNull { s -> (h.showInfoUrl != null && s.infoUrl == h.showInfoUrl) || s.name == h.showName } }
+            .distinctBy { it.name }
+    }
+
+    /** The show an episode belongs to (M3U series or loaded Xtream episodes). */
+    fun showOf(channel: Channel): Show? {
+        val lib = _library.value
+        lib.shows.firstOrNull { s -> s.episodes.any { it.channel.key == channel.key } }?.let { return it }
+        val infoUrl = _episodes.value.entries.firstOrNull { (_, eps) -> eps.any { it.channel.key == channel.key } }?.key
+        return lib.shows.firstOrNull { it.infoUrl != null && it.infoUrl == infoUrl }
+    }
+
+    private fun remember(channel: Channel) {
+        if (!channel.isVod) return
+        val show = if (channel.type == ContentType.SERIES) showOf(channel) else null
+        viewModelScope.launch {
+            repo.addToHistory(HistoryEntry(channel, show?.name, show?.infoUrl, System.currentTimeMillis()))
+        }
+    }
 
     /** Bumped whenever the program guide is (re)loaded, so screens recompose. */
     private val _epgVersion = MutableStateFlow(0)
@@ -235,20 +287,34 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun toggleFavorite(channel: Channel) = viewModelScope.launch { repo.toggleFavorite(channel.key) }
 
-    fun channelsFor(section: Section, query: String): List<Channel> {
+    /** Channels of one section, filtered by language and by a search limited to that section. */
+    fun channelsFor(section: Section, query: String = "", selected: Set<String> = languages.value): List<Channel> {
         val lib = _library.value
-        return when (section) {
+        val base = when (section) {
             Section.LIVE -> lib.live
             Section.RADIO -> lib.radio
             Section.FAVORITES -> favorites.value.let { fav -> lib.channels.filter { it.key in fav } }
-            Section.SEARCH -> {
-                val q = query.trim()
-                if (q.isEmpty()) emptyList() else lib.channels.filter {
-                    it.name.contains(q, ignoreCase = true) || it.group.contains(q, ignoreCase = true)
-                }
-            }
         }
+        val q = query.trim()
+        return base.filter { languageOk(it, selected) && (q.isEmpty() || matches(it.name, it.group, q)) }
     }
+
+    fun moviesFor(query: String, selected: Set<String> = languages.value): List<Channel> {
+        val q = query.trim()
+        return _library.value.movies.filter { languageOk(it, selected) && (q.isEmpty() || matches(it.name, it.group, q)) }
+    }
+
+    fun showsFor(query: String, selected: Set<String> = languages.value): List<Show> {
+        val q = query.trim()
+        return _library.value.shows.filter { languageOk(it, selected) && (q.isEmpty() || matches(it.name, it.group, q)) }
+    }
+
+    /** Languages found in a list, for the filter chips. */
+    fun languagesIn(channels: List<Channel>) = Languages.available(channels.map(Languages::of))
+    fun languagesInShows(shows: List<Show>) = Languages.available(shows.map(Languages::of))
+
+    private fun matches(name: String, group: String, q: String) =
+        name.contains(q, ignoreCase = true) || group.contains(q, ignoreCase = true)
 
     fun groupsOf(channels: List<Channel>): List<ChannelGroup> =
         channels.groupingBy { it.group }.eachCount().map { ChannelGroup(it.key, it.value) }
@@ -274,6 +340,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val start = if (resume && channel.isVod) progress.value[channel.key]?.takeIf { it.inProgress }?.position ?: 0 else 0
         if (playback.nowPlaying.value?.key != channel.key || start > 0) playback.play(channel, start)
         viewModelScope.launch { repo.setLastPlayed(channel.key) }
+        remember(channel)
         navigate(Route.Player)
     }
 
@@ -284,6 +351,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val next = queue[(index + step).mod(queue.size)]
         playback.play(next)
         viewModelScope.launch { repo.setLastPlayed(next.key) }
+        remember(next)
     }
 
     fun saveProgress(channel: Channel, position: Long, duration: Long) {
@@ -295,7 +363,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun continueWatching(): Channel? {
         val lib = _library.value
         val vod = progress.value.entries.filter { it.value.inProgress }.sortedByDescending { it.value.updated }
-            .firstNotNullOfOrNull { e -> lib.byKey[e.key] ?: loadedEpisode(e.key) }
+            .firstNotNullOfOrNull { e -> lib.byKey[e.key] ?: loadedEpisode(e.key) ?: history.value.firstOrNull { it.channel.key == e.key }?.channel }
+            ?: history.value.firstOrNull()?.let { lib.byKey[it.channel.key] ?: it.channel }
         return vod ?: lastPlayed.value?.let { lib.byKey[it] ?: loadedEpisode(it) }
     }
 

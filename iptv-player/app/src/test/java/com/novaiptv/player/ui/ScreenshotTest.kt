@@ -86,9 +86,9 @@ class ScreenshotTest {
             0xFFEF4444 to 0xFF450A0A, 0xFF8B5CF6 to 0xFF2E1065, 0xFF64748B to 0xFF0F172A,
         ).map { it.first.toInt() to it.second.toInt() }
         val live = listOf(
-            "Wild Planet HD" to "Documentary", "Kids Toon Channel" to "Kids", "Family Cinema" to "Movies",
-            "Discover World HD" to "Documentary", "History Now" to "Documentary", "Sports Arena 4K" to "Sports",
-            "World News 24" to "News", "Metro News" to "News",
+            "Wild Planet HD" to "FR| Documentaires", "Kids Toon Channel" to "EN| Kids", "Family Cinema" to "IT| Cinema",
+            "Discover World HD" to "FR| Documentaires", "History Now" to "EN| Documentary", "Sports Arena 4K" to "ES| Deportes",
+            "World News 24" to "FR| Info", "Metro News" to "EN| News",
         ).mapIndexed { i, (n, g) ->
             val (a, b) = palette[i % palette.size]
             Channel(n, "http://example/live/$i.ts", art(dir, "logo$i", 300, 200, a, b, n.split(' ').first().uppercase()),
@@ -98,15 +98,15 @@ class ScreenshotTest {
             "Civil War (2024) 4K", "Havoc (2025)", "Elio (2025)").mapIndexed { i, n ->
             val (a, b) = palette[(i + 2) % palette.size]
             Channel(n, "http://example/movie/$i.mkv", art(dir, "poster$i", 400, 600, a, b, n.substringBefore(" (")),
-                if (i % 2 == 0) "Action" else "Thriller", null, ContentType.MOVIE)
+                if (i % 2 == 0) "FR| Action" else "EN| Thriller", null, ContentType.MOVIE)
         }
         val series = (1..3).flatMap { s -> (1..6).map { e -> s to e } }.map { (s, e) ->
             Channel("Chrono Fall S0$s E0$e - Episode $e", "http://example/series/$s$e.mp4",
                 art(dir, "chrono", 400, 600, 0xFF0F766E.toInt(), 0xFF111827.toInt(), "CHRONO FALL"),
-                "Sci-Fi / Drama", null, ContentType.SERIES)
+                "FR| Sci-Fi / Drama", null, ContentType.SERIES)
         } + (1..4).map { e ->
             Channel("Harbor Lights S01 E0$e", "http://example/series/h$e.mp4",
-                art(dir, "harbor", 400, 600, 0xFFB45309.toInt(), 0xFF1C1917.toInt(), "HARBOR"), "Drama", null, ContentType.SERIES)
+                art(dir, "harbor", 400, 600, 0xFFB45309.toInt(), 0xFF1C1917.toInt(), "HARBOR"), "IT| Drama", null, ContentType.SERIES)
         }
         val radio = listOf("Jazz FM", "Rock Classics").mapIndexed { i, n ->
             Channel(n, "http://example/radio/$i.mp3", null, "Music", null, ContentType.RADIO)
