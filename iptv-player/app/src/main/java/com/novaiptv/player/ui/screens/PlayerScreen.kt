@@ -1,0 +1,222 @@
+package com.novaiptv.player.ui.screens
+
+import android.view.KeyEvent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.novaiptv.player.data.ContentType
+import com.novaiptv.player.ui.AppViewModel
+import com.novaiptv.player.ui.components.CastButton
+import com.novaiptv.player.ui.components.ChannelLogo
+import com.novaiptv.player.ui.components.CircleIconButton
+import com.novaiptv.player.ui.components.KeepScreenOn
+import com.novaiptv.player.ui.components.Tag
+import com.novaiptv.player.ui.components.VideoSurface
+import com.novaiptv.player.ui.components.formatDuration
+import com.novaiptv.player.ui.components.rememberPlayerUiState
+import com.novaiptv.player.ui.theme.Nova
+import kotlinx.coroutines.delay
+
+/**
+ * Full-screen player.
+ * Remote: OK shows the controls; with controls hidden, Up/Down (or Channel +/-) zap channels
+ * and Left/Right seek 10 s in movies.
+ */
+@Composable
+fun PlayerScreen(vm: AppViewModel) {
+    val channel by vm.playback.nowPlaying.collectAsState()
+    val player by vm.playback.player.collectAsState()
+    val casting by vm.playback.casting.collectAsState()
+    val error by vm.playback.error.collectAsState()
+    val favorites by vm.favorites.collectAsState()
+    val ui = rememberPlayerUiState(player)
+
+    var overlay by remember { mutableStateOf(true) }
+    var interaction by remember { mutableIntStateOf(0) }
+    var tunedAt by remember(channel?.key) { mutableLongStateOf(System.currentTimeMillis()) }
+    val rootFocus = remember { FocusRequester() }
+    val playFocus = remember { FocusRequester() }
+
+    fun poke() { overlay = true; interaction++ }
+
+    LaunchedEffect(interaction, ui.isPlaying) {
+        if (ui.isPlaying) { delay(5000); overlay = false }
+    }
+    LaunchedEffect(overlay) {
+        runCatching { if (overlay) playFocus.requestFocus() else rootFocus.requestFocus() }
+    }
+
+    // Remember where movies / episodes were stopped (every 10 s and when leaving).
+    LaunchedEffect(channel?.key, casting) {
+        while (true) {
+            delay(10_000)
+            channel?.let { vm.saveProgress(it, player.currentPosition, player.duration) }
+        }
+    }
+    DisposableEffect(channel?.key) {
+        val current = channel
+        onDispose { current?.let { vm.saveProgress(it, player.currentPosition, player.duration) } }
+    }
+    vm.epgVersion.collectAsState().value
+    val programme = vm.nowOn(channel)
+
+    KeepScreenOn()
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .focusRequester(rootFocus)
+            .focusable()
+            .onPreviewKeyEvent { e ->
+                if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val code = e.nativeKeyEvent.keyCode
+                when {
+                    code == KeyEvent.KEYCODE_CHANNEL_UP -> { vm.zap(-1); poke(); true }
+                    code == KeyEvent.KEYCODE_CHANNEL_DOWN -> { vm.zap(1); poke(); true }
+                    code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> { vm.playback.togglePause(); poke(); true }
+                    overlay -> { interaction++; false }   // let D-pad move between buttons
+                    code == KeyEvent.KEYCODE_DPAD_UP -> { vm.zap(-1); poke(); true }
+                    code == KeyEvent.KEYCODE_DPAD_DOWN -> { vm.zap(1); poke(); true }
+                    code == KeyEvent.KEYCODE_DPAD_LEFT && channel?.isVod == true -> { player.seekTo((player.currentPosition - 10_000).coerceAtLeast(0)); poke(); true }
+                    code == KeyEvent.KEYCODE_DPAD_RIGHT && channel?.isVod == true -> { player.seekTo(player.currentPosition + 10_000); poke(); true }
+                    code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER -> { poke(); true }
+                    else -> false
+                }
+            }
+            .clickable(remember { MutableInteractionSource() }, indication = null) { if (overlay) overlay = false else poke() },
+    ) {
+        if (casting) {
+            Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                channel?.let { ChannelLogo(it, Modifier.size(200.dp, 130.dp)) }
+                Spacer(Modifier.height(16.dp))
+                Text("Casting to ${vm.playback.castDeviceName ?: "your TV"}", style = MaterialTheme.typography.titleLarge, color = Nova.Foreground)
+            }
+        } else {
+            if (channel?.type == ContentType.RADIO) {
+                channel?.let { ChannelLogo(it, Modifier.align(Alignment.Center).size(300.dp, 200.dp)) }
+            }
+            VideoSurface(player, Modifier.fillMaxSize())
+        }
+
+        if (ui.buffering) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Nova.Foreground)
+        error?.let {
+            Text(
+                it, color = Nova.Foreground, style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.align(Alignment.Center).background(Nova.Live.copy(alpha = 0.85f), MaterialTheme.shapes.medium).padding(16.dp),
+            )
+        }
+
+        AnimatedVisibility(overlay, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 0.25f to Color.Transparent, 0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.9f)),
+                    ),
+                )
+                Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(28.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircleIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", { vm.back() }, size = 48.dp)
+                    Spacer(Modifier.weight(1f))
+                    if (vm.playback.castSupported) CastButton(size = 48.dp)
+                }
+
+                val ch = channel
+                Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 48.dp, vertical = 32.dp)) {
+                    if (ch != null) {
+                        if (!ch.isVod) Tag("Live", Nova.Live)
+                        Spacer(Modifier.height(8.dp))
+                        Text(programme?.title ?: ch.name, style = MaterialTheme.typography.headlineMedium, color = Nova.Foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(if (programme != null) ch.name else ch.group, style = MaterialTheme.typography.bodyLarge, color = Nova.MutedForeground, maxLines = 1)
+                        programme?.description?.let {
+                            Text(it, style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth(0.6f).padding(top = 4.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    if (ui.duration > 0 && !ui.isLive && !casting) {
+                        Slider(
+                            value = (ui.position.toFloat() / ui.duration).coerceIn(0f, 1f),
+                            onValueChange = { player.seekTo((it * ui.duration).toLong()); interaction++ },
+                            colors = SliderDefaults.colors(thumbColor = Nova.Accent, activeTrackColor = Nova.Accent, inactiveTrackColor = Nova.Subtle),
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val elapsed = if (ui.duration > 0 && !ui.isLive) ui.position else System.currentTimeMillis() - tunedAt
+                        Text(formatDuration(elapsed), style = MaterialTheme.typography.titleLarge, color = Nova.Foreground)
+                        if (ui.duration > 0 && !ui.isLive) {
+                            Text(" / " + formatDuration(ui.duration), style = MaterialTheme.typography.titleMedium, color = Nova.MutedForeground)
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                            CircleIconButton(Icons.Rounded.SkipPrevious, "Previous channel", { vm.zap(-1); poke() }, size = 52.dp, color = Color.White.copy(alpha = 0.12f))
+                            CircleIconButton(
+                                if (ui.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                if (ui.isPlaying) "Pause" else "Play",
+                                { vm.playback.togglePause(); poke() },
+                                modifier = Modifier.focusRequester(playFocus), size = 72.dp, color = Color.White.copy(alpha = 0.2f),
+                            )
+                            CircleIconButton(Icons.Rounded.SkipNext, "Next channel", { vm.zap(1); poke() }, size = 52.dp, color = Color.White.copy(alpha = 0.12f))
+                        }
+                        Spacer(Modifier.weight(1f))
+                        if (ch != null) {
+                            val fav = ch.key in favorites
+                            CircleIconButton(
+                                if (fav) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                                if (fav) "Remove from favorites" else "Add to favorites",
+                                { vm.toggleFavorite(ch); poke() }, size = 52.dp, tint = Nova.Star, color = Color.White.copy(alpha = 0.12f),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

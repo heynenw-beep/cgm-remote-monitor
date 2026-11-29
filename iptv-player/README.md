@@ -1,0 +1,85 @@
+# Nova IPTV (working name)
+
+An Android / Android TV player for **your own, legal M3U IPTV playlists**, with Chromecast support.
+It is only a player: it ships no channels and no provider list.
+
+| Home | Live TV |
+|---|---|
+| ![](docs/screenshots/1_home.png) | ![](docs/screenshots/2_live_tv.png) |
+| **Movies** | **TV Shows** |
+| ![](docs/screenshots/3_movies.png) | ![](docs/screenshots/4_series.png) |
+
+*(Screenshots use generated sample artwork. Branding/logo intentionally left out for now.)*
+
+## Features
+
+- **M3U / M3U8 playlists** from a URL (e.g. `get.php?…&type=m3u_plus`) or a local file, or "Open with" on an `.m3u` file.
+  Supports `tvg-id`, `tvg-name`, `tvg-logo`, `group-title`, `#EXTGRP`, and `#EXTVLCOPT` user-agent / referrer.
+  Playlists are cached on the device and work offline; "Update all" re-downloads them.
+- **Automatic sorting** into Live TV, Movies, TV Shows (grouped into show → season → episode from `S01E02` / `1x02` names) and Radio.
+- **Channel logos that always show**:
+  1. the playlist's `tvg-logo`;
+  2. if it's missing or broken, a logo looked up by `tvg-id` or channel name in the open
+     [iptv-org](https://github.com/iptv-org/api) channel database. A snapshot of the index (60k names, 590 KB)
+     ships inside the APK and is refreshed online every week;
+  3. the channel initials as the last fallback.
+
+  After a playlist loads, every channel logo is downloaded in the background into a 512 MB disk cache
+  (cache headers ignored), so lists render instantly and work offline. Progress shows in *Settings → Channel logos*.
+- **TV guide (EPG)**: XMLTV (`.xml` or `.xml.gz`) auto-detected from the playlist header `url-tvg` / `x-tvg-url`,
+  or entered manually. Shows the current programme with progress and "Up Next" in the preview panel and player.
+- **Player** (Media3 / ExoPlayer): HLS, MPEG-TS, MP4, MKV, MP3/AAC radio. Retries extension-less URLs as HLS.
+  Remote: OK = controls, ▲/▼ or CH+/CH− = zap, ◀/▶ = seek 10 s (movies). Live preview in the channel list.
+- **Resume**: movies and episodes remember their position; "Continue Watching" on Home, "Resume S2 E4" on shows.
+- **Favorites / Watchlist**, search with **voice search** (mic button), side navigation rail, D-pad focus glow.
+- **Chromecast**: the Cast button sends the current stream to a Chromecast / Google TV using Google's Default Media
+  Receiver. Xtream-style `/live/…/123.ts` links are sent as `.m3u8`, because Chromecast can't play raw MPEG-TS.
+  Streams that need a custom user-agent / referrer, or that only exist as TS, may not cast.
+- Runs on phones, tablets and Android TV (leanback launcher + banner), Android 7.0+.
+
+## Install
+
+Download `app-release.apk` (from the GitHub Actions artifact **nova-iptv-apk**, or build it) and sideload it:
+
+- **Android TV / Google TV**: enable *Settings → Device preferences → Security → Unknown sources* for your file
+  manager or the "Downloader" app, then open the APK. Or from a PC: `adb connect <tv-ip>` then `adb install app-release.apk`.
+- **Phone**: open the APK and allow "Install unknown apps" for your browser / file manager.
+
+The release APK is signed with the Android debug key so it installs directly. Use your own keystore before
+publishing it anywhere.
+
+## Build
+
+Requires JDK 17+ and the Android SDK (platform 35).
+
+```bash
+cd iptv-player
+./gradlew assembleRelease          # app/build/outputs/apk/release/app-release.apk
+./gradlew testDebugUnitTest        # parser tests + screenshot tests (app/build/outputs/roborazzi/)
+python3 tools/build_logo_index.py <iptv-org api checkout>   # refresh the bundled logo index
+```
+
+## Design
+
+UI built with the [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) design skill
+(`--design-system` for a smart-TV IPTV app → *Dark Mode (OLED)* style, Inter typography; *jetpack-compose* stack
+guidelines: theme tokens, typed routes), adapted to the reference layouts: left navigation rail, cyan focus glow
+and primary actions, orange favorites, red *Live* tag. Tokens live in `ui/theme/Theme.kt`.
+
+Not implemented yet: weather in the header (needs a weather API key), movie synopses / ratings / trailers
+(would need a metadata service such as TMDB with your own API key), user profiles.
+
+## Code map
+
+```
+data/      M3uParser, PlaylistRepository (DataStore + cache), LogoDirectory (iptv-org), EpgRepository (XMLTV),
+           SeriesGrouper / Titles, Http
+playback/  PlaybackManager (ExoPlayer <-> CastPlayer hand-off), CastOptionsProvider
+ui/        AppViewModel (typed routes), theme/, components/, screens/ (Home, Channels, Movies, Series, Player, Settings)
+```
+
+## Credits
+
+- Inter font (SIL Open Font License) by Rasmus Andersson.
+- Channel logo index built from the [iptv-org](https://github.com/iptv-org/database) open database. Logos themselves
+  are not bundled; they are downloaded from their original URLs and remain the property of their owners.

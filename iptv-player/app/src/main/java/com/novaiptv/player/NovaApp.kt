@@ -1,0 +1,40 @@
+package com.novaiptv.player
+
+import android.app.Application
+import coil.ImageLoader
+import coil.ImageLoaderFactory
+import coil.decode.SvgDecoder
+import coil.disk.DiskCache
+import coil.memory.MemoryCache
+import com.novaiptv.player.data.EpgRepository
+import com.novaiptv.player.data.Http
+import com.novaiptv.player.data.LogoDirectory
+import com.novaiptv.player.data.PlaylistRepository
+import com.novaiptv.player.playback.PlaybackManager
+import okhttp3.OkHttpClient
+
+class NovaApp : Application(), ImageLoaderFactory {
+    val repository by lazy { PlaylistRepository(this) }
+    val playback by lazy { PlaybackManager(this) }
+    val logos by lazy { LogoDirectory(this) }
+    val epg by lazy { EpgRepository(this) }
+
+    /**
+     * Channel logos and posters are kept in a 512 MB disk cache and cache headers are ignored,
+     * so once downloaded they show instantly and keep working offline.
+     */
+    override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
+        .okHttpClient {
+            OkHttpClient.Builder()
+                .addInterceptor { chain ->
+                    chain.proceed(chain.request().newBuilder().header("User-Agent", Http.USER_AGENT).build())
+                }
+                .build()
+        }
+        .memoryCache { MemoryCache.Builder(this).maxSizePercent(0.2).build() }
+        .diskCache { DiskCache.Builder().directory(cacheDir.resolve("images")).maxSizeBytes(512L * 1024 * 1024).build() }
+        .respectCacheHeaders(false)
+        .components { add(SvgDecoder.Factory()) }
+        .crossfade(true)
+        .build()
+}

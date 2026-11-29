@@ -1,0 +1,212 @@
+package com.novaiptv.player.playback
+
+import android.content.Context
+import android.net.Uri
+import androidx.annotation.OptIn
+import androidx.media3.cast.CastPlayer
+import androidx.media3.cast.SessionAvailabilityListener
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import com.google.android.gms.cast.framework.CastContext
+import com.novaiptv.player.data.Channel
+import com.novaiptv.player.data.ContentType
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * Owns the local ExoPlayer and, when Google Play services are present, a CastPlayer.
+ * When a Cast session starts the current stream moves to the TV; when it ends it comes back.
+ */
+@OptIn(UnstableApi::class)
+class PlaybackManager(private val context: Context) : SessionAvailabilityListener {
+
+    val exoPlayer: ExoPlayer = ExoPlayer.Builder(context).build().apply {
+        playWhenReady = true
+        addListener(object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) = handleLocalError(error)
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying) _error.value = null
+            }
+        })
+    }
+
+    private val castContext: CastContext? =
+        runCatching { @Suppress("DEPRECATION") CastContext.getSharedInstance(context) }.getOrNull()
+
+    private val castPlayer: CastPlayer? = castContext?.let { ctx ->
+        CastPlayer(ctx).also { it.setSessionAvailabilityListener(this) }
+    }
+
+    /** True when the device can cast (Google Play services available). */
+    val castSupported: Boolean get() = castPlayer != null
+
+    private val _player = MutableStateFlow<Player>(
+        if (castPlayer?.isCastSessionAvailable == true) castPlayer else exoPlayer,
+    )
+    val player: StateFlow<Player> = _player.asStateFlow()
+
+    private val _casting = MutableStateFlow(_player.value === castPlayer)
+    val casting: StateFlow<Boolean> = _casting.asStateFlow()
+
+    private val _nowPlaying = MutableStateFlow<Channel?>(null)
+    val nowPlaying: StateFlow<Channel?> = _nowPlaying.asStateFlow()
+
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error.asStateFlow()
+
+    private var triedHlsFallback = false
+
+    val castDeviceName: String?
+        get() = castContext?.sessionManager?.currentCastSession?.castDevice?.friendlyName
+
+    fun play(channel: Channel, startPositionMs: Long = 0) {
+        _nowPlaying.value = channel
+        _error.value = null
+        triedHlsFallback = false
+        val target = _player.value
+        if (target === castPlayer) {
+            castPlayer.setMediaItem(castMediaItem(channel), startPositionMs)
+            castPlayer.playWhenReady = true
+            castPlayer.prepare()
+        } else {
+            startLocal(channel, mimeFor(channel.url), startPositionMs)
+        }
+    }
+
+    fun togglePause() {
+        val p = _player.value
+        if (p.isPlaying) p.pause() else {
+            if (p.playbackState == Player.STATE_IDLE) _nowPlaying.value?.let { play(it) } else p.play()
+        }
+    }
+
+    fun stop() {
+        _player.value.stop()
+        _nowPlaying.value = null
+    }
+
+    /** Called when the app goes to background. Casting keeps playing on the TV. */
+    fun onBackground() {
+        if (_player.value === exoPlayer) exoPlayer.pause()
+    }
+
+    fun release() {
+        castPlayer?.setSessionAvailabilityListener(null)
+        castPlayer?.release()
+        exoPlayer.release()
+    }
+
+    override fun onCastSessionAvailable() = switchTo(castPlayer!!)
+
+    override fun onCastSessionUnavailable() = switchTo(exoPlayer)
+
+    private fun switchTo(target: Player) {
+        val previous = _player.value
+        if (previous === target) return
+        val channel = _nowPlaying.value
+        val position = if (channel?.isVod == true) previous.currentPosition.coerceAtLeast(0) else 0L
+        previous.stop()
+        previous.clearMediaItems()
+        _player.value = target
+        _casting.value = target === castPlayer
+        channel?.let { play(it, position) }
+    }
+
+    private fun startLocal(channel: Channel, mimeType: String?, startPositionMs: Long) {
+        val http = DefaultHttpDataSource.Factory()
+            .setUserAgent(channel.userAgent ?: "NovaIPTV/1.0 (Android) ExoPlayer")
+            .setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(15_000)
+            .setReadTimeoutMs(20_000)
+        channel.referrer?.let { http.setDefaultRequestProperties(mapOf("Referer" to it)) }
+        val factory = DefaultMediaSourceFactory(DefaultDataSource.Factory(context, http))
+        val source = factory.createMediaSource(baseItem(channel, mimeType))
+        exoPlayer.setMediaSource(source, startPositionMs)
+        exoPlayer.prepare()
+        exoPlayer.play()
+    }
+
+    private fun handleLocalError(error: PlaybackException) {
+        val channel = _nowPlaying.value
+        // Many IPTV servers serve HLS from URLs without a .m3u8 extension: retry once as HLS.
+        if (channel != null && !triedHlsFallback && mimeFor(channel.url) == null &&
+            error.errorCode in HLS_RETRY_CODES
+        ) {
+            triedHlsFallback = true
+            startLocal(channel, MimeTypes.APPLICATION_M3U8, 0)
+            return
+        }
+        _error.value = when (error.errorCode) {
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "Network error: cannot reach the stream"
+            PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> "The server refused the stream (check your subscription)"
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_DECODER_INIT_FAILED -> "This stream format is not supported"
+            else -> "Playback error: ${error.errorCodeName}"
+        }
+    }
+
+    private fun baseItem(channel: Channel, mimeType: String?): MediaItem =
+        MediaItem.Builder()
+            .setUri(channel.url)
+            .setMimeType(mimeType)
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(channel.name)
+                    .setSubtitle(channel.group)
+                    .setArtworkUri(channel.logo?.let(Uri::parse))
+                    .build(),
+            )
+            .apply {
+                if (!channel.isVod && channel.type != ContentType.RADIO) {
+                    setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(C.TIME_UNSET).build())
+                }
+            }
+            .build()
+
+    /** Chromecast receivers cannot play raw MPEG-TS, so Xtream-style /live/…/id.ts URLs are asked for as HLS. */
+    private fun castMediaItem(channel: Channel): MediaItem {
+        var url = channel.url
+        var mime = mimeFor(url)
+        if (mime == MimeTypes.VIDEO_MP2T && url.contains("/live/")) {
+            url = url.replace(Regex("""\.ts(\?|$)"""), ".m3u8$1")
+            mime = MimeTypes.APPLICATION_M3U8
+        }
+        val fallback = if (channel.type == ContentType.RADIO) MimeTypes.AUDIO_MPEG else MimeTypes.APPLICATION_M3U8
+        return baseItem(channel.copy(url = url), mime ?: fallback)
+    }
+
+    companion object {
+        private val HLS_RETRY_CODES = setOf(
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
+            PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
+        )
+
+        fun mimeFor(url: String): String? {
+            val path = url.substringBefore('?').substringBefore('#').lowercase()
+            return when {
+                path.endsWith(".m3u8") || path.endsWith(".m3u") -> MimeTypes.APPLICATION_M3U8
+                path.endsWith(".mpd") -> MimeTypes.APPLICATION_MPD
+                path.endsWith(".mp4") || path.endsWith(".m4v") -> MimeTypes.VIDEO_MP4
+                path.endsWith(".mkv") -> MimeTypes.VIDEO_MATROSKA
+                path.endsWith(".webm") -> MimeTypes.VIDEO_WEBM
+                path.endsWith(".ts") -> MimeTypes.VIDEO_MP2T
+                path.endsWith(".mp3") -> MimeTypes.AUDIO_MPEG
+                path.endsWith(".aac") -> MimeTypes.AUDIO_AAC
+                path.endsWith(".ogg") || path.endsWith(".opus") -> MimeTypes.AUDIO_OGG
+                else -> null
+            }
+        }
+    }
+}

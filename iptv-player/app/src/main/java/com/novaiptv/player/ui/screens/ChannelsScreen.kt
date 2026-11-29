@@ -1,0 +1,362 @@
+package com.novaiptv.player.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.media3.common.Player
+import com.novaiptv.player.data.Channel
+import com.novaiptv.player.data.ContentType
+import com.novaiptv.player.ui.AppViewModel
+import com.novaiptv.player.ui.Route
+import com.novaiptv.player.ui.Section
+import com.novaiptv.player.ui.components.ChannelLogo
+import com.novaiptv.player.ui.components.CircleIconButton
+import com.novaiptv.player.ui.components.FocusSurface
+import com.novaiptv.player.ui.components.KeepScreenOn
+import com.novaiptv.player.ui.components.ProgressLine
+import com.novaiptv.player.ui.components.Tag
+import com.novaiptv.player.ui.components.VideoSurface
+import com.novaiptv.player.ui.components.formatDuration
+import com.novaiptv.player.ui.components.formatTime
+import com.novaiptv.player.ui.components.initials
+import com.novaiptv.player.ui.components.rememberNow
+import com.novaiptv.player.ui.components.rememberPlayerUiState
+import com.novaiptv.player.ui.theme.Nova
+
+private const val ALL = "\u0000all"
+private const val FAV = "\u0000fav"
+
+/** Live TV / Radio / Favorites / Search: groups | channel list | live preview with guide. */
+@Composable
+fun ChannelsScreen(vm: AppViewModel, route: Route.Channels) {
+    val library by vm.library.collectAsState()
+    val favorites by vm.favorites.collectAsState()
+    val nowPlaying by vm.playback.nowPlaying.collectAsState()
+    val player by vm.playback.player.collectAsState()
+    val casting by vm.playback.casting.collectAsState()
+    val error by vm.playback.error.collectAsState()
+    vm.epgVersion.collectAsState().value
+
+    var query by rememberSaveable(route) { mutableStateOf(route.query) }
+    val section = if (route.section == Section.SEARCH && query.isBlank()) Section.SEARCH else route.section
+    val all = remember(library, section, query, if (section == Section.FAVORITES) favorites else null) {
+        vm.channelsFor(section, query)
+    }
+    val groups = remember(all) { vm.groupsOf(all) }
+    var group by rememberSaveable(route) { mutableStateOf(ALL) }
+    val channels = remember(all, group, favorites) {
+        when (group) {
+            ALL -> all
+            FAV -> all.filter { it.key in favorites }
+            else -> all.filter { it.group == group }
+        }
+    }
+    var focused by remember { mutableStateOf<Channel?>(null) }
+    val listFocus = remember { FocusRequester() }
+    LaunchedEffect(channels.isNotEmpty()) { if (channels.isNotEmpty()) runCatching { listFocus.requestFocus() } }
+
+    val rail = when (route.section) {
+        Section.LIVE -> RailItem.LIVE
+        Section.RADIO -> RailItem.RADIO
+        else -> null
+    }
+    NovaScaffold(vm, rail) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val compact = maxWidth < 800.dp
+            Column(Modifier.fillMaxSize().padding(start = 28.dp, end = 28.dp, top = 22.dp)) {
+                TopBar(vm, query, { query = it; group = ALL }, { query = it }, Modifier.padding(bottom = 18.dp))
+                Row(Modifier.weight(1f)) {
+                    // ---- Groups ----
+                    LazyColumn(
+                        Modifier.width(if (compact) 170.dp else 230.dp).fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        contentPadding = PaddingValues(bottom = 20.dp, end = 10.dp, top = 4.dp, start = 4.dp),
+                    ) {
+                        item(key = FAV) {
+                            GroupRow("Favorites", all.count { it.key in favorites }, group == FAV, icon = Icons.Rounded.Star) { group = FAV }
+                        }
+                        item(key = ALL) {
+                            GroupRow(
+                                when (route.section) { Section.RADIO -> "All Stations"; Section.SEARCH -> "All Results"; else -> "All Channels" },
+                                all.size, group == ALL, icon = Icons.Rounded.Apps,
+                            ) { group = ALL }
+                        }
+                        items(groups, key = { it.name }) { g -> GroupRow(g.name, g.count, group == g.name) { group = g.name } }
+                    }
+
+                    // ---- Channels ----
+                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                        when {
+                            library.loading && all.isEmpty() -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Nova.Accent)
+                            channels.isEmpty() -> EmptyState(section, query, Modifier.align(Alignment.Center))
+                            else -> LazyColumn(
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                itemsIndexed(channels, key = { _, c -> c.key }) { index, channel ->
+                                    ChannelCard(
+                                        vm, channel,
+                                        favorite = channel.key in favorites,
+                                        playing = nowPlaying?.key == channel.key,
+                                        modifier = (if (index == 0) Modifier.focusRequester(listFocus) else Modifier)
+                                            .onFocusChanged { if (it.isFocused) focused = channel },
+                                    ) {
+                                        if (nowPlaying?.key == channel.key || channel.isVod) vm.openPlayer(channel, channels)
+                                        else vm.preview(channel, channels)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ---- Preview + guide ----
+                    PreviewPanel(
+                        vm, channel = nowPlaying ?: focused ?: channels.firstOrNull(), playing = nowPlaying != null, player = player,
+                        casting = casting, error = error,
+                        favorite = (nowPlaying ?: focused ?: channels.firstOrNull())?.key in favorites,
+                        modifier = Modifier.weight(if (compact) 0.85f else 0.95f).fillMaxHeight(),
+                        onFullscreen = { nowPlaying?.let { vm.openPlayer(it, channels) } },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupRow(name: String, count: Int, selected: Boolean, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, onClick: () -> Unit) {
+    FocusSurface(
+        onClick, Modifier.fillMaxWidth(), RoundedCornerShape(12.dp),
+        color = Color.Transparent, focusedColor = Nova.Card, focusScale = 1.02f, showRing = false,
+        contentDescription = name,
+    ) { active ->
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(38.dp)
+                    .then(if (selected) Modifier.border(2.dp, Nova.Accent, CircleShape) else Modifier)
+                    .padding(if (selected) 3.dp else 0.dp)
+                    .clip(CircleShape)
+                    .background(if (icon != null) Nova.CardHigh else groupColor(name)),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (icon != null) Icon(icon, null, tint = Nova.Foreground, modifier = Modifier.size(18.dp))
+                else Text(initials(name), style = MaterialTheme.typography.labelMedium, color = Color.White)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(
+                    name, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = if (selected) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+                    color = if (selected || active) Nova.Foreground else Nova.MutedForeground,
+                )
+                if (selected) Text("$count Channels", style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground)
+            }
+        }
+    }
+}
+
+private val GROUP_COLORS = listOf(
+    Color(0xFF2563EB), Color(0xFF0E7490), Color(0xFFB45309), Color(0xFF15803D),
+    Color(0xFFBE123C), Color(0xFF7E22CE), Color(0xFF1D4ED8), Color(0xFF9A3412),
+)
+
+private fun groupColor(name: String) = GROUP_COLORS[(name.hashCode() and 0x7fffffff) % GROUP_COLORS.size]
+
+@Composable
+private fun ChannelCard(
+    vm: AppViewModel,
+    channel: Channel,
+    favorite: Boolean,
+    playing: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val programme = vm.nowOn(channel)
+    FocusSurface(
+        onClick, modifier.fillMaxWidth().height(92.dp), RoundedCornerShape(12.dp),
+        color = Nova.Card, focusedColor = Nova.CardHigh, focusScale = 1.03f, contentDescription = channel.name,
+    ) {
+        Row(Modifier.fillMaxSize().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            ChannelLogo(channel, Modifier.fillMaxHeight().aspectRatio(1.3f))
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
+                Column {
+                    Text(channel.name, style = MaterialTheme.typography.titleMedium, color = Nova.Foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        when {
+                            playing -> "Playing now"
+                            programme != null -> programme.title
+                            else -> channel.group
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (playing) Nova.Accent else Nova.MutedForeground,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    channel.quality?.let { Tag(it) }
+                    if (channel.hasEpg) Tag("EPG")
+                    if (channel.type == ContentType.RADIO) Tag("RADIO")
+                    Spacer(Modifier.weight(1f))
+                    if (favorite) Icon(Icons.Rounded.Star, "Favorite", tint = Nova.Star, modifier = Modifier.size(18.dp))
+                }
+                if (programme != null) ProgressLine(programme.progress(System.currentTimeMillis()), Modifier.fillMaxWidth(0.75f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyState(section: Section, query: String, modifier: Modifier) {
+    Column(modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            when {
+                section == Section.SEARCH && query.isBlank() -> "Search your channels"
+                section == Section.SEARCH -> "No results"
+                section == Section.FAVORITES -> "No favorites yet"
+                else -> "Nothing here"
+            },
+            style = MaterialTheme.typography.titleLarge, color = Nova.Foreground,
+        )
+        VSpace(8.dp)
+        Text(
+            when (section) {
+                Section.SEARCH -> "Type or say a channel, movie or group name."
+                Section.FAVORITES -> "Use the star to add channels here."
+                else -> "Your playlists don't contain this kind of content."
+            },
+            style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground,
+        )
+    }
+}
+
+@Composable
+private fun PreviewPanel(
+    vm: AppViewModel,
+    channel: Channel?,
+    playing: Boolean,
+    player: Player,
+    casting: Boolean,
+    error: String?,
+    favorite: Boolean,
+    modifier: Modifier,
+    onFullscreen: () -> Unit,
+) {
+    val nowTime = rememberNow().time
+    Column(modifier.padding(start = 10.dp, bottom = 20.dp)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16 / 10f).clip(RoundedCornerShape(16.dp)).background(Color.Black)) {
+            if (playing && !casting) {
+                KeepScreenOn()
+                VideoSurface(player, Modifier.fillMaxSize(), zoom = true)
+            } else if (channel != null) {
+                ChannelLogo(channel, Modifier.fillMaxSize().padding(36.dp), background = Color.Black)
+            }
+            if (casting && playing) Text(
+                "Casting to ${vm.playback.castDeviceName ?: "TV"}", style = MaterialTheme.typography.titleMedium,
+                color = Nova.Foreground, modifier = Modifier.align(Alignment.Center),
+            )
+            if (playing && channel?.isVod == false) Box(Modifier.padding(12.dp)) { Tag("Live", Nova.Live, Nova.Foreground) }
+            if (error != null && playing) Text(
+                error, style = MaterialTheme.typography.bodyMedium, color = Nova.Foreground,
+                modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Nova.Live.copy(alpha = 0.85f)).padding(10.dp),
+            )
+        }
+        if (channel == null) return@Column
+        val ui = rememberPlayerUiState(player)
+        val programme = vm.nowOn(channel)
+        VSpace(14.dp)
+        if (!channel.isVod && playing) Tag("Live", Nova.Live, Nova.Foreground)
+        VSpace(4.dp)
+        Text(if (playing) "Now Playing" else "Press OK to preview", style = MaterialTheme.typography.labelLarge, color = Nova.MutedForeground)
+        Text(
+            programme?.title ?: channel.name, style = MaterialTheme.typography.headlineMedium, color = Nova.Foreground,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        Text(if (programme != null) channel.name else channel.group, style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground, maxLines = 1)
+        VSpace(10.dp)
+        when {
+            programme != null -> {
+                ProgressLine(programme.progress(nowTime), Modifier.fillMaxWidth(), 4.dp)
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    Text(formatTime(programme.start), style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground)
+                    Spacer(Modifier.weight(1f))
+                    Text(formatTime(programme.stop), style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground)
+                }
+            }
+            playing && ui.duration > 0 && !ui.isLive -> {
+                ProgressLine(ui.position.toFloat() / ui.duration, Modifier.fillMaxWidth(), 4.dp)
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    Text(formatDuration(ui.position), style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground)
+                    Spacer(Modifier.weight(1f))
+                    Text(formatDuration(ui.duration), style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground)
+                }
+            }
+            playing && ui.buffering -> Text("Buffering…", style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground)
+        }
+        val next = vm.upNext(channel)
+        if (next.isNotEmpty()) {
+            VSpace(12.dp)
+            Text("Up Next", style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
+            next.forEach {
+                Row(Modifier.padding(top = 4.dp)) {
+                    Text("${formatTime(it.start)} - ", style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground)
+                    Text(it.title, style = MaterialTheme.typography.bodyMedium, color = Nova.Foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        if (playing) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            CircleIconButton(Icons.Rounded.Fullscreen, "Full screen", onFullscreen)
+            CircleIconButton(
+                if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                if (favorite) "Remove from favorites" else "Add to favorites",
+                { vm.toggleFavorite(channel) }, tint = Nova.Star,
+            )
+        }
+    }
+}

@@ -1,0 +1,294 @@
+package com.novaiptv.player.ui
+
+import android.app.Application
+import androidx.compose.runtime.mutableStateListOf
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import coil.imageLoader
+import coil.request.CachePolicy
+import coil.request.ImageRequest
+import coil.request.SuccessResult
+import com.novaiptv.player.NovaApp
+import com.novaiptv.player.data.Channel
+import com.novaiptv.player.data.ChannelGroup
+import com.novaiptv.player.data.ContentType
+import com.novaiptv.player.data.Playlist
+import com.novaiptv.player.data.Programme
+import com.novaiptv.player.data.SeriesGrouper
+import com.novaiptv.player.data.Show
+import com.novaiptv.player.data.WatchProgress
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+
+/** Lists shown with the channel layout (groups | channels | live preview). */
+enum class Section(val title: String) {
+    LIVE("Live TV"), RADIO("Radio"), FAVORITES("Favorites"), SEARCH("Search")
+}
+
+/** Typed routes (no string routes). */
+sealed interface Route {
+    data object Home : Route
+    data class Channels(val section: Section, val query: String = "") : Route
+    data object Movies : Route
+    data object Series : Route
+    data object Player : Route
+    data object Settings : Route
+}
+
+class Library(
+    val channels: List<Channel> = emptyList(),
+    val loading: Boolean = false,
+    val message: String? = null,
+) {
+    val live by lazy { channels.filter { it.type == ContentType.LIVE } }
+    val radio by lazy { channels.filter { it.type == ContentType.RADIO } }
+    val movies by lazy { channels.filter { it.type == ContentType.MOVIE } }
+    val shows: List<Show> by lazy { SeriesGrouper.group(channels.filter { it.type == ContentType.SERIES }) }
+    val byKey by lazy { channels.associateBy { it.key } }
+}
+
+data class LogoCacheStatus(val done: Int = 0, val total: Int = 0, val failed: Int = 0) {
+    val running get() = total > 0 && done < total
+}
+
+class AppViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val nova = app as NovaApp
+    private val repo = nova.repository
+    val playback = nova.playback
+    private val epg = nova.epg
+
+    val backStack = mutableStateListOf<Route>(Route.Home)
+    val route: Route get() = backStack.last()
+
+    private val _library = MutableStateFlow(Library())
+    val library: StateFlow<Library> = _library.asStateFlow()
+
+    val playlists: StateFlow<List<Playlist>> =
+        repo.playlists.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val favorites: StateFlow<Set<String>> =
+        repo.favorites.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+    val lastPlayed: StateFlow<String?> =
+        repo.lastPlayed.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val progress: StateFlow<Map<String, WatchProgress>> =
+        repo.progress.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** Bumped whenever the program guide is (re)loaded, so screens recompose. */
+    private val _epgVersion = MutableStateFlow(0)
+    val epgVersion: StateFlow<Int> = _epgVersion.asStateFlow()
+
+    private val _logoCache = MutableStateFlow(LogoCacheStatus())
+    val logoCache: StateFlow<LogoCacheStatus> = _logoCache.asStateFlow()
+
+    /** Items used for next / previous in the full-screen player. */
+    var queue: List<Channel> = emptyList()
+        private set
+
+    private var extrasJob: Job? = null
+    private var previewMode = false
+
+    /** Used by screenshot tests to show sample content instead of the user's playlists. */
+    @androidx.annotation.VisibleForTesting
+    fun showLibraryForPreview(library: Library) {
+        previewMode = true
+        extrasJob?.cancel()
+        _library.value = library
+    }
+
+    init {
+        loadAll(forceRefresh = false)
+    }
+
+    // ---------- navigation ----------
+
+    fun navigate(route: Route) { backStack.add(route) }
+
+    /** Side-rail destinations replace everything above Home. */
+    fun navigateTop(route: Route) {
+        while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+        if (route != Route.Home) backStack.add(route)
+    }
+
+    /** Returns false when already on the home screen (let the system close the app). */
+    fun back(): Boolean {
+        if (backStack.size <= 1) return false
+        val leaving = backStack.removeAt(backStack.lastIndex)
+        if (leaving == Route.Player && backStack.last() !is Route.Channels) playback.stop()
+        return true
+    }
+
+    // ---------- library ----------
+
+    fun loadAll(forceRefresh: Boolean) = viewModelScope.launch {
+        if (previewMode) return@launch
+        _library.update { Library(it.channels, loading = true) }
+        nova.logos.load()
+        val lists = repo.playlists.first()
+        val all = ArrayList<Channel>()
+        val errors = ArrayList<String>()
+        for (p in lists) {
+            val cached = if (forceRefresh) null else runCatching { repo.cached(p) }.getOrNull()
+            val channels = cached ?: runCatching { repo.refresh(p) }
+                .onFailure { errors += "${p.name}: ${it.message ?: it.javaClass.simpleName}" }
+                .getOrNull()
+            channels?.let(all::addAll)
+        }
+        val enriched = all.distinctBy { it.key }.map { c ->
+            if (c.type == ContentType.LIVE || c.type == ContentType.RADIO) c.copy(altLogo = nova.logos.find(c)) else c
+        }
+        if (previewMode) return@launch
+        _library.value = Library(enriched, loading = false, message = errors.takeIf { it.isNotEmpty() }?.joinToString("\n"))
+        loadExtras(forceRefresh)
+    }
+
+    /** Program guide, logo directory refresh and logo pre-download, in the background. */
+    private fun loadExtras(force: Boolean) {
+        extrasJob?.cancel()
+        extrasJob = viewModelScope.launch(Dispatchers.IO) {
+            launch {
+                val lib = _library.value
+                val urls = playlists.value.flatMap { it.epgUrl?.split(',').orEmpty() }.map { it.trim() }.filter { it.isNotEmpty() }
+                epg.load(urls, lib.channels.mapNotNull { it.tvgId }.toSet(), force)
+                _epgVersion.update { it + 1 }
+            }
+            nova.logos.refreshIfStale(force)
+            prefetchLogos()
+        }
+    }
+
+    /** Downloads every channel logo into the image disk cache so lists render instantly / offline. */
+    private suspend fun prefetchLogos() = coroutineScope {
+        val app = getApplication<Application>()
+        val targets = _library.value.let { it.live + it.radio }.filter { it.logos.isNotEmpty() }.distinctBy { it.logos }
+        _logoCache.value = LogoCacheStatus(0, targets.size)
+        val gate = Semaphore(6)
+        val failed = AtomicInteger()
+        targets.chunked(200).forEach { chunk ->
+            chunk.map { c ->
+                async {
+                    gate.withPermit {
+                        val ok = c.logos.any { url ->
+                            val request = ImageRequest.Builder(app).data(url).size(256)
+                                .memoryCachePolicy(CachePolicy.DISABLED).build()
+                            app.imageLoader.execute(request) is SuccessResult
+                        }
+                        if (!ok) failed.incrementAndGet()
+                        _logoCache.update { it.copy(done = it.done + 1, failed = failed.get()) }
+                    }
+                }
+            }.awaitAll()
+        }
+    }
+
+    fun refreshLogos() {
+        extrasJob?.cancel()
+        extrasJob = viewModelScope.launch(Dispatchers.IO) {
+            nova.logos.refreshIfStale(force = true)
+            nova.logos.load()
+            prefetchLogos()
+        }
+    }
+
+    fun addPlaylist(name: String, source: String, epgUrl: String? = null) = viewModelScope.launch {
+        if (source.isBlank()) return@launch
+        repo.addPlaylist(name.trim(), source.trim(), epgUrl)
+        loadAll(forceRefresh = false).join()
+    }
+
+    fun removePlaylist(id: String) = viewModelScope.launch {
+        repo.removePlaylist(id)
+        loadAll(forceRefresh = false)
+    }
+
+    fun toggleFavorite(channel: Channel) = viewModelScope.launch { repo.toggleFavorite(channel.key) }
+
+    fun channelsFor(section: Section, query: String): List<Channel> {
+        val lib = _library.value
+        return when (section) {
+            Section.LIVE -> lib.live
+            Section.RADIO -> lib.radio
+            Section.FAVORITES -> favorites.value.let { fav -> lib.channels.filter { it.key in fav } }
+            Section.SEARCH -> {
+                val q = query.trim()
+                if (q.isEmpty()) emptyList() else lib.channels.filter {
+                    it.name.contains(q, ignoreCase = true) || it.group.contains(q, ignoreCase = true)
+                }
+            }
+        }
+    }
+
+    fun groupsOf(channels: List<Channel>): List<ChannelGroup> =
+        channels.groupingBy { it.group }.eachCount().map { ChannelGroup(it.key, it.value) }
+
+    // ---------- guide ----------
+
+    fun nowOn(channel: Channel?): Programme? = channel?.let { epg.now(it.tvgId) }
+    fun upNext(channel: Channel?, count: Int = 3): List<Programme> = channel?.let { epg.upcoming(it.tvgId, count) } ?: emptyList()
+
+    // ---------- playback ----------
+
+    /** Starts playback (shown in the preview panel) without leaving the list. */
+    fun preview(channel: Channel, queue: List<Channel>) {
+        this.queue = queue
+        if (playback.nowPlaying.value?.key != channel.key) {
+            playback.play(channel)
+            viewModelScope.launch { repo.setLastPlayed(channel.key) }
+        }
+    }
+
+    fun openPlayer(channel: Channel, queue: List<Channel>, resume: Boolean = true) {
+        this.queue = queue
+        val start = if (resume && channel.isVod) progress.value[channel.key]?.takeIf { it.inProgress }?.position ?: 0 else 0
+        if (playback.nowPlaying.value?.key != channel.key || start > 0) playback.play(channel, start)
+        viewModelScope.launch { repo.setLastPlayed(channel.key) }
+        navigate(Route.Player)
+    }
+
+    fun zap(step: Int) {
+        val current = playback.nowPlaying.value ?: return
+        if (queue.isEmpty()) return
+        val index = queue.indexOfFirst { it.key == current.key }.coerceAtLeast(0)
+        val next = queue[(index + step).mod(queue.size)]
+        playback.play(next)
+        viewModelScope.launch { repo.setLastPlayed(next.key) }
+    }
+
+    fun saveProgress(channel: Channel, position: Long, duration: Long) {
+        if (!channel.isVod) return
+        viewModelScope.launch { repo.saveProgress(channel.key, position, duration) }
+    }
+
+    /** Most recent unfinished movie / episode, else the last live channel. */
+    fun continueWatching(): Channel? {
+        val lib = _library.value
+        val vod = progress.value.entries.filter { it.value.inProgress }.sortedByDescending { it.value.updated }
+            .firstNotNullOfOrNull { lib.byKey[it.key] }
+        return vod ?: lastPlayed.value?.let { lib.byKey[it] }
+    }
+
+    fun play(channel: Channel) {
+        val lib = _library.value
+        val queue = when (channel.type) {
+            ContentType.LIVE -> lib.live.filter { it.group == channel.group }
+            ContentType.RADIO -> lib.radio.filter { it.group == channel.group }
+            ContentType.MOVIE -> lib.movies.filter { it.group == channel.group }
+            ContentType.SERIES -> lib.shows.firstOrNull { s -> s.episodes.any { it.channel.key == channel.key } }
+                ?.episodes?.map { it.channel } ?: listOf(channel)
+        }
+        openPlayer(channel, queue)
+    }
+}

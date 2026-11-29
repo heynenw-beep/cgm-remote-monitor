@@ -1,0 +1,116 @@
+package com.novaiptv.player.ui
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.novaiptv.player.NovaApp
+import com.novaiptv.player.data.Channel
+import com.novaiptv.player.data.ContentType
+import com.novaiptv.player.ui.screens.ChannelsScreen
+import com.novaiptv.player.ui.screens.HomeScreen
+import com.novaiptv.player.ui.screens.MoviesScreen
+import com.novaiptv.player.ui.screens.SeriesScreen
+import com.novaiptv.player.ui.screens.SettingsScreen
+import com.novaiptv.player.ui.theme.NovaTheme
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * Renders every screen at 1920x1080 (960x540dp @2x, a 1080p TV) with sample data.
+ * Images are written to app/build/outputs/roborazzi/.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi", application = NovaApp::class)
+class ScreenshotTest {
+
+    @get:Rule val compose = createComposeRule()
+    private lateinit var vm: AppViewModel
+
+    @Before fun setUp() {
+        val app = ApplicationProvider.getApplicationContext<NovaApp>()
+        vm = AppViewModel(app)
+        vm.showLibraryForPreview(sampleLibrary(app.cacheDir))
+    }
+
+    private fun shoot(name: String, content: @androidx.compose.runtime.Composable () -> Unit) {
+        compose.setContent { NovaTheme { content() } }
+        // Let Coil decode the artwork on its background threads before capturing.
+        repeat(40) {
+            Thread.sleep(120)
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            compose.mainClock.advanceTimeBy(100)
+        }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+    }
+
+    @Test fun home() = shoot("1_home") { HomeScreen(vm) }
+    @Test fun liveTv() = shoot("2_live_tv") { ChannelsScreen(vm, Route.Channels(Section.LIVE)) }
+    @Test fun movies() = shoot("3_movies") { MoviesScreen(vm) }
+    @Test fun series() = shoot("4_series") { SeriesScreen(vm) }
+    @Test fun settings() = shoot("5_settings") { SettingsScreen(vm) }
+
+    // ---------- sample content (generated artwork, no real brands) ----------
+
+    private fun art(dir: File, name: String, w: Int, h: Int, c1: Int, c2: Int, label: String): String {
+        val file = File(dir, "$name.png")
+        if (!file.exists()) {
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            canvas.drawPaint(Paint().apply { shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), c1, c2, Shader.TileMode.CLAMP) })
+            val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0xFFFFFFFF.toInt(); textSize = h / 7f; isFakeBoldText = true; textAlign = Paint.Align.CENTER
+            }
+            canvas.drawText(label, w / 2f, h * 0.55f, text)
+            file.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        return file.absolutePath
+    }
+
+    private fun sampleLibrary(dir: File): Library {
+        val palette = listOf(
+            0xFF0EA5E9 to 0xFF1E3A8A, 0xFFF59E0B to 0xFF7C2D12, 0xFF10B981 to 0xFF064E3B,
+            0xFFEF4444 to 0xFF450A0A, 0xFF8B5CF6 to 0xFF2E1065, 0xFF64748B to 0xFF0F172A,
+        ).map { it.first.toInt() to it.second.toInt() }
+        val live = listOf(
+            "Wild Planet HD" to "Documentary", "Kids Toon Channel" to "Kids", "Family Cinema" to "Movies",
+            "Discover World HD" to "Documentary", "History Now" to "Documentary", "Sports Arena 4K" to "Sports",
+            "World News 24" to "News", "Metro News" to "News",
+        ).mapIndexed { i, (n, g) ->
+            val (a, b) = palette[i % palette.size]
+            Channel(n, "http://example/live/$i.ts", art(dir, "logo$i", 300, 200, a, b, n.split(' ').first().uppercase()),
+                g, "ch$i.us", ContentType.LIVE)
+        }
+        val movies = listOf("The Amateur (2025) 4K", "Nobody 2 (2025)", "Gladiator II (2024)", "Back in Action (2025)",
+            "Civil War (2024) 4K", "Havoc (2025)", "Elio (2025)").mapIndexed { i, n ->
+            val (a, b) = palette[(i + 2) % palette.size]
+            Channel(n, "http://example/movie/$i.mkv", art(dir, "poster$i", 400, 600, a, b, n.substringBefore(" (")),
+                if (i % 2 == 0) "Action" else "Thriller", null, ContentType.MOVIE)
+        }
+        val series = (1..3).flatMap { s -> (1..6).map { e -> s to e } }.map { (s, e) ->
+            Channel("Chrono Fall S0$s E0$e - Episode $e", "http://example/series/$s$e.mp4",
+                art(dir, "chrono", 400, 600, 0xFF0F766E.toInt(), 0xFF111827.toInt(), "CHRONO FALL"),
+                "Sci-Fi / Drama", null, ContentType.SERIES)
+        } + (1..4).map { e ->
+            Channel("Harbor Lights S01 E0$e", "http://example/series/h$e.mp4",
+                art(dir, "harbor", 400, 600, 0xFFB45309.toInt(), 0xFF1C1917.toInt(), "HARBOR"), "Drama", null, ContentType.SERIES)
+        }
+        val radio = listOf("Jazz FM", "Rock Classics").mapIndexed { i, n ->
+            Channel(n, "http://example/radio/$i.mp3", null, "Music", null, ContentType.RADIO)
+        }
+        return Library(live + movies + series + radio)
+    }
+}

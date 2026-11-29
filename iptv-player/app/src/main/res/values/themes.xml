@@ -1,0 +1,13 @@
+<resources>
+    <!-- AppCompat parent is required by the Cast / MediaRouter chooser dialogs. -->
+    <style name="Theme.Nova" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/nova_background</item>
+        <item name="android:statusBarColor">@color/nova_background</item>
+        <item name="android:navigationBarColor">@color/nova_background</item>
+        <item name="colorPrimary">@color/nova_accent</item>
+        <item name="colorAccent">@color/nova_accent</item>
+    </style>
+    <color name="nova_background">#FF12111F</color>
+    <color name="nova_accent">#FFFF7A1A</color>
+    <color name="nova_card">#FF2A2840</color>
+</resources>
