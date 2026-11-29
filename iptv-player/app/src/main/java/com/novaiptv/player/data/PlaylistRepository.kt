@@ -33,6 +33,30 @@ class PlaylistRepository(private val context: Context) {
     private val languagesKey = stringSetPreferencesKey("languages")
     private val bufferKey = androidx.datastore.preferences.core.intPreferencesKey("buffer_seconds")
 
+    private val castCheckKey = androidx.datastore.preferences.core.booleanPreferencesKey("cast_check")
+    private val castHevcKey = stringPreferencesKey("cast_hevc")
+    private val castVodHlsKey = androidx.datastore.preferences.core.booleanPreferencesKey("cast_vod_hls")
+    private val castLiveHlsKey = androidx.datastore.preferences.core.booleanPreferencesKey("cast_live_hls")
+
+    val castSettings: Flow<com.novaiptv.player.playback.CastSettings> = context.store.data.map {
+        val d = com.novaiptv.player.playback.CastSettings()
+        com.novaiptv.player.playback.CastSettings(
+            checkBeforeCast = it[castCheckKey] ?: d.checkBeforeCast,
+            hevc = it[castHevcKey]?.let { v -> runCatching { com.novaiptv.player.playback.HevcSupport.valueOf(v) }.getOrNull() } ?: d.hevc,
+            vodAsHls = it[castVodHlsKey] ?: d.vodAsHls,
+            liveAsHls = it[castLiveHlsKey] ?: d.liveAsHls,
+        )
+    }
+
+    suspend fun setCastSettings(s: com.novaiptv.player.playback.CastSettings) {
+        context.store.edit {
+            it[castCheckKey] = s.checkBeforeCast
+            it[castHevcKey] = s.hevc.name
+            it[castVodHlsKey] = s.vodAsHls
+            it[castLiveHlsKey] = s.liveAsHls
+        }
+    }
+
     /** Playback buffer in seconds (0–60). */
     val bufferSeconds: Flow<Int> = context.store.data.map {
         it[bufferKey] ?: com.novaiptv.player.playback.PlaybackManager.DEFAULT_BUFFER_SECONDS
@@ -131,7 +155,7 @@ class PlaylistRepository(private val context: Context) {
      * (get.php?username=…&password=…) fall back to the player_api.php API when the M3U export
      * is empty or disabled.
      */
-    suspend fun refresh(playlist: Playlist): List<Channel> = withContext(Dispatchers.IO) {
+    suspend fun refresh(playlist: Playlist, progress: Progress? = null): List<Channel> = withContext(Dispatchers.IO) {
         val remote = playlist.source.startsWith("http://", true) || playlist.source.startsWith("https://", true)
         var problem: String? = null
         var text: String? = null
@@ -141,7 +165,7 @@ class PlaylistRepository(private val context: Context) {
         } else {
             for (ua in Http.PLAYLIST_USER_AGENTS) {
                 val body = try {
-                    Http.readText(playlist.source, ua)
+                    Http.readText(playlist.source, ua, progress?.let { p -> { f: Float?, d: String -> p(f?.times(0.9f), "Downloading $d") } })
                 } catch (e: HttpStatusException) {
                     problem = e.message; continue
                 } catch (e: java.io.IOException) {
@@ -157,7 +181,7 @@ class PlaylistRepository(private val context: Context) {
             val login = XtreamLogin.fromUrl(playlist.source)
                 ?: throw IllegalStateException(problem ?: "Not a valid M3U playlist")
             val channels = try {
-                XtreamClient(login).loadLibrary()
+                XtreamClient(login).loadLibrary(progress?.let { p -> { f: Float?, d: String -> p(f?.times(0.9f), "Provider API: $d") } })
             } catch (e: Exception) {
                 throw IllegalStateException(
                     listOfNotNull(problem?.let { "M3U link: $it" }, "Provider API: ${e.message ?: e.javaClass.simpleName}")
@@ -169,6 +193,7 @@ class PlaylistRepository(private val context: Context) {
             text = M3uWriter.write(channels, epg)
         }
 
+        progress?.invoke(0.95f, "Reading playlist…")
         cacheFile(playlist.id).writeText(text)
         val channels = M3uParser.parse(text)
         save(current().map {

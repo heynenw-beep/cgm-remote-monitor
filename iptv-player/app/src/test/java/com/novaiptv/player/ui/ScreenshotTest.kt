@@ -20,6 +20,9 @@ import com.novaiptv.player.ui.screens.MoviesScreen
 import com.novaiptv.player.ui.screens.SeriesScreen
 import com.novaiptv.player.ui.screens.SettingsScreen
 import com.novaiptv.player.ui.theme.NovaTheme
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -64,6 +67,28 @@ class ScreenshotTest {
     @Test fun movies() = shoot("3_movies") { MoviesScreen(vm) }
     @Test fun series() = shoot("4_series") { SeriesScreen(vm) }
     @Test fun settings() = shoot("5_settings") { SettingsScreen(vm) }
+
+    @Test fun loadingGauges() = shoot("7_loading_gauges") {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+            HomeScreen(vm)
+            com.novaiptv.player.ui.components.LoadingPanel(
+                listOf(
+                    LoadTask("p", "Playlist “My provider”", 0.62f, "Downloading 18.4 MB / 29.7 MB"),
+                    LoadTask("epg", "TV guide", null, "Reading guide…"),
+                    LoadTask("logos", "Caching channel logos", 0.35f, "1 050 / 3 000"),
+                ),
+                androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomEnd).padding(24.dp),
+            )
+        }
+    }
+
+    @Test fun settingsChromecast() {
+        compose.setContent { NovaTheme { SettingsScreen(vm) } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Cast live channels as HLS").performScrollTo()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/8_settings_chromecast.png")
+    }
 
     @Test fun settingsBufferAndCache() {
         compose.setContent { NovaTheme { SettingsScreen(vm) } }

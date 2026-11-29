@@ -50,6 +50,14 @@ It is only a player: it ships no channels and no provider list.
 - **Chromecast**: the Cast button sends the current stream to a Chromecast / Google TV using Google's Default Media
   Receiver. Xtream-style `/live/…/123.ts` links are sent as `.m3u8`, because Chromecast can't play raw MPEG-TS.
   Streams that need a custom user-agent / referrer, or that only exist as TS, may not cast.
+- **Chromecast compatibility check** (on by default): before casting a movie / episode the app reads the video
+  format (file header, or the local player if it was already playing). If the Chromecast can't decode it
+  (H.265/HEVC on a non-Ultra Chromecast, H.264 10-bit, 4K on a 1080p model, DivX/Xvid, MPEG-2, AV1, audio-only
+  speaker), which gives **sound with a black screen**, it offers: *Play on this device*, *Try HLS version*,
+  *Cast anyway*, *Cancel*. Settings → Chromecast: check on/off, "my Chromecast plays HEVC/4K" (Auto/Yes/No),
+  movies as HLS (experimental, needs a provider that converts), live channels as HLS.
+- **Loading gauges** on every screen: playlist download (MB and %), provider API steps, TV guide download / reading,
+  logo caching (count and %).
 - Runs on phones, tablets and Android TV (leanback launcher + banner), Android 7.0+.
 
 ## Install

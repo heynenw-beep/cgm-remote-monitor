@@ -20,6 +20,14 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.google.android.gms.cast.framework.CastContext
 import com.novaiptv.player.data.Channel
 import com.novaiptv.player.data.ContentType
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -109,6 +117,83 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
 
     private var triedHlsFallback = false
 
+    // ---------- Chromecast compatibility ----------
+
+    var castSettings = CastSettings()
+
+    /** A video that probably won't play on the Chromecast, waiting for the user's choice. */
+    data class CastWarning(val channel: Channel, val position: Long, val device: String, val issues: List<CastIssue>) {
+        val blocking get() = issues.any { it.blocking }
+    }
+
+    enum class CastChoice { CAST_ANYWAY, TRY_HLS, PLAY_HERE, CANCEL }
+
+    private val _castWarning = MutableStateFlow<CastWarning?>(null)
+    val castWarning: StateFlow<CastWarning?> = _castWarning.asStateFlow()
+
+    private val _castChecking = MutableStateFlow<Channel?>(null)
+    /** The item whose format is being checked before casting (for a "checking…" indicator). */
+    val castChecking: StateFlow<Channel?> = _castChecking.asStateFlow()
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var checkJob: Job? = null
+    /** Tracks of what was playing locally just before a cast session started. */
+    private var lastLocalTracks: Pair<String, MediaTracks?>? = null
+    private var pendingLocalStart: Long? = null
+
+    private fun checkThenCast(channel: Channel, start: Long) {
+        checkJob?.cancel()
+        _castWarning.value = null
+        _castChecking.value = channel
+        checkJob = scope.launch {
+            val device = castContext?.sessionManager?.currentCastSession?.castDevice
+            val local = lastLocalTracks?.takeIf { it.first == channel.key }?.second
+            val tracks = local ?: if (channel.isVod) withContext(Dispatchers.IO) {
+                withTimeoutOrNull(12_000) {
+                    runInterruptible {
+                        CastCompat.probe(channel.url, buildMap {
+                            put("User-Agent", channel.userAgent ?: com.novaiptv.player.data.Http.PLAYER_USER_AGENT)
+                            channel.referrer?.let { put("Referer", it) }
+                        })
+                    }
+                }
+            } else null
+            val issues = CastCompat.issues(
+                tracks ?: CastCompat.fromName(channel.name),
+                device?.modelName,
+                device?.hasCapability(com.google.android.gms.cast.CastDevice.CAPABILITY_VIDEO_OUT) ?: true,
+                castSettings,
+            )
+            _castChecking.value = null
+            if (issues.isEmpty()) castNow(channel, start)
+            else _castWarning.value = CastWarning(channel, start, device?.friendlyName ?: "Chromecast", issues)
+        }
+    }
+
+    private fun castNow(channel: Channel, start: Long, forceHls: Boolean = false) {
+        val cp = castPlayer ?: return
+        if (_player.value !== cp) return
+        cp.setMediaItem(castMediaItem(channel, forceHls), start)
+        cp.playWhenReady = true
+        cp.prepare()
+    }
+
+    fun resolveCastWarning(choice: CastChoice) {
+        val w = _castWarning.value ?: return
+        _castWarning.value = null
+        when (choice) {
+            CastChoice.CAST_ANYWAY -> castNow(w.channel, w.position)
+            CastChoice.TRY_HLS -> castNow(w.channel, w.position, forceHls = true)
+            CastChoice.PLAY_HERE -> {
+                // End the Cast session; playback then continues on this device.
+                _nowPlaying.value = w.channel
+                pendingLocalStart = w.position
+                castContext?.sessionManager?.endCurrentSession(true)
+            }
+            CastChoice.CANCEL -> Unit
+        }
+    }
+
     val castDeviceName: String?
         get() = castContext?.sessionManager?.currentCastSession?.castDevice?.friendlyName
 
@@ -118,9 +203,8 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
         triedHlsFallback = false
         val target = _player.value
         if (target === castPlayer) {
-            castPlayer.setMediaItem(castMediaItem(channel), startPositionMs)
-            castPlayer.playWhenReady = true
-            castPlayer.prepare()
+            if (castSettings.checkBeforeCast && channel.type != ContentType.RADIO) checkThenCast(channel, startPositionMs)
+            else castNow(channel, startPositionMs)
         } else {
             startLocal(channel, mimeFor(channel.url), startPositionMs)
         }
@@ -157,7 +241,15 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
         val previous = _player.value
         if (previous === target) return
         val channel = _nowPlaying.value
-        val position = if (channel?.isVod == true) previous.currentPosition.coerceAtLeast(0) else 0L
+        val position = pendingLocalStart?.takeIf { target === exoPlayer }
+            ?: if (channel?.isVod == true) previous.currentPosition.coerceAtLeast(0) else 0L
+        pendingLocalStart = null
+        if (previous === exoPlayer && channel != null) {
+            lastLocalTracks = channel.key to CastCompat.fromFormats(exoPlayer.videoFormat, exoPlayer.audioFormat)
+        }
+        checkJob?.cancel()
+        _castChecking.value = null
+        _castWarning.value = null
         previous.stop()
         previous.clearMediaItems()
         _player.value = target
@@ -218,13 +310,12 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
             .build()
 
     /** Chromecast receivers cannot play raw MPEG-TS, so Xtream-style /live/…/id.ts URLs are asked for as HLS. */
-    private fun castMediaItem(channel: Channel): MediaItem {
-        var url = channel.url
-        var mime = mimeFor(url)
-        if (mime == MimeTypes.VIDEO_MP2T && url.contains("/live/")) {
-            url = url.replace(Regex("""\.ts(\?|$)"""), ".m3u8$1")
-            mime = MimeTypes.APPLICATION_M3U8
-        }
+    /**
+     * Item sent to the Chromecast. Chromecast can't play raw MPEG-TS, so Xtream-style live links
+     * are asked for as HLS (.m3u8); movies / episodes too when the user enabled it (or chose "Try HLS").
+     */
+    private fun castMediaItem(channel: Channel, forceHls: Boolean = false): MediaItem {
+        val (url, mime) = castUrl(channel.url, castSettings, forceHls)
         val fallback = if (channel.type == ContentType.RADIO) MimeTypes.AUDIO_MPEG else MimeTypes.APPLICATION_M3U8
         return baseItem(channel.copy(url = url), mime ?: fallback)
     }
@@ -237,6 +328,16 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
         )
 
         const val DEFAULT_BUFFER_SECONDS = 5
+
+        /** URL and MIME type sent to the Chromecast for a stream URL. */
+        fun castUrl(original: String, settings: CastSettings, forceHls: Boolean = false): Pair<String, String?> {
+            val mime = mimeFor(original)
+            val vod = original.contains("/movie/") || original.contains("/series/")
+            val asHls = (mime == MimeTypes.VIDEO_MP2T && original.contains("/live/") && settings.liveAsHls) ||
+                (vod && (forceHls || settings.vodAsHls))
+            if (!asHls) return original to mime
+            return original.replace(Regex("""\.[A-Za-z0-9]{2,4}(\?|$)"""), ".m3u8$1") to MimeTypes.APPLICATION_M3U8
+        }
 
         /** Keep at least 15 s (or the chosen start buffer) loaded ahead. */
         fun targetBufferMs(seconds: Int) = maxOf(15_000, seconds * 1000)

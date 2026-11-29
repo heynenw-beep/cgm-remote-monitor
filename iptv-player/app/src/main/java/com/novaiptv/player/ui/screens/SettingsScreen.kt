@@ -61,6 +61,9 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import kotlin.math.roundToInt
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import com.novaiptv.player.playback.HevcSupport
 import com.novaiptv.player.ui.theme.Nova
 
 @Composable
@@ -120,6 +123,8 @@ fun SettingsScreen(vm: AppViewModel) {
                 PillButton("Re-download logos", Icons.Rounded.Refresh, { vm.refreshLogos() })
                 Spacer(Modifier.height(28.dp))
                 BufferSettings(vm)
+                Spacer(Modifier.height(28.dp))
+                CastSettingsSection(vm)
                 Spacer(Modifier.height(28.dp))
                 StorageSettings(vm)
                 Spacer(Modifier.height(20.dp))
@@ -243,4 +248,70 @@ private fun StorageSettings(vm: AppViewModel) {
     StorageGauge("Playlists & TV guide", storage.dataBytes, 0)
     Spacer(Modifier.height(12.dp))
     PillButton("Clear logo & poster cache", Icons.Rounded.Delete, { vm.clearImageCache() })
+}
+
+/** Chromecast options that avoid "sound but black screen" and similar problems. */
+@Composable
+private fun CastSettingsSection(vm: AppViewModel) {
+    val cs by vm.castSettings.collectAsState()
+    Text("Chromecast", style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
+    Text(
+        "A black screen with sound when casting means the Chromecast can't decode the video (often H.265/HEVC, " +
+            "10-bit or DivX files).",
+        style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground,
+    )
+    Spacer(Modifier.height(10.dp))
+    ToggleRow(
+        "Check the video before casting",
+        "Reads the file format and warns you, with options, if it won't play on your Chromecast.",
+        cs.checkBeforeCast,
+    ) { v -> vm.updateCastSettings { it.copy(checkBeforeCast = v) } }
+    Spacer(Modifier.height(12.dp))
+    Text("My Chromecast plays H.265 / HEVC and 4K", style = MaterialTheme.typography.bodyLarge, color = Nova.Foreground)
+    Text(
+        "Auto: yes for Chromecast Ultra, Chromecast with Google TV and TVs with Chromecast built in; no for other Chromecasts.",
+        style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground,
+    )
+    Spacer(Modifier.height(6.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(HevcSupport.AUTO to "Auto", HevcSupport.YES to "Yes", HevcSupport.NO to "No").forEach { (v, label) ->
+            Chip(label, cs.hevc == v) { vm.updateCastSettings { it.copy(hevc = v) } }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    ToggleRow(
+        "Cast movies & series as HLS (experimental)",
+        "Asks the provider for a converted .m3u8 stream instead of the original file. Fixes black screens only " +
+            "if your provider converts the video; otherwise nothing plays.",
+        cs.vodAsHls,
+    ) { v -> vm.updateCastSettings { it.copy(vodAsHls = v) } }
+    Spacer(Modifier.height(8.dp))
+    ToggleRow(
+        "Cast live channels as HLS",
+        "Recommended: Chromecast can't play raw MPEG-TS (.ts) live streams.",
+        cs.liveAsHls,
+    ) { v -> vm.updateCastSettings { it.copy(liveAsHls = v) } }
+}
+
+@Composable
+private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    com.novaiptv.player.ui.components.FocusSurface(
+        { onChange(!checked) }, Modifier.fillMaxWidth(), RoundedCornerShape(12.dp),
+        color = Nova.Card, focusScale = 1.02f, contentDescription = title,
+    ) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge, color = Nova.Foreground)
+                Text(subtitle, style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground)
+            }
+            Spacer(Modifier.width(12.dp))
+            Switch(
+                checked = checked, onCheckedChange = null,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Nova.OnAccent, checkedTrackColor = Nova.Accent,
+                    uncheckedThumbColor = Nova.MutedForeground, uncheckedTrackColor = Nova.CardHigh,
+                ),
+            )
+        }
+    }
 }

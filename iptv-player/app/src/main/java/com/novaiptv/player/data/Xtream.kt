@@ -79,12 +79,16 @@ class XtreamClient(private val login: XtreamLogin) {
         if (status.isNotBlank() && !status.equals("Active", true)) throw IllegalStateException("Provider account status: $status")
     }
 
-    fun loadLibrary(): List<Channel> {
+    fun loadLibrary(progress: Progress? = null): List<Channel> {
+        val steps = listOf("Login", "Live categories", "Live channels", "Movie categories", "Movies", "Series categories", "Series")
+        var step = 0
+        fun next() { progress?.invoke(step.toFloat() / steps.size, steps.getOrElse(step) { "" }); step++ }
+        next()
         checkAccount()
         val out = ArrayList<Channel>()
 
-        val liveCats = categories("get_live_categories")
-        array("get_live_streams").forEachObject { o ->
+        val liveCats = run { next(); categories("get_live_categories") }
+        run { next(); array("get_live_streams") }.forEachObject { o ->
             val id = o.optString("stream_id").ifBlank { return@forEachObject }
             val radio = o.optString("stream_type").contains("radio", true)
             out += Channel(
@@ -97,8 +101,8 @@ class XtreamClient(private val login: XtreamLogin) {
             )
         }
 
-        val vodCats = categories("get_vod_categories")
-        array("get_vod_streams").forEachObject { o ->
+        val vodCats = run { next(); categories("get_vod_categories") }
+        run { next(); array("get_vod_streams") }.forEachObject { o ->
             val id = o.optString("stream_id").ifBlank { return@forEachObject }
             out += Channel(
                 name = o.optString("name").trim(),
@@ -111,8 +115,8 @@ class XtreamClient(private val login: XtreamLogin) {
         }
 
         // Each series becomes one entry pointing at its get_series_info call; episodes load when opened.
-        val seriesCats = categories("get_series_categories")
-        array("get_series").forEachObject { o ->
+        val seriesCats = run { next(); categories("get_series_categories") }
+        run { next(); array("get_series") }.forEachObject { o ->
             val id = o.optString("series_id").ifBlank { return@forEachObject }
             out += Channel(
                 name = o.optString("name").trim(),
@@ -123,6 +127,7 @@ class XtreamClient(private val login: XtreamLogin) {
                 type = ContentType.SERIES,
             )
         }
+        progress?.invoke(1f, "${out.size} entries")
         return out
     }
 

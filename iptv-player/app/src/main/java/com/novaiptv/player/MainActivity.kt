@@ -20,6 +20,16 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.novaiptv.player.ui.AppViewModel
 import com.novaiptv.player.ui.Route
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.novaiptv.player.ui.components.LoadingPanel
+import com.novaiptv.player.ui.screens.CastCompatDialog
 import com.novaiptv.player.ui.screens.ChannelsScreen
 import com.novaiptv.player.ui.screens.LocalVoiceSearch
 import com.novaiptv.player.ui.screens.MoviesScreen
@@ -48,15 +58,23 @@ class MainActivity : AppCompatActivity() {
             NovaTheme {
                 BackHandler { if (!vm.back()) finish() }
                 CompositionLocalProvider(LocalVoiceSearch provides ::startVoiceSearch) {
-                    AnimatedContent(vm.route, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "route") { route ->
-                        when (route) {
-                            Route.Home -> HomeScreen(vm)
-                            is Route.Channels -> ChannelsScreen(vm, route)
-                            Route.Movies -> MoviesScreen(vm)
-                            Route.Series -> SeriesScreen(vm)
-                            Route.Player -> PlayerScreen(vm)
-                            Route.Settings -> SettingsScreen(vm)
+                    Box(Modifier.fillMaxSize()) {
+                        AnimatedContent(vm.route, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "route") { route ->
+                            when (route) {
+                                Route.Home -> HomeScreen(vm)
+                                is Route.Channels -> ChannelsScreen(vm, route)
+                                Route.Movies -> MoviesScreen(vm)
+                                Route.Series -> SeriesScreen(vm)
+                                Route.Player -> PlayerScreen(vm)
+                                Route.Settings -> SettingsScreen(vm)
+                            }
                         }
+                        // Loading / caching gauges, on every screen except the full-screen player.
+                        val tasks by vm.tasks.collectAsState()
+                        if (vm.route != Route.Player) {
+                            LoadingPanel(tasks, Modifier.align(Alignment.BottomEnd).padding(24.dp))
+                        }
+                        CastCompatDialog(vm)
                     }
                 }
             }

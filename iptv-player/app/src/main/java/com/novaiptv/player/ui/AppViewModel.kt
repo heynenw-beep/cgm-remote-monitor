@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -62,6 +63,9 @@ class Library(
     val shows: List<Show> by lazy { SeriesGrouper.group(channels.filter { it.type == ContentType.SERIES }) }
     val byKey by lazy { channels.associateBy { it.key } }
 }
+
+/** A background job shown as a gauge (playlist download, TV guide, logo caching). */
+data class LoadTask(val id: String, val label: String, val fraction: Float?, val detail: String)
 
 data class LogoCacheStatus(val done: Int = 0, val total: Int = 0, val failed: Int = 0) {
     val running get() = total > 0 && done < total
@@ -162,6 +166,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun withEpisodes(show: Show): Show =
         if (show.infoUrl == null) show else show.copy(episodes = _episodes.value[show.infoUrl].orEmpty())
 
+    private val _tasks = MutableStateFlow<List<LoadTask>>(emptyList())
+    /** Loading / caching jobs in progress, for the loading gauges. */
+    val tasks: StateFlow<List<LoadTask>> = _tasks.asStateFlow()
+
+    private fun task(id: String, label: String, fraction: Float?, detail: String) = _tasks.update { list ->
+        val t = LoadTask(id, label, fraction?.coerceIn(0f, 1f), detail)
+        if (list.any { it.id == id }) list.map { if (it.id == id) t else it } else list + t
+    }
+
+    private fun endTask(id: String) = _tasks.update { list -> list.filterNot { it.id == id } }
+
     private val _logoCache = MutableStateFlow(LogoCacheStatus())
     val logoCache: StateFlow<LogoCacheStatus> = _logoCache.asStateFlow()
 
@@ -182,6 +197,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val bufferSeconds: StateFlow<Int> =
         repo.bufferSeconds.stateIn(viewModelScope, SharingStarted.Eagerly, com.novaiptv.player.playback.PlaybackManager.DEFAULT_BUFFER_SECONDS)
+
+    val castSettings: StateFlow<com.novaiptv.player.playback.CastSettings> =
+        repo.castSettings.stateIn(viewModelScope, SharingStarted.Eagerly, com.novaiptv.player.playback.CastSettings())
+
+    fun updateCastSettings(change: (com.novaiptv.player.playback.CastSettings) -> com.novaiptv.player.playback.CastSettings) =
+        viewModelScope.launch { repo.setCastSettings(change(castSettings.value)) }
 
     fun setBufferSeconds(seconds: Int) = viewModelScope.launch { repo.setBufferSeconds(seconds) }
 
@@ -212,6 +233,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     init {
         // Apply the saved buffer (and later changes) to the player.
         viewModelScope.launch { repo.bufferSeconds.collect { playback.setBufferSeconds(it) } }
+        viewModelScope.launch { repo.castSettings.collect { playback.castSettings = it } }
         loadAll(forceRefresh = false)
     }
 
@@ -244,7 +266,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val errors = ArrayList<String>()
         for (p in lists) {
             val cached = if (forceRefresh) null else runCatching { repo.cached(p) }.getOrNull()
-            val channels = cached ?: runCatching { repo.refresh(p) }
+            val id = "playlist-${p.id}"
+            if (cached == null) task(id, "Playlist “${p.name}”", 0f, "Connecting…")
+            val channels = cached ?: runCatching {
+                repo.refresh(p) { f, d -> task(id, "Playlist “${p.name}”", f, d) }
+            }.also { endTask(id) }
                 .onFailure { errors += "${p.name}: ${it.message ?: it.javaClass.simpleName}" }
                 .getOrNull()
             channels?.let(all::addAll)
@@ -264,7 +290,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             launch {
                 val lib = _library.value
                 val urls = playlists.value.flatMap { it.epgUrl?.split(',').orEmpty() }.map { it.trim() }.filter { it.isNotEmpty() }
-                epg.load(urls, lib.channels.mapNotNull { it.tvgId }.toSet(), force)
+                if (urls.isNotEmpty()) task("epg", "TV guide", null, "Checking…")
+                try {
+                    epg.load(urls, lib.channels.mapNotNull { it.tvgId }.toSet(), force) { f, d -> task("epg", "TV guide", f, d) }
+                } finally {
+                    endTask("epg")
+                }
                 _epgVersion.update { it + 1 }
             }
             nova.logos.refreshIfStale(force)
@@ -277,8 +308,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val app = getApplication<Application>()
         val targets = _library.value.let { it.live + it.radio }.filter { it.logos.isNotEmpty() }.distinctBy { it.logos }
         _logoCache.value = LogoCacheStatus(0, targets.size)
+        if (targets.isEmpty()) return@coroutineScope
+        task("logos", "Caching channel logos", 0f, "0 / ${targets.size}")
         val gate = Semaphore(6)
         val failed = AtomicInteger()
+        try {
         targets.chunked(200).forEach { chunk ->
             chunk.map { c ->
                 async {
@@ -289,10 +323,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                             app.imageLoader.execute(request) is SuccessResult
                         }
                         if (!ok) failed.incrementAndGet()
-                        _logoCache.update { it.copy(done = it.done + 1, failed = failed.get()) }
+                        val st = _logoCache.updateAndGet { it.copy(done = it.done + 1, failed = failed.get()) }
+                        if (st.done % 10 == 0 || st.done == st.total) {
+                            task("logos", "Caching channel logos", st.done.toFloat() / st.total, "${st.done} / ${st.total}")
+                        }
                     }
                 }
             }.awaitAll()
+        }
+        } finally {
+            endTask("logos")
         }
     }
 

@@ -23,7 +23,7 @@ class EpgRepository(context: Context) {
     @Volatile var guide: Map<String, List<Programme>> = emptyMap()
         private set
 
-    suspend fun load(urls: List<String>, channelIds: Set<String>, force: Boolean) = withContext(Dispatchers.IO) {
+    suspend fun load(urls: List<String>, channelIds: Set<String>, force: Boolean, progress: Progress? = null) = withContext(Dispatchers.IO) {
         if (urls.isEmpty() || channelIds.isEmpty()) return@withContext
         val wanted = channelIds.mapTo(HashSet()) { it.lowercase() }
         val merged = HashMap<String, MutableList<Programme>>()
@@ -32,9 +32,10 @@ class EpgRepository(context: Context) {
             runCatching {
                 if (force || !file.exists() || System.currentTimeMillis() - file.lastModified() > 12 * 3600_000L) {
                     val tmp = File(file.path + ".tmp")
-                    Http.open(url).use { input -> tmp.outputStream().use { input.copyTo(it, 64 * 1024) } }
+                    Http.open(url, progress = progress?.let { p -> { f: Float?, d: String -> p(f?.times(0.8f), "Downloading $d") } }).use { input -> tmp.outputStream().use { input.copyTo(it, 64 * 1024) } }
                     tmp.renameTo(file)
                 }
+                progress?.invoke(0.85f, "Reading guide…")
                 Http.maybeGunzip(file.inputStream()).use { parse(it, wanted, merged) }
             }
         }
