@@ -25,6 +25,8 @@ data class Channel(
     /** Provider rating out of 10 and date added (ms), when the provider gives them (Xtream API). */
     val rating: Double? = null,
     val added: Long? = null,
+    /** Same channel from other providers (merged list), tried in order when this stream fails. */
+    val alternatives: List<Channel> = emptyList(),
 ) {
     val hasReplay: Boolean get() = catchupDays > 0 && type == ContentType.LIVE && replayOf == null
 
@@ -63,7 +65,18 @@ data class Playlist(
     val epgUrl: String? = null,
     /** Whether the provider offers movie / series details (null = not checked yet). */
     val hasInfo: Boolean? = null,
-)
+    /** Provider lock: SHA-256 of the code; a locked provider's channels are hidden until unlocked. */
+    val lockHash: String? = null,
+) {
+    val locked: Boolean get() = lockHash != null
+    fun checkCode(code: String) = lockHash == lockHashOf(id, code)
+
+    companion object {
+        fun lockHashOf(id: String, code: String): String =
+            java.security.MessageDigest.getInstance("SHA-256").digest("lock:$id:$code".toByteArray())
+                .joinToString("") { "%02x".format(it) }
+    }
+}
 
 data class ChannelGroup(val name: String, val count: Int)
 

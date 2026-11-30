@@ -23,6 +23,14 @@ class EpgRepository(context: Context) {
     @Volatile var guide: Map<String, List<Programme>> = emptyMap()
         private set
 
+    /** Every channel of the guide files: id (lower case) → display name, for manual matching. */
+    @Volatile var channelNames: Map<String, String> = emptyMap()
+        private set
+
+    /** Channels without tvg-id matched by name: normalised name → guide id. */
+    @Volatile var nameMatches: Map<String, String> = emptyMap()
+        private set
+
     suspend fun load(
         urls: List<String>,
         channelIds: Set<String>,
@@ -30,11 +38,15 @@ class EpgRepository(context: Context) {
         progress: Progress? = null,
         /** Channels with replay: their past programmes are kept for 7 days. */
         replayIds: Set<String> = emptySet(),
+        /** Normalised names of channels without tvg-id, matched with the guide's display names. */
+        wantedNames: Set<String> = emptySet(),
     ) = withContext(Dispatchers.IO) {
         val past = replayIds.mapTo(HashSet()) { it.lowercase() }
-        if (urls.isEmpty() || channelIds.isEmpty()) return@withContext
+        if (urls.isEmpty() || (channelIds.isEmpty() && wantedNames.isEmpty())) return@withContext
         val wanted = channelIds.mapTo(HashSet()) { it.lowercase() }
         val merged = HashMap<String, MutableList<Programme>>()
+        val names = HashMap<String, String>()
+        val matches = HashMap<String, String>()
         for (url in urls.distinct()) {
             val file = File(dir, "guide_${url.hashCode().toUInt()}.xml")
             runCatching {
@@ -44,11 +56,13 @@ class EpgRepository(context: Context) {
                     tmp.renameTo(file)
                 }
                 progress?.invoke(0.85f, "Reading guide…")
-                Http.maybeGunzip(file.inputStream()).use { parse(it, wanted, past, merged) }
+                Http.maybeGunzip(file.inputStream()).use { parse(it, wanted, past, merged, names, wantedNames, matches) }
             }
         }
         merged.values.forEach { list -> list.sortBy { it.start } }
         if (merged.isNotEmpty()) guide = merged
+        if (names.isNotEmpty()) channelNames = names
+        nameMatches = matches
     }
 
     fun now(tvgId: String?, at: Long = System.currentTimeMillis()): Programme? =
@@ -63,10 +77,14 @@ class EpgRepository(context: Context) {
 
     private fun parse(
         input: java.io.InputStream,
-        wanted: Set<String>,
+        wanted: MutableSet<String>,
         past: Set<String>,
         out: HashMap<String, MutableList<Programme>>,
+        names: HashMap<String, String>,
+        wantedNames: Set<String>,
+        matches: HashMap<String, String>,
     ) {
+        var channelId: String? = null
         val now = System.currentTimeMillis()
         val from = now - 2 * 3600_000L
         val replayFrom = now - 7 * 24 * 3600_000L
@@ -80,7 +98,15 @@ class EpgRepository(context: Context) {
             when (parser.next()) {
                 XmlPullParser.END_DOCUMENT -> return
                 XmlPullParser.START_TAG -> when (parser.name) {
+                    "channel" -> channelId = parser.getAttributeValue(null, "id")?.lowercase()
+                    "display-name" -> channelId?.let { id ->
+                        val name = parser.nextText().trim()
+                        if (id !in names) names[id] = name
+                        val norm = ProviderMerge.normName(name)
+                        if (norm.isNotEmpty() && norm in wantedNames && norm !in matches) { matches[norm] = id; wanted += id }
+                    }
                     "programme" -> {
+                        channelId = null
                         channel = parser.getAttributeValue(null, "channel")?.lowercase()
                         start = parseTime(format, parser.getAttributeValue(null, "start"))
                         stop = parseTime(format, parser.getAttributeValue(null, "stop"))

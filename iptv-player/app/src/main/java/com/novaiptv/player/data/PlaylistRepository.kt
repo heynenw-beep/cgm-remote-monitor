@@ -242,6 +242,11 @@ class PlaylistRepository(private val context: Context) {
         return playlist
     }
 
+    /** Sets ([code] not null) or removes the provider lock. */
+    suspend fun setPlaylistLock(id: String, code: String?) {
+        save(current().map { if (it.id == id) it.copy(lockHash = code?.let { c -> Playlist.lockHashOf(id, c) }) else it })
+    }
+
     suspend fun removePlaylist(id: String) {
         cacheFile(id).delete()
         save(current().filterNot { it.id == id })
@@ -254,6 +259,17 @@ class PlaylistRepository(private val context: Context) {
      * is empty or disabled.
      */
     suspend fun refresh(playlist: Playlist, progress: Progress? = null): List<Channel> = withContext(Dispatchers.IO) {
+        StalkerPortal.fromSource(playlist.source)?.let { portal ->
+            val channels = try {
+                StalkerClient(portal).loadLibrary(progress)
+            } catch (e: Exception) {
+                throw IllegalStateException(tr("Stalker portal: {0}", e.message ?: e.javaClass.simpleName))
+            }
+            if (channels.isEmpty()) throw IllegalStateException(tr("The provider returned an empty channel list"))
+            cacheFile(playlist.id).writeText(M3uWriter.write(channels, null))
+            save(current().map { if (it.id == playlist.id) it.copy(lastUpdated = System.currentTimeMillis(), channelCount = channels.size) else it })
+            return@withContext channels
+        }
         val remote = playlist.source.startsWith("http://", true) || playlist.source.startsWith("https://", true)
         var problem: String? = null
         var text: String? = null
@@ -464,7 +480,7 @@ class PlaylistRepository(private val context: Context) {
     private fun encode(list: List<Playlist>): String = JSONArray().apply {
         list.forEach {
             put(JSONObject().put("id", it.id).put("name", it.name).put("source", it.source)
-                .put("updated", it.lastUpdated).put("count", it.channelCount).put("epg", it.epgUrl ?: "").put("info", when (it.hasInfo) { true -> 1; false -> 0; null -> -1 }))
+                .put("updated", it.lastUpdated).put("count", it.channelCount).put("epg", it.epgUrl ?: "").put("info", when (it.hasInfo) { true -> 1; false -> 0; null -> -1 }).put("lock", it.lockHash ?: ""))
         }
     }.toString()
 
@@ -475,7 +491,8 @@ class PlaylistRepository(private val context: Context) {
             val o = arr.getJSONObject(it)
             Playlist(o.getString("id"), o.getString("name"), o.getString("source"),
                 o.optLong("updated"), o.optInt("count"), o.optString("epg").ifBlank { null },
-                when (o.optInt("info", -1)) { 1 -> true; 0 -> false; else -> null })
+                when (o.optInt("info", -1)) { 1 -> true; 0 -> false; else -> null },
+                o.optString("lock").ifBlank { null })
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.novaiptv.player.ui.screens
 
+import com.novaiptv.player.data.redactCredentials
+
 import com.novaiptv.player.i18n.tr
 
 import android.text.format.DateUtils
@@ -27,6 +29,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.NoEncryption
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CircularProgressIndicator
@@ -78,6 +83,9 @@ fun SettingsScreen(vm: AppViewModel) {
     var name by rememberSaveable { mutableStateOf("") }
     var url by rememberSaveable { mutableStateOf("") }
     var epg by rememberSaveable { mutableStateOf("") }
+    var stalker by rememberSaveable { mutableStateOf(false) }
+    var mac by rememberSaveable { mutableStateOf("00:1A:79:") }
+    var formError by remember { mutableStateOf<String?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.addPlaylist(name, uri.toString(), epg)
@@ -96,19 +104,41 @@ fun SettingsScreen(vm: AppViewModel) {
                     tr("Paste the M3U / M3U8 link from your IPTV provider, or open a playlist file stored on this device."),
                     style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground,
                 )
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip(tr("M3U / Xtream link"), !stalker) { stalker = false; formError = null }
+                    Chip(tr("Stalker portal (MAC)"), stalker) { stalker = true; formError = null }
+                }
+                Spacer(Modifier.height(12.dp))
                 Field(name, { name = it }, tr("Name (optional)"), KeyboardType.Text)
                 Spacer(Modifier.height(12.dp))
-                Field(url, { url = it }, "http://provider.example/get.php?…&type=m3u_plus", KeyboardType.Uri)
+                if (stalker) {
+                    Field(url, { url = it }, "http://portal.example:8080/c/", KeyboardType.Uri)
+                    Spacer(Modifier.height(12.dp))
+                    Field(mac, { mac = it.uppercase().take(17) }, tr("MAC address (00:1A:79:…)"), KeyboardType.Ascii)
+                } else {
+                    Field(url, { url = it }, "http://provider.example/get.php?…&type=m3u_plus", KeyboardType.Uri)
+                }
                 Spacer(Modifier.height(12.dp))
                 Field(epg, { epg = it }, tr("TV guide XMLTV link (optional, auto-detected)"), KeyboardType.Uri)
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PillButton(tr("Add link"), Icons.Rounded.Add, {
-                        if (url.isNotBlank()) { vm.addPlaylist(name, url, epg); name = ""; url = ""; epg = "" }
+                    PillButton(if (stalker) tr("Add portal") else tr("Add link"), Icons.Rounded.Add, {
+                        when {
+                            url.isBlank() -> Unit
+                            stalker && !com.novaiptv.player.data.StalkerPortal.MAC.matches(mac.trim()) ->
+                                formError = tr("The MAC address must look like 00:1A:79:12:34:56.")
+                            stalker -> {
+                                val portal = url.trim().let { if (it.startsWith("http")) it else "http://$it" }
+                                vm.addPlaylist(name, com.novaiptv.player.data.StalkerPortal(portal, mac.trim().uppercase()).source, epg)
+                                name = ""; url = ""; epg = ""; formError = null
+                            }
+                            else -> { vm.addPlaylist(name, url, epg); name = ""; url = ""; epg = ""; formError = null }
+                        }
                     }, primary = true)
-                    PillButton(tr("Open file"), Icons.Rounded.FolderOpen, { picker.launch(arrayOf("*/*")) })
+                    if (!stalker) PillButton(tr("Open file"), Icons.Rounded.FolderOpen, { picker.launch(arrayOf("*/*")) })
                 }
+                formError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Nova.Live, modifier = Modifier.padding(top = 6.dp)) }
                 Spacer(Modifier.height(28.dp))
                 AppLanguageSection()
                 Spacer(Modifier.height(28.dp))
@@ -174,7 +204,7 @@ fun SettingsScreen(vm: AppViewModel) {
                     Text(tr("No playlist yet."), style = MaterialTheme.typography.bodyLarge, color = Nova.MutedForeground)
                 }
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(playlists, key = { it.id }) { PlaylistRow(it) { vm.removePlaylist(it.id) } }
+                    items(playlists, key = { it.id }) { PlaylistRow(vm, it) { vm.removePlaylist(it.id) } }
                 }
             }
         }
@@ -198,7 +228,10 @@ private fun Field(value: String, onChange: (String) -> Unit, placeholder: String
 }
 
 @Composable
-private fun PlaylistRow(playlist: Playlist, onDelete: () -> Unit) {
+private fun PlaylistRow(vm: AppViewModel, playlist: Playlist, onDelete: () -> Unit) {
+    val unlocked by vm.unlockedPlaylists.collectAsState()
+    var pinMode by remember { mutableStateOf<String?>(null) }   // "set", "unlock", "remove"
+    var wrong by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().background(Nova.Card, RoundedCornerShape(12.dp)).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -206,7 +239,13 @@ private fun PlaylistRow(playlist: Playlist, onDelete: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(playlist.name, style = MaterialTheme.typography.titleMedium, color = Nova.Foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                if (playlist.source.startsWith("content://")) tr("Local file") else playlist.source,
+                when {
+                    playlist.source.startsWith("content://") -> tr("Local file")
+                    playlist.source.startsWith("stalker:") -> com.novaiptv.player.data.StalkerPortal.fromSource(playlist.source)
+                        ?.let { tr("Stalker portal") + " · " + it.portal + " · " + it.mac.take(9) + "…" } ?: playlist.source
+                    playlist.locked && playlist.id !in vm.unlockedPlaylists.value -> tr("Locked: channels hidden")
+                    else -> playlist.source.redactCredentials()
+                },
                 style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(
@@ -217,7 +256,37 @@ private fun PlaylistRow(playlist: Playlist, onDelete: () -> Unit) {
                 style = MaterialTheme.typography.labelMedium, color = Nova.Subtle,
             )
         }
-        CircleIconButton(Icons.Rounded.Delete, "Delete ${playlist.name}", onDelete, size = 44.dp, color = Nova.CardHigh)
+        val open = playlist.id in unlocked
+        when {
+            !playlist.locked -> CircleIconButton(Icons.Rounded.LockOpen, tr("Lock this provider with a code"), { pinMode = "set" },
+                size = 44.dp, color = Nova.CardHigh)
+            !open -> CircleIconButton(Icons.Rounded.Lock, tr("Unlock for this session"), { pinMode = "unlock" },
+                size = 44.dp, color = Nova.CardHigh, tint = Nova.Kids)
+            else -> {
+                CircleIconButton(Icons.Rounded.Lock, tr("Lock again"), { vm.relockPlaylist(playlist.id) }, size = 44.dp, color = Nova.CardHigh)
+                Spacer(Modifier.width(8.dp))
+                CircleIconButton(Icons.Rounded.NoEncryption, tr("Remove the code"), { pinMode = "remove" }, size = 44.dp, color = Nova.CardHigh)
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        if (!playlist.locked || open) CircleIconButton(Icons.Rounded.Delete, "Delete ${playlist.name}", onDelete, size = 44.dp, color = Nova.CardHigh)
+    }
+    pinMode?.let { mode ->
+        com.novaiptv.player.ui.components.PinDialog(
+            playlist.name,
+            when (mode) { "set" -> tr("Choose a 4-digit code to hide this provider"); else -> tr("Enter the provider's code") },
+            wrong,
+            onPin = { code ->
+                val ok = when (mode) {
+                    "set" -> { vm.lockPlaylist(playlist.id, code); true }
+                    "unlock" -> vm.unlockPlaylist(playlist, code)
+                    else -> vm.removePlaylistLock(playlist, code)
+                }
+                wrong = !ok
+                if (ok) pinMode = null
+            },
+            onDismiss = { pinMode = null; wrong = false },
+        )
     }
 }
 

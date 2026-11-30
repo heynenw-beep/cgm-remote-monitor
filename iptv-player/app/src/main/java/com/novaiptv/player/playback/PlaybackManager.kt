@@ -1,5 +1,7 @@
 package com.novaiptv.player.playback
 
+import com.novaiptv.player.i18n.tr
+
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.OptIn
@@ -179,7 +181,7 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
             val tracks = local ?: if (channel.isVod) withContext(Dispatchers.IO) {
                 withTimeoutOrNull(12_000) {
                     runInterruptible {
-                        CastCompat.probe(channel.url, buildMap {
+                        CastCompat.probe(urlOf(channel), buildMap {
                             put("User-Agent", channel.userAgent ?: com.novaiptv.player.data.Http.PLAYER_USER_AGENT)
                             channel.referrer?.let { put("Referer", it) }
                         })
@@ -266,7 +268,35 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
     val streamInfo: String
         get() = if (_player.value !== exoPlayer) "" else PlayerExtras.streamInfo(exoPlayer.videoFormat, exoPlayer.audioFormat)
 
+    /** Real links of portal channels (Stalker), asked just before playing because they expire. */
+    private val resolved = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    fun urlOf(channel: Channel): String = resolved[channel.url] ?: channel.url
+
     fun play(channel: Channel, startPositionMs: Long = 0) {
+        alternative = 0
+        if (channel.alternatives.isNotEmpty() && !com.novaiptv.player.data.StalkerClient.needsResolve(channel.url)) resolved.remove(channel.url)
+        if (com.novaiptv.player.data.StalkerClient.needsResolve(channel.url)) {
+            ensureService()
+            _nowPlaying.value = channel
+            _error.value = null
+            scope.launch {
+                val link = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    runCatching { com.novaiptv.player.data.StalkerClient.resolve(channel.url) }
+                }
+                if (_nowPlaying.value?.key != channel.key) return@launch
+                link.onSuccess { resolved[channel.url] = it; playResolved(channel, startPositionMs) }
+                    .onFailure { _error.value = it.message ?: it.javaClass.simpleName }
+            }
+            return
+        }
+        playResolved(channel, startPositionMs)
+    }
+
+    /** Merged list: index of the backup provider being tried (0 = the channel's own stream). */
+    private var alternative = 0
+
+    private fun playResolved(channel: Channel, startPositionMs: Long) {
         ensureService()
         if (channel.isVod.not()) runCatching { _player.value.setPlaybackSpeed(1f) }
         _nowPlaying.value = channel
@@ -277,7 +307,7 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
             if (castSettings.checkBeforeCast && channel.type != ContentType.RADIO) checkThenCast(channel, startPositionMs)
             else castNow(channel, startPositionMs)
         } else {
-            startLocal(channel, mimeFor(channel.url), startPositionMs)
+            startLocal(channel, mimeFor(urlOf(channel)), startPositionMs)
         }
     }
 
@@ -344,8 +374,23 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
 
     private fun handleLocalError(error: PlaybackException) {
         val channel = _nowPlaying.value
+        // Merged list: this provider fails, switch to the same channel from the next provider.
+        if (channel != null && alternative < channel.alternatives.size && !channel.isVod) {
+            val backup = channel.alternatives[alternative++]
+            _error.value = tr("This provider does not answer: switching to another one…")
+            scope.launch {
+                val link = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    runCatching { com.novaiptv.player.data.StalkerClient.resolve(backup.url) }.getOrNull()
+                }
+                if (_nowPlaying.value?.key != channel.key || link == null) return@launch
+                resolved[channel.url] = link
+                triedHlsFallback = false
+                if (_player.value === exoPlayer) startLocal(channel.copy(userAgent = backup.userAgent, referrer = backup.referrer), mimeFor(link), 0)
+            }
+            return
+        }
         // Many IPTV servers serve HLS from URLs without a .m3u8 extension: retry once as HLS.
-        if (channel != null && !triedHlsFallback && mimeFor(channel.url) == null &&
+        if (channel != null && !triedHlsFallback && mimeFor(urlOf(channel)) == null &&
             error.errorCode in HLS_RETRY_CODES
         ) {
             triedHlsFallback = true
@@ -364,7 +409,7 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
 
     private fun baseItem(channel: Channel, mimeType: String?): MediaItem =
         MediaItem.Builder()
-            .setUri(channel.url)
+            .setUri(urlOf(channel))
             .setMimeType(mimeType)
             .setMediaMetadata(
                 MediaMetadata.Builder()
@@ -386,7 +431,7 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
      * are asked for as HLS (.m3u8); movies / episodes too when the user enabled it (or chose "Try HLS").
      */
     private fun castMediaItem(channel: Channel, forceHls: Boolean = false): MediaItem {
-        val (url, mime) = castUrl(channel.url, castSettings, forceHls)
+        val (url, mime) = castUrl(urlOf(channel), castSettings, forceHls)
         val fallback = if (channel.type == ContentType.RADIO) MimeTypes.AUDIO_MPEG else MimeTypes.APPLICATION_M3U8
         return baseItem(channel.copy(url = url), mime ?: fallback)
     }

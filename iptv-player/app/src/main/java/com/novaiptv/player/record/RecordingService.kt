@@ -69,9 +69,12 @@ class RecordingService : Service() {
             manager.update(id) { it.copy(status = RecordingStatus.RECORDING, filePath = file.path, error = null) }
             var error: String? = null
             try {
+                // Portal (Stalker) channels: ask the portal for the real link first.
+                val link = com.novaiptv.player.data.StalkerClient.resolve(rec.streamUrl)
                 FileOutputStream(file, true).use { out ->
-                    if (rec.streamUrl.substringBefore('?').endsWith(".m3u8", true)) recordHls(rec, out, file)
-                    else recordStream(rec, out, file)
+                    val r = rec.copy(streamUrl = link)
+                    if (link.substringBefore('?').endsWith(".m3u8", true)) recordHls(r, out, file)
+                    else recordStream(r, out, file)
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 // Stopped by the user.

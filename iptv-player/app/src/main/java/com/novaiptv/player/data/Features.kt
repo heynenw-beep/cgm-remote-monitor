@@ -19,6 +19,7 @@ enum class Feature(
     EPG("TV guide (EPG)", "Downloads the programme guide: now / next, progress bars, replay by programme.", "TV", true),
     REPLAY("Replay", "Watch past programmes and restart the current one on channels that offer it.", "TV", true),
     REMINDERS("Programme reminders", "A notification when a programme chosen in the guide starts.", "TV", true),
+    MERGE_PROVIDERS("One list for all providers", "The same channel from several providers is shown once; if one provider fails, the next one takes over.", "TV", true),
     LIVE_PREVIEW("Live preview", "Plays the selected channel in the preview panel (otherwise opens full screen).", "TV", true),
     LOGO_LOOKUP("Missing logos lookup", "Finds missing channel logos in the iptv-org directory.", "Images", true),
     LOGO_CACHE("Logo pre-download", "Downloads all channel logos in the background for instant display.", "Images", true),

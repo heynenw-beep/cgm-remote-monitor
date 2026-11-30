@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.FiberManualRecord
+import androidx.compose.material.icons.rounded.EditCalendar
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.History
 import com.novaiptv.player.data.Feature
@@ -401,6 +402,11 @@ private fun PreviewPanel(
             )
             if (channel.type == ContentType.LIVE && vm.on(Feature.RECORDINGS)) {
                 CircleIconButton(Icons.Rounded.FiberManualRecord, tr("Record"), { vm.askRecord(channel) }, tint = Nova.Live)
+            }
+            if (channel.type == ContentType.LIVE && vm.on(Feature.EPG)) {
+                var matching by remember { mutableStateOf(false) }
+                CircleIconButton(Icons.Rounded.EditCalendar, tr("Match with the guide"), { matching = true })
+                if (matching) EpgMatchDialog(vm, channel) { matching = false }
             }
             if (channel.hasReplay && vm.on(Feature.REPLAY)) {
                 CircleIconButton(Icons.Rounded.History, "Replay", { vm.navigate(Route.Replay(channel.key)) }, tint = Nova.Accent)

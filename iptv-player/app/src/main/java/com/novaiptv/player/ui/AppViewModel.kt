@@ -270,6 +270,37 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         getApplication(), playlists.value, _library.value, playback,
     )
 
+    // ---------- manual guide matching ----------
+
+    private var overridesCache: Map<String, String>? = null
+
+    /** Channel key → guide id chosen by the user. */
+    private suspend fun epgOverrides(): Map<String, String> = overridesCache ?: runCatching {
+        val o = org.json.JSONObject(repo.text("epg_overrides").first() ?: "{}")
+        o.keys().asSequence().associateWith { o.getString(it) }
+    }.getOrDefault(emptyMap()).also { overridesCache = it }
+
+    /** Guide channels whose name contains [query] (for the "Match with the guide" dialog). */
+    fun guideChannels(query: String): List<Pair<String, String>> {
+        val q = com.novaiptv.player.data.ProviderMerge.normName(query)
+        return epg.channelNames.entries.asSequence()
+            .filter { q.isEmpty() || com.novaiptv.player.data.ProviderMerge.normName(it.value).contains(q) || it.key.contains(query.lowercase()) }
+            .sortedBy { it.value.length }.take(60).map { it.key to it.value }.toList()
+    }
+
+    fun guideAvailable(): Boolean = epg.channelNames.isNotEmpty()
+
+    /** Links [channel] to the guide channel [guideId] (null = back to automatic). */
+    fun setEpgOverride(channel: Channel, guideId: String?) = viewModelScope.launch {
+        val map = epgOverrides().toMutableMap()
+        if (guideId == null) map.remove(channel.key) else map[channel.key] = guideId
+        overridesCache = map
+        repo.setText("epg_overrides", org.json.JSONObject(map as Map<*, *>).toString())
+        loadAll(forceRefresh = false)
+    }
+
+    fun hasEpgOverride(channel: Channel): Boolean = overridesCache?.containsKey(channel.key) == true
+
     fun resetFeatures() = viewModelScope.launch { repo.resetFeatures(); loadExtras(false) }
 
     /** Bumped whenever the program guide is (re)loaded, so screens recompose. */
@@ -523,9 +554,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _library.update { Library(it.channels, loading = true) }
         nova.logos.load()
         val lists = repo.playlists.first()
-        val all = ArrayList<Channel>()
+        val perPlaylist = ArrayList<List<Channel>>()
         val errors = ArrayList<String>()
         for (p in lists) {
+            if (p.locked && p.id !in unlockedPlaylists.value) continue     // provider lock: hidden until unlocked
             val cached = if (forceRefresh) null else runCatching { repo.cached(p) }.getOrNull()
             val id = "playlist-${p.id}"
             if (cached == null) task(id, "Playlist “${p.name}”", 0f, tr("Connecting…"))
@@ -534,9 +566,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }.also { endTask(id) }
                 .onFailure { errors += "${p.name}: ${it.message ?: it.javaClass.simpleName}" }
                 .getOrNull()
-            channels?.let(all::addAll)
+            channels?.let(perPlaylist::add)
         }
-        val enriched = all.distinctBy { it.key }.map { c ->
+        val all = if (on(com.novaiptv.player.data.Feature.MERGE_PROVIDERS)) com.novaiptv.player.data.ProviderMerge.merge(perPlaylist)
+            else perPlaylist.flatten()
+        val overrides = epgOverrides()
+        val enriched = all.distinctBy { it.key }.map { c -> overrides[c.key]?.let { c.copy(tvgId = it) } ?: c }.map { c ->
             if ((c.type == ContentType.LIVE || c.type == ContentType.RADIO) && on(com.novaiptv.player.data.Feature.LOGO_LOOKUP)) {
                 c.copy(altLogo = nova.logos.find(c))
             } else c
@@ -557,14 +592,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val urls = playlists.value.flatMap { it.epgUrl?.split(',').orEmpty() }.map { it.trim() }.filter { it.isNotEmpty() }
                 if (!on(com.novaiptv.player.data.Feature.EPG)) return@launch
                 if (urls.isNotEmpty()) task("epg", tr("TV guide"), null, tr("Checking…"))
+                // Channels without a guide id are matched with the guide by name.
+                val unnamed = lib.channels.filter { it.tvgId.isNullOrBlank() && (it.type == ContentType.LIVE || it.type == ContentType.RADIO) }
                 try {
                     epg.load(
                         urls, lib.channels.mapNotNull { it.tvgId }.toSet(), force,
+                        wantedNames = unnamed.mapTo(HashSet()) { com.novaiptv.player.data.ProviderMerge.normName(it.name) },
                         progress = { f, d -> task("epg", tr("TV guide"), f, d) },
                         replayIds = if (on(com.novaiptv.player.data.Feature.REPLAY)) lib.live.filter { it.hasReplay }.mapNotNull { it.tvgId }.toSet() else emptySet(),
                     )
                 } finally {
                     endTask("epg")
+                }
+                val matches = epg.nameMatches
+                if (matches.isNotEmpty()) {
+                    val current = _library.value
+                    _library.value = Library(current.channels.map { c ->
+                        if (c.tvgId.isNullOrBlank()) matches[com.novaiptv.player.data.ProviderMerge.normName(c.name)]?.let { c.copy(tvgId = it) } ?: c else c
+                    }, current.loading, current.message)
                 }
                 _epgVersion.update { it + 1 }
             }
@@ -619,6 +664,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (source.isBlank()) return@launch
         repo.addPlaylist(name.trim(), source.trim(), epgUrl)
         loadAll(forceRefresh = false).join()
+    }
+
+    /** Providers unlocked with their code for this session. */
+    val unlockedPlaylists = MutableStateFlow<Set<String>>(emptySet())
+
+    fun lockPlaylist(id: String, code: String) = viewModelScope.launch {
+        repo.setPlaylistLock(id, code)
+        unlockedPlaylists.update { it - id }
+        loadAll(forceRefresh = false)
+    }
+
+    /** Unlocks for this session; returns false for a wrong code. */
+    fun unlockPlaylist(p: Playlist, code: String): Boolean {
+        if (!p.checkCode(code)) return false
+        unlockedPlaylists.update { it + p.id }
+        loadAll(forceRefresh = false)
+        return true
+    }
+
+    fun relockPlaylist(id: String) { unlockedPlaylists.update { it - id }; loadAll(forceRefresh = false) }
+
+    fun removePlaylistLock(p: Playlist, code: String): Boolean {
+        if (!p.checkCode(code)) return false
+        viewModelScope.launch { repo.setPlaylistLock(p.id, null); loadAll(forceRefresh = false) }
+        return true
     }
 
     fun removePlaylist(id: String) = viewModelScope.launch {
