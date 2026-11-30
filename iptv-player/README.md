@@ -11,6 +11,15 @@ It is only a player: it ships no channels and no provider list.
 
 *(Screenshots use generated sample artwork.)*
 
+## Test builds on your phone / TV over Wi-Fi (same as MiGi / VinoFlow)
+
+On the PC (Windows, Android Studio installed), from `iptv-player`:
+
+1. `.\build-apk.ps1` — pulls the latest code of the branch and builds `%USERPROFILE%\IPTVUnlocked-apk\iptv-unlocked-vN.apk`.
+2. `bash install-apk.sh` — finds the phone paired for wireless debugging (mDNS) and installs over the current
+   version, data kept. Android TV: `TV=192.168.1.50 bash install-apk.sh` (Network debugging on the TV).
+   First time with an APK built elsewhere (other signing key): save a backup, then `bash install-apk.sh --replace`.
+
 ## Features
 
 **New in 1.6.0**: Stalker portals (MAC), provider lock with a code, one channel list for all providers with automatic
