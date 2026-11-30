@@ -11,11 +11,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.novaiptv.player"
+        applicationId = "com.iptvunlocked.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 17
-        versionName = "1.4.0"
+        versionCode = 18
+        versionName = "1.5.0"
     }
 
     // Store signing: keystore.properties (local, never committed) or NOVA_* environment variables (CI secrets).

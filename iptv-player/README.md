@@ -1,4 +1,4 @@
-# Nova IPTV (working name)
+# IPTV Unlocked (working name)
 
 An Android / Android TV player for **your own, legal M3U IPTV playlists**, with Chromecast support.
 It is only a player: it ships no channels and no provider list.

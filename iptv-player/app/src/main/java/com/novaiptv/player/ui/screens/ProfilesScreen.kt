@@ -94,7 +94,7 @@ fun GlowBackground(content: @Composable () -> Unit) {
             .background(Nova.Background).background(Nova.backgroundBrush)
             .background(Brush.radialGradient(listOf(Nova.Accent.copy(alpha = 0.16f), Color.Transparent),
                 center = androidx.compose.ui.geometry.Offset(250f, 120f), radius = 900f))
-            .background(Brush.radialGradient(listOf(Color(0xFF7C3AED).copy(alpha = 0.16f), Color.Transparent),
+            .background(Brush.radialGradient(listOf(Nova.AccentBlue.copy(alpha = 0.16f), Color.Transparent),
                 center = androidx.compose.ui.geometry.Offset(3000f, 2000f), radius = 1600f)),
     ) { content() }
 }
@@ -151,6 +151,7 @@ fun ProfilesScreen(vm: AppViewModel) {
 private fun ProfilesHeader(vm: AppViewModel, showSettings: Boolean) {
     val now = rememberNow()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        com.novaiptv.player.ui.components.BrandLogo(height = 44.dp)
         Spacer(Modifier.weight(1f))
         Text(formatTime(now), style = MaterialTheme.typography.titleLarge, color = Nova.Foreground)
         if (showSettings) {

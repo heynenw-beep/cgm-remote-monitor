@@ -1,10 +1,10 @@
 # Feature gap vs MyIPTV
 
-Since 1.4.0 the options are split in Settings → Features: **Essential** (on by default) and **Bonus** (off by default).
-Essential: sections, favorites, guide, replay, reminders, live preview, logos, details, merged films, history, next
-episode, language filter, audio & subtitles, picture format, Chromecast, loading gauges.
-Bonus: radio, recordings, sleep timer, "still watching?", speed, stream info, picture-in-picture, external player,
-buffer gauge, voice search.
+Settings → Features is one list; the recommended features are on by default, the optional ones off (1.5.0).
+On by default: sections, favorites, guide, replay, reminders, live preview, logos, details, merged films, history,
+next episode, language filter, audio & subtitles, picture format, Chromecast, loading gauges.
+Off by default: radio, recordings, sleep timer, "still watching?", speed, stream info, picture-in-picture, external
+player, buffer gauge, voice search.
 Next candidates: Stalker portal, backup & restore, diagnostics, sort options, timeshift, multiview.
 
 # (my-iptv.app/fr/features, read 30 Nov 2026)

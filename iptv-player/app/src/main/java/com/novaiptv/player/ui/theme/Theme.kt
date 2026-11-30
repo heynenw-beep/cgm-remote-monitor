@@ -15,15 +15,15 @@ import androidx.compose.ui.unit.sp
 import com.novaiptv.player.R
 
 /**
- * Design tokens (IPTV Design System v1.0). Base: "Dark Mode (OLED)" system from UI/UX Pro Max (near-black surfaces,
+ * Design tokens (IPTV Unlocked design system v1.1, colours from the logo in design/brand). Base: "Dark Mode (OLED)" system from UI/UX Pro Max (near-black surfaces,
  * high-contrast foreground, visible focus ring), tuned to the reference layouts: cyan focus
  * glow and primary actions, orange favorites, red "Live" tag.
  */
 object Nova {
     // ---- IPTV Design System v1.0 ----
-    /** Main OLED background, with a subtle radial #0E1622 in the centre (see [Nova.backgroundBrush]). */
-    val Background = Color(0xFF07090D)
-    val BackgroundCenter = Color(0xFF0E1622)
+    /** Main background (logo outer #0B141D), with a radial #122333 (logo card) in the centre (see [Nova.backgroundBrush]). */
+    val Background = Color(0xFF0B141D)
+    val BackgroundCenter = Color(0xFF122333)
     val BackgroundTop = BackgroundCenter
     /** Glass surface: white 6 %, 1 px border white 12 %. Translucent, so it adapts to what is behind. */
     val Glass = Color.White.copy(alpha = 0.06f)
@@ -33,14 +33,18 @@ object Nova {
     val CardFocused = Color.White.copy(alpha = 0.12f)
     val Muted = Color.White.copy(alpha = 0.04f)
     /** Opaque surfaces for dialogs, menus and the side rail. */
-    val Rail = Color(0xFF0B0F15)
-    val Surface = Color(0xFF111722)
+    val Rail = Color(0xFF0A1219)
+    val Surface = Color(0xFF122333)
     /** Titles 700 #FFFFFF, subtitles 400 #94A3B8. */
     val Foreground = Color(0xFFFFFFFF)
     val MutedForeground = Color(0xFF94A3B8)
     val Subtle = Color(0xFF5B6678)
     /** 10-foot UI focus accent: 2 px border, 24 px glow at 35 %, scale 1.03. */
-    val Accent = Color(0xFF2FE0D0)
+    val Accent = Color(0xFF0EE6CF)
+    /** Second colour of the logo gradient (teal → blue). */
+    val AccentBlue = Color(0xFF14ADCF)
+    /** Light grey of the padlock. */
+    val BrandLight = Color(0xFFDFE8F1)
     val AccentGlow = Accent.copy(alpha = 0.35f)
     val OnAccent = Color(0xFF04201E)
     const val FOCUS_SCALE = 1.03f

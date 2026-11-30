@@ -8,6 +8,7 @@ other platforms reuse it as is. Port only once the Android version is validated.
 | What | File | Use on other platforms |
 |---|---|---|
 | UI texts (14 languages) | `i18n/catalog.json` (FR/EN) + `i18n/<lang>.json` (es pt de it nl pl tr ru ar zh hi ja; Arabic = RTL) — key = source text, `{0}`, `{1}` placeholders | iOS/tvOS: generate `Localizable.xcstrings`; web TVs: load the JSON directly |
+| Brand (IPTV Unlocked) | `design/brand/logo_source.jpg` + `tools/build_brand.py` → symbol, wordmark, icons, TV banner, store icon / feature graphic (`design/brand/store/`) | iOS AppIcon set, tvOS layered icon + top shelf, Tizen/webOS icons from the same script |
 | Design tokens | `design/tokens.json` | SwiftUI `Color`/`CGFloat` constants; CSS variables for Tizen / webOS |
 | Avatars | `app/src/main/res/drawable-nodpi/av*.webp` (93, 256 px, transparent circles) + categories in `data/AvatarLibrary.kt` | Asset catalog (iOS 14+ reads WebP) / web `<img>` |
 | Font | `app/src/main/res/font/inter_*.ttf` (SIL OFL) | Bundle the same files |
@@ -49,10 +50,10 @@ other platforms reuse it as is. Port only once the Android version is validated.
 - **Chromecast compatibility**: rules of `playback/CastCompat.kt` (HEVC needs Ultra / Google TV / TV, H.264 10-bit and
   DivX/MPEG-2 never, DTS → no sound, AC3 → TV dependent); live `.ts` sent as `.m3u8`.
 - **Buffer**: start buffer 0–60 s, keep ≥ 15 s ahead.
-- **Features**: same switch list (`data/Features.kt`) in two tiers — **essential** (on by default) and **bonus** (off by
-  default); stored as `disabled_features` (essentials switched off) + `enabled_extras` (bonus switched on). A platform
+- **Features**: same switch list (`data/Features.kt`) in one list; each feature is on or off by default (`onByDefault`);
+  stored as `disabled_features` (default-on features switched off) + `enabled_extras` (default-off features switched on). A platform
   that can't do a feature hides it (§5).
-- **Player options**: one "Options" button opens a panel (audio, subtitles + size, picture format; bonus: speed, sleep
+- **Player options**: one "Options" button opens a panel (audio, subtitles + size, picture format; optional: speed, sleep
   timer, stream info, external player, PiP) instead of many buttons; ±10 s buttons replace channel skip for movies,
   episodes and replays; next episode after a 10 s countdown; "still watching?" after 3 h without input
   (`playback/PlayerExtras.kt`).

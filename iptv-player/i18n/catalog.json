@@ -119,14 +119,11 @@
   "Back 10 seconds": {
     "fr": "Reculer de 10 secondes"
   },
-  "Back to default settings": {
-    "fr": "Revenir aux réglages par défaut"
+  "Back to the recommended settings": {
+    "fr": "Revenir aux réglages recommandés"
   },
   "Bibliothèque d'avatars": {
     "en": "Avatar library"
-  },
-  "Bonus": {
-    "fr": "Bonus"
   },
   "Buffer gauge": {
     "fr": "Jauge de buffer"
@@ -298,9 +295,6 @@
   },
   "Entrez le code à 4 chiffres": {
     "en": "Enter the 4-digit code"
-  },
-  "Essential": {
-    "fr": "Essentielles"
   },
   "Everything is on. Switch off what you don't use to make the app lighter and faster: ": {
     "fr": "Tout est activé. Désactivez ce que vous n'utilisez pas pour une app plus légère et plus rapide : "
@@ -590,8 +584,8 @@
   "Nouveau profil": {
     "en": "New profile"
   },
-  "Nova IPTV is a player: it does not provide, host or sell any channel, film or series.": {
-    "fr": "Nova IPTV est un lecteur : il ne fournit, n'héberge ni ne vend aucune chaîne, film ou série."
+  "IPTV Unlocked is a player: it does not provide, host or sell any channel, film or series.": {
+    "fr": "IPTV Unlocked est un lecteur : il ne fournit, n'héberge ni ne vend aucune chaîne, film ou série."
   },
   "Now Playing": {
     "fr": "En cours de lecture"
@@ -599,14 +593,8 @@
   "Off": {
     "fr": "Désactivé"
   },
-  "Off by default: switch on what you want, the screens stay simple otherwise.": {
-    "fr": "Désactivées par défaut : activez ce que vous voulez, sinon les écrans restent simples."
-  },
-  "On by default: what you use every day.": {
-    "fr": "Activées par défaut : ce que vous utilisez au quotidien."
-  },
-  "Only add playlists you have the right to watch. Nova IPTV is a player: it does not provide any channels.": {
-    "fr": "N'ajoutez que des playlists que vous avez le droit de regarder. Nova IPTV est un lecteur : il ne fournit aucune chaîne."
+  "Only add playlists you have the right to watch. IPTV Unlocked is a player: it does not provide any channels.": {
+    "fr": "N'ajoutez que des playlists que vous avez le droit de regarder. IPTV Unlocked est un lecteur : il ne fournit aucune chaîne."
   },
   "Only {0} is searched. Check the language filter too.": {
     "fr": "La recherche se limite à {0}. Vérifiez aussi le filtre de langue."
@@ -946,6 +934,9 @@
   },
   "The provider returned an empty channel list": {
     "fr": "Le fournisseur a renvoyé une liste vide"
+  },
+  "The recommended features are on; the others are optional. ": {
+    "fr": "Les fonctions recommandées sont activées ; les autres sont facultatives. "
   },
   "The video keeps playing in a small window when you leave the app (phones and tablets).": {
     "fr": "La vidéo continue dans une petite fenêtre quand vous quittez l'app (téléphones et tablettes)."

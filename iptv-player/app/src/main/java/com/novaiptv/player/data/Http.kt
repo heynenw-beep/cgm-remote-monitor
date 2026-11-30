@@ -7,7 +7,7 @@ import java.io.InputStream
 import java.util.zip.GZIPInputStream
 
 object Http {
-    const val USER_AGENT = "NovaIPTV/1.0 (Android)"
+    const val USER_AGENT = "IPTVUnlocked/1.0 (Android)"
 
     /**
      * IPTV panels often return an empty page to unknown apps. These player user-agents are

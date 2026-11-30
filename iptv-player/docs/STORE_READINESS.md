@@ -1,6 +1,6 @@
 # Store readiness and multi-platform plan
 
-Status of Nova IPTV v1.2.0 against what the stores and platforms require (checked November 2026).
+Status of IPTV Unlocked v1.2.0 against what the stores and platforms require (checked November 2026).
 
 ## 1. Where the current app can go as is
 
@@ -25,7 +25,7 @@ Blocking:
 - [ ] **Restricted permissions**:
   - `SCHEDULE_EXACT_ALARM`: Play only allows it for apps whose core function needs exact alarms; scheduled recordings may be refused → declare and justify, or switch to inexact alarms + "start 2 min early".
   - Foreground service `dataSync` (recordings): Play asks for a declaration with a video of the feature.
-- [ ] **Store listing**: final app name (check "Nova IPTV" trademark), 512×512 icon, 1024×500 feature graphic, phone + TV screenshots (without real channel logos or copyrighted content), TV banner 320×180 (present), descriptions FR/EN.
+- [~] **Store listing**: name **IPTV Unlocked** (app id `com.iptvunlocked.app`; check the trademark and see the naming note below), 512×512 icon and 1024×500 feature graphic **done** (`design/brand/store/`), phone + TV screenshots (without real channel logos or copyrighted content), TV banner 320×180 (present), descriptions FR/EN.
 - [ ] **IP / piracy policy**: the app must stay a pure player (no channels supplied, no links to providers, disclaimer — present in Settings). Store screenshots must not show real TV brands or films.
 
 Strongly recommended (TV quality review):
@@ -34,6 +34,10 @@ Strongly recommended (TV quality review):
 - [x] **UI in 14 languages** (fr en es pt de it nl pl tr ru ar zh hi ja, Arabic right-to-left) — `i18n/`, device language or Settings → Language; tests check every text and placeholder.
 - [ ] Rights for the 93 avatars and the Inter font (OFL ok); a few avatars look like famous characters — keep them out of the store screenshots or replace them.
 - [ ] Crash reporting and a test on 2–3 real devices (TV box, Chromecast with Google TV, phone).
+
+**Naming note**: Google Play and Apple review IPTV players for piracy. Words like "unlocked" next to "IPTV" and a
+padlock can be read as "unlocked channels". Keep the listing clearly about a *player* (e.g. subtitle "Player for your
+own playlists"), never mention free channels, and use screenshots with legal demo streams only.
 
 ## 3. Samsung & LG TVs
 

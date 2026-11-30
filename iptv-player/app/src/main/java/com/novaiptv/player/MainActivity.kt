@@ -89,7 +89,8 @@ class MainActivity : AppCompatActivity() {
                                 Route.Profiles -> com.novaiptv.player.ui.screens.ProfilesScreen(vm)
                                 Route.Loading -> androidx.compose.foundation.layout.Box(
                                     Modifier.fillMaxSize().background(com.novaiptv.player.ui.theme.Nova.Background),
-                                )
+                                    contentAlignment = Alignment.Center,
+                                ) { com.novaiptv.player.ui.components.BrandLogo(height = 96.dp) }
                                 Route.ManageProfiles -> com.novaiptv.player.ui.screens.ManageProfilesScreen(vm)
                             }
                         }
@@ -146,7 +147,7 @@ class MainActivity : AppCompatActivity() {
         vm.playback.onBackground()
     }
 
-    /** "Open with Nova IPTV" on an .m3u file adds it as a playlist. */
+    /** "Open with IPTV Unlocked" on an .m3u file adds it as a playlist. */
     private fun handleIntent(intent: Intent?) {
         if (intent?.action == com.novaiptv.player.remind.Reminders.ACTION_OPEN) {
             intent.getStringExtra(com.novaiptv.player.remind.Reminders.EXTRA_CHANNEL)?.let { vm.playByKey(it) }

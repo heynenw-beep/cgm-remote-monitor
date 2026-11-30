@@ -3,18 +3,16 @@ package com.novaiptv.player.data
 import com.novaiptv.player.i18n.tr
 
 /**
- * Optional features, in two tiers:
- * - **essential**: on by default, what most people use every day;
- * - **bonus**: off by default, available in Settings → Features for those who want them.
- * A disabled feature is hidden and does no background work.
+ * Optional features, all in one list in Settings → Features. [onByDefault]: the recommended set people use every day
+ * is on; the rest is off until the user switches it on. A disabled feature is hidden and does no background work.
  */
 enum class Feature(
     private val titleKey: String,
     private val descriptionKey: String,
     private val sectionKey: String,
-    val essential: Boolean,
+    val onByDefault: Boolean,
 ) {
-    // ---- Essential (on by default) ----
+    // ---- On by default (recommended) ----
     MOVIES("Movies", "Movies section.", "Sections", true),
     SERIES("TV Shows", "TV shows section.", "Sections", true),
     FAVORITES("Favorites", "Favorites, watchlist and the star buttons.", "Sections", true),
@@ -34,7 +32,7 @@ enum class Feature(
     CHROMECAST("Chromecast", "Cast button and compatibility check.", "Playback", true),
     LOADING_PANEL("Loading gauges", "Progress panel for playlists, guide and logo downloads.", "Playback", true),
 
-    // ---- Bonus (off by default) ----
+    // ---- Off by default (optional) ----
     RADIO("Radio", "Radio section.", "Sections", false),
     RECORDINGS("Recordings", "Record live TV now or schedule recordings from the TV guide.", "TV", false),
     SLEEP_TIMER("Sleep timer", "Stops playback after 15, 30, 60 or 90 minutes.", "Playback", false),
@@ -51,14 +49,14 @@ enum class Feature(
     val section: String get() = tr(sectionKey)
 
     companion object {
-        val ESSENTIAL: List<Feature> get() = entries.filter { it.essential }
-        val BONUS: List<Feature> get() = entries.filter { !it.essential }
+        val RECOMMENDED: List<Feature> get() = entries.filter { it.onByDefault }
+        val OPTIONAL: List<Feature> get() = entries.filter { !it.onByDefault }
 
         /**
-         * Features that are off, from what is stored: essentials the user switched off, plus bonus
-         * features the user did not switch on.
+         * Features that are off, from what is stored: recommended ones the user switched off, plus optional
+         * ones the user did not switch on.
          */
         fun disabled(switchedOff: Set<String>, switchedOn: Set<String>): Set<Feature> =
-            entries.filter { if (it.essential) it.name in switchedOff else it.name !in switchedOn }.toSet()
+            entries.filter { if (it.onByDefault) it.name in switchedOff else it.name !in switchedOn }.toSet()
     }
 }

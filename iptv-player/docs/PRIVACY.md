@@ -1,8 +1,8 @@
-# Politique de confidentialité — Nova IPTV
+# Politique de confidentialité — IPTV Unlocked
 
 *Dernière mise à jour : novembre 2026*
 
-Nova IPTV est un **lecteur** : il ne fournit, n'héberge ni ne vend aucune chaîne, film ou série. Vous ajoutez vous-même
+IPTV Unlocked est un **lecteur** : il ne fournit, n'héberge ni ne vend aucune chaîne, film ou série. Vous ajoutez vous-même
 les playlists auxquelles vous avez droit.
 
 **Données collectées : aucune.** L'application n'a ni compte, ni publicité, ni statistiques, ni traceur.
@@ -26,9 +26,9 @@ Contact : *(adresse e-mail de l'éditeur à compléter avant publication)*
 
 ---
 
-# Privacy policy — Nova IPTV
+# Privacy policy — IPTV Unlocked
 
-Nova IPTV is a **player**: it does not provide, host or sell any channel, film or series. You add the playlists you
+IPTV Unlocked is a **player**: it does not provide, host or sell any channel, film or series. You add the playlists you
 are entitled to.
 
 **Data collected: none.** No account, ads, analytics or trackers.

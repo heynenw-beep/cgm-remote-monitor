@@ -348,3 +348,21 @@ fun formatBytes(bytes: Long): String = when {
     bytes >= 1L shl 10 -> "%.0f KB".format(bytes / (1L shl 10).toFloat())
     else -> "$bytes B"
 }
+
+/** IPTV Unlocked logo: padlock-play symbol + "IPTV / UNLOCKED" wordmark (from design/brand, see tools/build_brand.py). */
+@Composable
+fun BrandLogo(modifier: Modifier = Modifier, height: Dp = 44.dp, wordmark: Boolean = true) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(com.novaiptv.player.R.drawable.brand_symbol), "IPTV Unlocked",
+            Modifier.size(height),
+        )
+        if (wordmark) {
+            Spacer(Modifier.width(height * 0.3f))
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(com.novaiptv.player.R.drawable.brand_wordmark), null,
+                Modifier.height(height * 0.8f),
+            )
+        }
+    }
+}

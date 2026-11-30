@@ -121,12 +121,12 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/10_settings_features.png")
     }
 
-    @Test fun settingsFeaturesBonus() {
+    @Test fun settingsFeaturesOptional() {
         compose.setContent { NovaTheme { SettingsScreen(vm) } }
         compose.waitForIdle()
         compose.onNodeWithText(com.novaiptv.player.i18n.tr("External player")).performScrollTo()
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/23_settings_features_bonus.png")
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/23_settings_features_optional.png")
     }
 
     @Test fun playerOptions() {

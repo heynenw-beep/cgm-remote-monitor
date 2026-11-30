@@ -7,19 +7,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FeatureTiersTest {
-    @Test fun defaultsAreEssentialOnAndBonusOff() {
+    @Test fun defaultsAreRecommendedOnAndOptionalOff() {
         val off = Feature.disabled(emptySet(), emptySet())
-        assertEquals(Feature.BONUS.toSet(), off)
-        assertTrue(Feature.ESSENTIAL.none { it in off })
-        assertTrue(Feature.TRACKS.essential && Feature.REMINDERS.essential && Feature.AUTO_NEXT.essential)
-        assertFalse(Feature.RECORDINGS.essential || Feature.SLEEP_TIMER.essential || Feature.PIP.essential)
+        assertEquals(Feature.OPTIONAL.toSet(), off)
+        assertTrue(Feature.RECOMMENDED.none { it in off })
+        assertTrue(Feature.TRACKS.onByDefault && Feature.REMINDERS.onByDefault && Feature.AUTO_NEXT.onByDefault)
+        assertFalse(Feature.RECORDINGS.onByDefault || Feature.SLEEP_TIMER.onByDefault || Feature.PIP.onByDefault)
     }
 
     @Test fun userChoicesOverrideTheDefaults() {
         val off = Feature.disabled(setOf("EPG", "SLEEP_TIMER"), setOf("RECORDINGS", "UNKNOWN"))
         assertTrue(Feature.EPG in off)
         assertFalse(Feature.RECORDINGS in off)
-        // A bonus feature is only on when it is in the switched-on set, whatever the other set says.
+        // An optional feature is only on when it is in the switched-on set, whatever the other set says.
         assertTrue(Feature.SLEEP_TIMER in off)
     }
 

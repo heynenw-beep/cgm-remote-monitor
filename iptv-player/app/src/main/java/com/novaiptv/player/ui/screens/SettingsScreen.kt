@@ -144,7 +144,7 @@ fun SettingsScreen(vm: AppViewModel) {
                 StorageSettings(vm)
                 Spacer(Modifier.height(20.dp))
                 Text(
-                    tr("Only add playlists you have the right to watch. Nova IPTV is a player: it does not provide any channels."),
+                    tr("Only add playlists you have the right to watch. IPTV Unlocked is a player: it does not provide any channels."),
                     style = MaterialTheme.typography.labelMedium, color = Nova.Subtle,
                 )
             }
@@ -405,38 +405,21 @@ private fun FeaturesSection(vm: AppViewModel) {
     val disabled by vm.disabledFeatures.collectAsState()
     Text(tr("Features"), style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
     Text(
-        tr("A disabled feature is hidden and does no background work."),
+        tr("The recommended features are on; the others are optional. ") +
+            tr("A disabled feature is hidden and does no background work."),
         style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground,
     )
-    FeatureGroup(vm, disabled, tr("Essential"), tr("On by default: what you use every day."),
-        com.novaiptv.player.data.Feature.ESSENTIAL)
-    FeatureGroup(vm, disabled, tr("Bonus"), tr("Off by default: switch on what you want, the screens stay simple otherwise."),
-        com.novaiptv.player.data.Feature.BONUS)
-    val defaults = com.novaiptv.player.data.Feature.BONUS.toSet()
-    if (disabled != defaults) {
-        Spacer(Modifier.height(10.dp))
-        PillButton(tr("Back to default settings"), Icons.Rounded.Refresh, { vm.resetFeatures() })
-    }
-}
-
-@Composable
-private fun FeatureGroup(
-    vm: AppViewModel,
-    disabled: Set<com.novaiptv.player.data.Feature>,
-    title: String,
-    subtitle: String,
-    features: List<com.novaiptv.player.data.Feature>,
-) {
-    Spacer(Modifier.height(18.dp))
-    Text(title, style = MaterialTheme.typography.titleMedium, color = Nova.Accent)
-    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Nova.MutedForeground)
-    features.groupBy { it.section }.forEach { (section, list) ->
-        Spacer(Modifier.height(10.dp))
-        Text(section, style = MaterialTheme.typography.labelLarge, color = Nova.Subtle)
+    com.novaiptv.player.data.Feature.entries.groupBy { it.section }.forEach { (section, features) ->
+        Spacer(Modifier.height(12.dp))
+        Text(section, style = MaterialTheme.typography.labelLarge, color = Nova.Accent)
         Spacer(Modifier.height(6.dp))
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            list.forEach { f -> ToggleRow(f.title, f.description, f !in disabled) { on -> vm.setFeature(f, on) } }
+            features.forEach { f -> ToggleRow(f.title, f.description, f !in disabled) { on -> vm.setFeature(f, on) } }
         }
+    }
+    if (disabled != com.novaiptv.player.data.Feature.OPTIONAL.toSet()) {
+        Spacer(Modifier.height(10.dp))
+        PillButton(tr("Back to the recommended settings"), Icons.Rounded.Refresh, { vm.resetFeatures() })
     }
 }
 
@@ -472,7 +455,7 @@ private fun AboutSection() {
     Text(tr("Version {0}", version), style = MaterialTheme.typography.labelMedium, color = Nova.Subtle)
     Spacer(Modifier.height(6.dp))
     listOf(
-        "Nova IPTV is a player: it does not provide, host or sell any channel, film or series.",
+        "IPTV Unlocked is a player: it does not provide, host or sell any channel, film or series.",
         "No account, no ads, no analytics: no personal data is collected.",
         "Playlists, profiles, favorites, history and recordings stay on this device.",
         "Network: your provider, the iptv-org logo directory, the DNS you choose and Google Cast when casting.",
