@@ -66,6 +66,11 @@ It is only a player: it ships no channels and no provider list.
   often uses a codec the Chromecast can read). *Mirror the screen* (also in the player's top bar) stops casting, plays
   full screen on the device and opens Android's "Cast screen" settings. Settings → Chromecast: check on/off, "my Chromecast plays HEVC/4K" (Auto/Yes/No),
   movies as HLS (experimental, needs a provider that converts), live channels as HLS.
+- **DNS for the app** (Settings → Network): Automatic, Cloudflare, Google, Quad9, OpenDNS or a custom
+  DNS-over-HTTPS URL, applied to every request of the app (playlists, API, guide, logos and video streams, through a
+  single OkHttp client). Falls back to the network DNS if the chosen one is unreachable. "Test DNS speed" compares them
+  on your own provider (resolution time, time to first data, Mbit/s). A DNS doesn't raise the connection speed; it helps
+  when the ISP's DNS is slow or doesn't resolve the provider. A Chromecast keeps its own DNS.
 - **Loading gauges** on every screen: playlist download (MB and %), provider API steps, TV guide download / reading,
   logo caching (count and %).
 - Runs on phones, tablets and Android TV (leanback launcher + banner), Android 7.0+.

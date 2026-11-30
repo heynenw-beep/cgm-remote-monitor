@@ -61,6 +61,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import kotlin.math.roundToInt
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import com.novaiptv.player.playback.HevcSupport
@@ -125,6 +127,8 @@ fun SettingsScreen(vm: AppViewModel) {
                 BufferSettings(vm)
                 Spacer(Modifier.height(28.dp))
                 CastSettingsSection(vm)
+                Spacer(Modifier.height(28.dp))
+                DnsSection(vm)
                 Spacer(Modifier.height(28.dp))
                 StorageSettings(vm)
                 Spacer(Modifier.height(20.dp))
@@ -314,5 +318,71 @@ private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChang
                 ),
             )
         }
+    }
+}
+
+/** DNS used by the app (DNS-over-HTTPS) with a comparison test on the user's own provider. */
+@Composable
+private fun DnsSection(vm: AppViewModel) {
+    val (choice, savedCustom) = vm.dns.collectAsState().value
+    val results by vm.dnsTest.collectAsState()
+    val tasks by vm.tasks.collectAsState()
+    val testing = tasks.any { it.id == "dnstest" }
+    var custom by rememberSaveable(savedCustom) { mutableStateOf(savedCustom) }
+
+    Text("Network (DNS)", style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
+    Text(
+        "Uses another DNS for this app only (encrypted DNS-over-HTTPS). It helps when your internet box's DNS is slow, " +
+            "unreliable or doesn't find your provider's server. It does not increase your connection speed: use the " +
+            "test to compare on your own provider. A Chromecast keeps its own DNS.",
+        style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground,
+    )
+    Spacer(Modifier.height(10.dp))
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 4.dp, horizontal = 2.dp)) {
+        items(com.novaiptv.player.data.DnsChoice.entries.size) { i ->
+            val c = com.novaiptv.player.data.DnsChoice.entries[i]
+            Chip(c.label, c == choice) { vm.setDns(c, custom) }
+        }
+    }
+    if (choice == com.novaiptv.player.data.DnsChoice.CUSTOM) {
+        Spacer(Modifier.height(8.dp))
+        Field(custom, { custom = it }, "https://dns.example/dns-query", KeyboardType.Uri)
+        Spacer(Modifier.height(8.dp))
+        PillButton("Save DNS address", Icons.Rounded.Check, { vm.setDns(com.novaiptv.player.data.DnsChoice.CUSTOM, custom) })
+    }
+    Spacer(Modifier.height(12.dp))
+    PillButton(if (testing) "Testing…" else "Test DNS speed", Icons.Rounded.Speed, { if (!testing) vm.runDnsTest() })
+    if (results.isNotEmpty()) {
+        Spacer(Modifier.height(10.dp))
+        val best = results.filter { it.mbps != null }.maxByOrNull { it.mbps!! }
+        results.forEach { r ->
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 3.dp)
+                    .background(if (r == best) Nova.Accent.copy(alpha = 0.12f) else Color.Transparent, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(r.choice.label + if (r == best) "  (fastest)" else "", style = MaterialTheme.typography.bodyMedium,
+                        color = if (r == best) Nova.Accent else Nova.Foreground)
+                    Text(
+                        r.error ?: listOfNotNull(
+                            r.dnsMs?.let { "DNS $it ms" }, r.firstByteMs?.let { "first data $it ms" },
+                            r.mbps?.let { "%.1f Mbit/s".format(it) }, r.address,
+                        ).joinToString(" · "),
+                        style = MaterialTheme.typography.labelMedium, color = if (r.error != null) Nova.Live else Nova.MutedForeground,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (r.error == null && r.choice != choice) {
+                    Spacer(Modifier.width(8.dp))
+                    Chip("Use", false) { vm.setDns(r.choice, custom) }
+                }
+            }
+        }
+        Text(
+            "Speeds vary from one test to the next; run it 2–3 times before deciding. Playback was stopped during the test.",
+            style = MaterialTheme.typography.labelMedium, color = Nova.Subtle, modifier = Modifier.padding(top = 6.dp),
+        )
     }
 }

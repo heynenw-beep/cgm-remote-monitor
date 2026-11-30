@@ -9,9 +9,9 @@ import coil.memory.MemoryCache
 import com.novaiptv.player.data.EpgRepository
 import com.novaiptv.player.data.Http
 import com.novaiptv.player.data.LogoDirectory
+import com.novaiptv.player.data.Net
 import com.novaiptv.player.data.PlaylistRepository
 import com.novaiptv.player.playback.PlaybackManager
-import okhttp3.OkHttpClient
 
 class NovaApp : Application(), ImageLoaderFactory {
     val repository by lazy { PlaylistRepository(this) }
@@ -24,12 +24,11 @@ class NovaApp : Application(), ImageLoaderFactory {
      * so once downloaded they show instantly and keep working offline.
      */
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
-        .okHttpClient {
-            OkHttpClient.Builder()
-                .addInterceptor { chain ->
-                    chain.proceed(chain.request().newBuilder().header("User-Agent", Http.USER_AGENT).build())
-                }
-                .build()
+        // Same network stack (and DNS choice) as the rest of the app.
+        .callFactory {
+            okhttp3.Call.Factory { request ->
+                Net.client.newCall(request.newBuilder().header("User-Agent", Http.USER_AGENT).build())
+            }
         }
         .memoryCache { MemoryCache.Builder(this).maxSizePercent(0.2).build() }
         .diskCache { DiskCache.Builder().directory(cacheDir.resolve("images")).maxSizeBytes(512L * 1024 * 1024).build() }

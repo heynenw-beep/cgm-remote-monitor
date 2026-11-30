@@ -90,6 +90,14 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/8_settings_chromecast.png")
     }
 
+    @Test fun settingsDns() {
+        compose.setContent { NovaTheme { SettingsScreen(vm) } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Test DNS speed").performScrollTo()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/9_settings_dns.png")
+    }
+
     @Test fun settingsBufferAndCache() {
         compose.setContent { NovaTheme { SettingsScreen(vm) } }
         compose.waitForIdle()

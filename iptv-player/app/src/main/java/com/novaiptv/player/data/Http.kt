@@ -2,8 +2,6 @@ package com.novaiptv.player.data
 
 import java.io.BufferedInputStream
 import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.zip.GZIPInputStream
 
 object Http {
@@ -31,26 +29,19 @@ object Http {
      * sends Content-Length) so the UI can show a loading gauge.
      */
     fun open(url: String, userAgent: String = USER_AGENT, progress: Progress? = null): InputStream {
-        var target = URL(url)
-        repeat(6) {
-            val c = target.openConnection() as HttpURLConnection
-            c.connectTimeout = 15_000
-            c.readTimeout = 60_000
-            c.instanceFollowRedirects = false
-            c.setRequestProperty("User-Agent", userAgent)
-            c.setRequestProperty("Accept", "*/*")
-            val code = c.responseCode
-            if (code in 300..399) {
-                val location = c.getHeaderField("Location") ?: error("Redirect without location")
-                c.disconnect()
-                target = URL(target, location)
-                return@repeat
-            }
-            if (code !in 200..299) throw HttpStatusException(code)
-            val length = c.contentLengthLong
-            return if (progress == null) c.inputStream else CountingInputStream(c.inputStream, length, progress)
+        val request = okhttp3.Request.Builder().url(url)
+            .header("User-Agent", userAgent)
+            .header("Accept", "*/*")
+            .build()
+        // Uses the app-wide client, so the DNS chosen in Settings applies (OkHttp also follows http <-> https redirects).
+        val response = Net.client.newCall(request).execute()
+        if (!response.isSuccessful) {
+            response.close()
+            throw HttpStatusException(response.code)
         }
-        error("Too many redirects")
+        val body = response.body ?: throw java.io.IOException("Empty response")
+        val length = body.contentLength()
+        return if (progress == null) body.byteStream() else CountingInputStream(body.byteStream(), length, progress)
     }
 
     /** Transparently un-gzips streams that start with the gzip magic bytes (e.g. guide.xml.gz). */

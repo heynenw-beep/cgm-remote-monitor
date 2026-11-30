@@ -57,6 +57,18 @@ class PlaylistRepository(private val context: Context) {
         }
     }
 
+    private val dnsKey = stringPreferencesKey("dns")
+    private val dnsCustomKey = stringPreferencesKey("dns_custom")
+
+    /** DNS used by the app, and the custom DNS-over-HTTPS URL. */
+    val dns: Flow<Pair<DnsChoice, String>> = context.store.data.map {
+        (it[dnsKey]?.let { v -> runCatching { DnsChoice.valueOf(v) }.getOrNull() } ?: DnsChoice.SYSTEM) to (it[dnsCustomKey] ?: "")
+    }
+
+    suspend fun setDns(choice: DnsChoice, customUrl: String) {
+        context.store.edit { it[dnsKey] = choice.name; it[dnsCustomKey] = customUrl }
+    }
+
     /** Playback buffer in seconds (0–60). */
     val bufferSeconds: Flow<Int> = context.store.data.map {
         it[bufferKey] ?: com.novaiptv.player.playback.PlaybackManager.DEFAULT_BUFFER_SECONDS

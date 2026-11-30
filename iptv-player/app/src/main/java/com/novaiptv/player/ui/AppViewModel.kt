@@ -14,6 +14,7 @@ import com.novaiptv.player.data.ChannelGroup
 import com.novaiptv.player.data.ContentType
 import com.novaiptv.player.data.HistoryEntry
 import com.novaiptv.player.data.Languages
+import com.novaiptv.player.data.redactCredentials
 import com.novaiptv.player.data.Playlist
 import com.novaiptv.player.data.Programme
 import com.novaiptv.player.data.SeriesGrouper
@@ -265,7 +266,97 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ---------- DNS ----------
+
+    val dns: StateFlow<Pair<com.novaiptv.player.data.DnsChoice, String>> =
+        repo.dns.stateIn(viewModelScope, SharingStarted.Eagerly, com.novaiptv.player.data.DnsChoice.SYSTEM to "")
+
+    fun setDns(choice: com.novaiptv.player.data.DnsChoice, customUrl: String = dns.value.second) =
+        viewModelScope.launch { repo.setDns(choice, customUrl.trim()) }
+
+    data class DnsTestResult(
+        val choice: com.novaiptv.player.data.DnsChoice,
+        val address: String? = null,
+        val dnsMs: Long? = null,
+        val firstByteMs: Long? = null,
+        val mbps: Double? = null,
+        val error: String? = null,
+    )
+
+    private val _dnsTest = MutableStateFlow<List<DnsTestResult>>(emptyList())
+    val dnsTest: StateFlow<List<DnsTestResult>> = _dnsTest.asStateFlow()
+    private var dnsTestJob: Job? = null
+
+    /**
+     * Compares DNS servers on the user's own provider: name resolution time, time to the first byte
+     * of a live stream and download speed over ~5 s. Playback is stopped during the test so the
+     * provider's connection limit isn't exceeded.
+     */
+    fun runDnsTest() {
+        dnsTestJob?.cancel()
+        dnsTestJob = viewModelScope.launch(Dispatchers.IO) {
+            val lib = _library.value
+            val target = lib.live.firstOrNull()?.url ?: lib.movies.firstOrNull()?.url
+                ?: playlists.value.firstOrNull { it.source.startsWith("http") }?.source
+            if (target == null) {
+                _dnsTest.value = listOf(DnsTestResult(com.novaiptv.player.data.DnsChoice.SYSTEM, error = "Add a playlist first"))
+                return@launch
+            }
+            kotlinx.coroutines.withContext(Dispatchers.Main) { playback.stop() }
+            val host = java.net.URI(target).host
+            val custom = dns.value.second
+            val choices = com.novaiptv.player.data.DnsChoice.entries.filter {
+                it != com.novaiptv.player.data.DnsChoice.CUSTOM || custom.isNotBlank()
+            }
+            _dnsTest.value = emptyList()
+            try {
+                choices.forEachIndexed { i, c ->
+                    task("dnstest", "Testing DNS", i.toFloat() / choices.size, c.label)
+                    _dnsTest.update { it + measure(c, custom, host, target) }
+                }
+            } finally {
+                endTask("dnstest")
+            }
+        }
+    }
+
+    private fun measure(c: com.novaiptv.player.data.DnsChoice, custom: String, host: String, url: String): DnsTestResult {
+        val net = com.novaiptv.player.data.Net
+        return try {
+            val t0 = System.nanoTime()
+            val addresses = net.dnsFor(c, custom).lookup(host)
+            val dnsMs = (System.nanoTime() - t0) / 1_000_000
+            val client = net.clientFor(c, custom).newBuilder()
+                .readTimeout(8, java.util.concurrent.TimeUnit.SECONDS).build()
+            val request = okhttp3.Request.Builder().url(url)
+                .header("User-Agent", com.novaiptv.player.data.Http.PLAYER_USER_AGENT).build()
+            val t1 = System.nanoTime()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return DnsTestResult(c, addresses.firstOrNull()?.hostAddress, dnsMs,
+                    error = "HTTP ${response.code}")
+                val stream = response.body!!.byteStream()
+                val buffer = ByteArray(64 * 1024)
+                var first = -1L
+                var bytes = 0L
+                val start = System.nanoTime()
+                while (bytes < 8_000_000 && System.nanoTime() - start < 5_000_000_000L) {
+                    val n = stream.read(buffer)
+                    if (n < 0) break
+                    if (first < 0) first = (System.nanoTime() - t1) / 1_000_000
+                    bytes += n
+                }
+                val seconds = (System.nanoTime() - start) / 1e9
+                DnsTestResult(c, addresses.firstOrNull()?.hostAddress, dnsMs, first.takeIf { it >= 0 },
+                    if (seconds > 0 && bytes > 0) bytes * 8 / seconds / 1e6 else null)
+            }
+        } catch (e: Exception) {
+            DnsTestResult(c, error = e.message?.redactCredentials() ?: e.javaClass.simpleName)
+        }
+    }
+
     init {
+        // Apply the saved DNS to every network call of the app.
+        viewModelScope.launch { repo.dns.collect { (c, url) -> com.novaiptv.player.data.Net.configure(c, url) } }
         // Apply the saved buffer (and later changes) to the player.
         viewModelScope.launch { repo.bufferSeconds.collect { playback.setBufferSeconds(it) } }
         viewModelScope.launch { repo.castSettings.collect { playback.castSettings = it } }

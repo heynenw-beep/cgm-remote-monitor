@@ -13,7 +13,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -263,11 +263,9 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
     }
 
     private fun startLocal(channel: Channel, mimeType: String?, startPositionMs: Long) {
-        val http = DefaultHttpDataSource.Factory()
+        // OkHttp with the app-wide client: the DNS chosen in Settings is used for streams too.
+        val http = OkHttpDataSource.Factory(com.novaiptv.player.data.Net.callFactory)
             .setUserAgent(channel.userAgent ?: com.novaiptv.player.data.Http.PLAYER_USER_AGENT)
-            .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(15_000)
-            .setReadTimeoutMs(20_000)
         channel.referrer?.let { http.setDefaultRequestProperties(mapOf("Referer" to it)) }
         val factory = DefaultMediaSourceFactory(DefaultDataSource.Factory(context, http))
         val source = factory.createMediaSource(baseItem(channel, mimeType))
