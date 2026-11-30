@@ -51,6 +51,9 @@ object Languages {
         return TOKENS.findAll(upper).map { it.value }.firstOrNull { it in ANYWHERE }?.let { CODES[it] }
     }
 
+    /** True for a language / country word such as FR, VOSTFR, ITALIA. */
+    fun isLanguageWord(word: String): Boolean = word.uppercase() in CODES
+
     fun label(code: String): String = if (code == OTHER) "Other" else code
 
     /** Languages present in [items], in display order (most common unknown codes last). */

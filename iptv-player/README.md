@@ -42,6 +42,10 @@ It is only a player: it ships no channels and no provider list.
 - **Resume**: movies and episodes remember their position; "Continue Watching" on Home, "Resume S2 E4" on shows.
 - **Language filter** (All / FR / EN / ES / IT / DE / PT…) in Live TV, Radio, Movies and TV Shows, detected from the
   provider's categories and names (`FR| SPORTS`, `[IT] …`, `UK: …`, `VOSTFR`, `ESPAÑA`…). Multi-select, remembered.
+- **Duplicate films merged**: entries of the same film in other languages / qualities ("FR| Havoc (2025) 4K",
+  "EN - Havoc 2025 FHD", "Havoc (2025) MULTI x265") show as one film; its versions are listed as buttons
+  (`FR · 4K`, `VOSTFR · FHD`, `MULTI · FHD · HEVC`). The default version follows the language filter (or the device
+  language), then quality, preferring non-HEVC. Same title with different years (remakes) stays separate.
 - **Recently watched**: the last 100 movies / episodes are remembered (survives restarts and playlist updates).
   Movies opens on "Recently watched", TV Shows shows a "Recently watched" row and opens on your last show.
 - **Search per section**: the search field (and voice search) only searches the section you are in: Live TV,
@@ -54,7 +58,9 @@ It is only a player: it ships no channels and no provider list.
   format (file header, or the local player if it was already playing). If the Chromecast can't decode it
   (H.265/HEVC on a non-Ultra Chromecast, H.264 10-bit, 4K on a 1080p model, DivX/Xvid, MPEG-2, AV1, audio-only
   speaker), which gives **sound with a black screen**, it offers: *Play on this device*, *Try HLS version*,
-  *Cast anyway*, *Cancel*. Settings → Chromecast: check on/off, "my Chromecast plays HEVC/4K" (Auto/Yes/No),
+  *Cast anyway*, *Cancel*, *Mirror the screen*, and **the other versions of the film** (another language / quality
+  often uses a codec the Chromecast can read). *Mirror the screen* (also in the player's top bar) stops casting, plays
+  full screen on the device and opens Android's "Cast screen" settings. Settings → Chromecast: check on/off, "my Chromecast plays HEVC/4K" (Auto/Yes/No),
   movies as HLS (experimental, needs a provider that converts), live channels as HLS.
 - **Loading gauges** on every screen: playlist download (MB and %), provider API steps, TV guide download / reading,
   logo caching (count and %).

@@ -129,7 +129,7 @@ class ScreenshotTest {
             Channel(n, "http://example/live/$i.ts", art(dir, "logo$i", 300, 200, a, b, n.split(' ').first().uppercase()),
                 g, "ch$i.us", ContentType.LIVE)
         }
-        val movies = listOf("The Amateur (2025) 4K", "Nobody 2 (2025)", "Gladiator II (2024)", "Back in Action (2025)",
+        val movies = listOf("The Amateur (2025) 4K", "The Amateur (2025) FHD VOSTFR", "The Amateur (2025) MULTI 1080p x265", "Nobody 2 (2025)", "Gladiator II (2024)", "Back in Action (2025)",
             "Civil War (2024) 4K", "Havoc (2025)", "Elio (2025)").mapIndexed { i, n ->
             val (a, b) = palette[(i + 2) % palette.size]
             Channel(n, "http://example/movie/$i.mkv", art(dir, "poster$i", 400, 600, a, b, n.substringBefore(" (")),

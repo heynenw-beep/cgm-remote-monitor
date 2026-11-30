@@ -1,6 +1,18 @@
 package com.novaiptv.player.ui.screens
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.rounded.ScreenShare
+import androidx.compose.ui.platform.LocalContext
+import com.novaiptv.player.data.Versions
+import com.novaiptv.player.ui.Route
+import com.novaiptv.player.ui.components.Chip
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,6 +85,7 @@ fun CastCompatDialog(vm: AppViewModel) {
         }
     }
 
+    val context = LocalContext.current
     val w = warning ?: return
     val first = remember(w) { FocusRequester() }
     LaunchedEffect(w) { runCatching { first.requestFocus() } }
@@ -98,6 +111,24 @@ fun CastCompatDialog(vm: AppViewModel) {
                     Text(it.message, style = MaterialTheme.typography.bodyLarge, color = Nova.Foreground)
                 }
             }
+            // Other versions of the same film (another language / quality may use a codec the Chromecast reads).
+            val others = remember(w) {
+                vm.versionsOf(w.channel).filter { it.key != w.channel.key }
+                    .sortedBy { if (Versions.codec(it) == "HEVC") 1 else 0 }
+            }
+            if (others.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text("Other versions of this film", style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
+                Spacer(Modifier.height(8.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 4.dp, horizontal = 2.dp)) {
+                    items(others, key = { it.key }) { v ->
+                        Chip("Cast " + Versions.label(v), false) {
+                            vm.playback.resolveCastWarning(CastChoice.CANCEL)
+                            vm.preview(v, vm.queue)   // goes through the format check again
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.height(16.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -106,16 +137,42 @@ fun CastCompatDialog(vm: AppViewModel) {
                     PillButton("Try HLS version", Icons.Rounded.Sync, { vm.playback.resolveCastWarning(CastChoice.TRY_HLS) })
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PillButton("Mirror the screen", Icons.Rounded.ScreenShare, { mirrorScreen(vm, context) })
                     PillButton("Cast anyway", Icons.Rounded.Cast, { vm.playback.resolveCastWarning(CastChoice.CAST_ANYWAY) })
                     PillButton("Cancel", null, { vm.playback.resolveCastWarning(CastChoice.CANCEL) })
                 }
             }
             Spacer(Modifier.height(12.dp))
             Text(
-                "“Try HLS version” asks your provider for a converted stream; it only works if the provider supports it. " +
+                "“Mirror the screen” plays the film on this device and opens Android's screen casting: pick your " +
+                    "Chromecast there and the TV shows this device's screen. " +
+                    "“Try HLS version” asks your provider for a converted stream; it only works if the provider supports it. " +
                     "Change these checks in Settings → Chromecast.",
                 style = MaterialTheme.typography.labelMedium, color = Nova.Subtle,
             )
+        }
+    }
+}
+
+/**
+ * Screen mirroring: stop casting, play the film full screen on this device, then open Android's
+ * "Cast screen" settings so the user can mirror to the Chromecast. The device decodes the video,
+ * so any format it can play works (picture quality is lower than real casting).
+ */
+fun mirrorScreen(vm: AppViewModel, context: Context) {
+    if (vm.playback.castWarning.value != null) vm.playback.resolveCastWarning(CastChoice.PLAY_HERE)
+    else vm.playback.stopCasting()
+    if (vm.route != Route.Player) vm.navigate(Route.Player)
+    val intents = listOf(
+        Intent("android.settings.CAST_SETTINGS"),
+        Intent(Settings.ACTION_DISPLAY_SETTINGS),
+        Intent(Settings.ACTION_SETTINGS),
+    )
+    for (intent in intents) {
+        try {
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        } catch (_: ActivityNotFoundException) {
         }
     }
 }

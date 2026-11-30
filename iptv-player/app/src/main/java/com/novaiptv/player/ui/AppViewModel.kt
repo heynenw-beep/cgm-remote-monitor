@@ -62,6 +62,11 @@ class Library(
     val movies by lazy { channels.filter { it.type == ContentType.MOVIE } }
     val shows: List<Show> by lazy { SeriesGrouper.group(channels.filter { it.type == ContentType.SERIES }) }
     val byKey by lazy { channels.associateBy { it.key } }
+    /** Movies with duplicates (other language / quality) merged into one title. */
+    val movieTitles: List<com.novaiptv.player.data.MovieTitle> by lazy { com.novaiptv.player.data.MovieGrouper.group(movies) }
+    val titleOfChannel: Map<String, com.novaiptv.player.data.MovieTitle> by lazy {
+        movieTitles.flatMap { t -> t.versions.map { it.key to t } }.toMap()
+    }
 }
 
 /** A background job shown as a gauge (playlist download, TV guide, logo caching). */
@@ -279,7 +284,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (c.type == ContentType.LIVE || c.type == ContentType.RADIO) c.copy(altLogo = nova.logos.find(c)) else c
         }
         if (previewMode) return@launch
-        _library.value = Library(enriched, loading = false, message = errors.takeIf { it.isNotEmpty() }?.joinToString("\n"))
+        val built = Library(enriched, loading = false, message = errors.takeIf { it.isNotEmpty() }?.joinToString("\n"))
+        kotlinx.coroutines.withContext(Dispatchers.Default) { built.titleOfChannel; built.shows }
+        _library.value = built
         loadExtras(forceRefresh)
     }
 
@@ -369,6 +376,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val q = query.trim()
         return base.filter { languageOk(it, selected) && (q.isEmpty() || matches(it.name, it.group, q)) }
     }
+
+    /** Selected languages in display order; the device language when no filter is set. */
+    fun preferredLanguages(selected: Set<String> = languages.value): List<String> =
+        (Languages.ORDER.filter { it in selected } + selected.filter { it !in Languages.ORDER })
+            .ifEmpty { listOf(java.util.Locale.getDefault().language.uppercase()) }
+
+    fun bestVersion(t: com.novaiptv.player.data.MovieTitle, selected: Set<String> = languages.value) =
+        t.best(preferredLanguages(selected))
+
+    fun titleOf(c: Channel): com.novaiptv.player.data.MovieTitle? = _library.value.titleOfChannel[c.key]
+
+    /** All versions of the film this entry belongs to (just itself for live channels / episodes). */
+    fun versionsOf(c: Channel): List<Channel> = titleOf(c)?.versions ?: listOf(c)
+
+    /** Films (duplicates merged) having at least one version in the selected languages, matching [query]. */
+    fun titlesFor(query: String, selected: Set<String> = languages.value): List<com.novaiptv.player.data.MovieTitle> {
+        val q = query.trim()
+        return _library.value.movieTitles.filter { t ->
+            t.versions.any { languageOk(it, selected) } &&
+                (q.isEmpty() || t.title.contains(q, true) || t.versions.any { matches(it.name, it.group, q) })
+        }
+    }
+
+    fun recentTitles(): List<com.novaiptv.player.data.MovieTitle> =
+        recentMovies().mapNotNull { titleOf(it) }.distinctBy { it.key }
 
     fun moviesFor(query: String, selected: Set<String> = languages.value): List<Channel> {
         val q = query.trim()

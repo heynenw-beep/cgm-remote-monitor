@@ -42,8 +42,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.novaiptv.player.data.Channel
-import com.novaiptv.player.data.Titles
+import com.novaiptv.player.data.MovieTitle
+import com.novaiptv.player.data.Versions
 import com.novaiptv.player.data.WatchProgress
 import com.novaiptv.player.ui.AppViewModel
 import com.novaiptv.player.ui.components.Chip
@@ -60,7 +60,10 @@ private const val RECENT = "\u0000recent"
 private const val CONTINUE = "\u0000continue"
 private const val WATCHLIST = "\u0000watchlist"
 
-/** Movies: hero for the focused title, filter chips, poster row. */
+/**
+ * Movies: one entry per film (duplicates in other languages / qualities are merged), a hero for the
+ * focused film with its versions, filter chips and a poster row.
+ */
 @Composable
 fun MoviesScreen(vm: AppViewModel) {
     val library by vm.library.collectAsState()
@@ -71,33 +74,36 @@ fun MoviesScreen(vm: AppViewModel) {
     var query by rememberSaveable { mutableStateOf("") }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val recent = remember(library, history) { vm.recentMovies() }
-    val inLanguage = remember(library, languages) { vm.moviesFor("", languages) }
+    val recent = remember(library, history) { vm.recentTitles() }
+    val inLanguage = remember(library, languages) { vm.titlesFor("", languages) }
     val available = remember(library) { vm.languagesIn(library.movies) }
-    val groups = remember(inLanguage) { inLanguage.map { it.group }.distinct() }
+    val groups = remember(inLanguage, languages) {
+        inLanguage.flatMap { t -> t.versions.filter { vm.languageOk(it, languages) }.map { it.group } }.distinct()
+    }
     // "Recently watched" is the default view once something was watched.
     val filter = chosen ?: if (recent.isNotEmpty()) RECENT else ALL
-    val movies = remember(library, filter, favorites, progress, languages, query, recent) {
+    val titles = remember(library, filter, favorites, progress, languages, query, recent) {
+        fun lastWatched(t: MovieTitle) = t.versions.maxOfOrNull { progress[it.key]?.updated ?: 0 } ?: 0
         when {
-            query.isNotBlank() -> vm.moviesFor(query, languages)
+            query.isNotBlank() -> vm.titlesFor(query, languages)
             filter == RECENT -> recent
             filter == ALL -> inLanguage
-            filter == CONTINUE -> inLanguage.filter { progress[it.key]?.inProgress == true }
-                .sortedByDescending { progress[it.key]?.updated }
-            filter == WATCHLIST -> inLanguage.filter { it.key in favorites }
-            else -> inLanguage.filter { it.group == filter }
+            filter == CONTINUE -> inLanguage.filter { t -> t.versions.any { progress[it.key]?.inProgress == true } }
+                .sortedByDescending(::lastWatched)
+            filter == WATCHLIST -> inLanguage.filter { t -> t.versions.any { it.key in favorites } }
+            else -> inLanguage.filter { t -> t.versions.any { it.group == filter } }
         }
     }
-    var selected by remember(movies) { mutableStateOf(movies.firstOrNull()) }
+    var selected by remember(titles) { mutableStateOf(titles.firstOrNull()) }
     val firstPoster = remember { FocusRequester() }
-    LaunchedEffect(movies.isNotEmpty()) { if (movies.isNotEmpty()) runCatching { firstPoster.requestFocus() } }
+    LaunchedEffect(titles.isNotEmpty()) { if (titles.isNotEmpty()) runCatching { firstPoster.requestFocus() } }
 
     NovaScaffold(vm, RailItem.MOVIES) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val screenH = maxHeight
             val hero = selected
             if (hero != null) {
-                Poster(hero.name, hero.logo, Modifier.align(Alignment.TopEnd).fillMaxWidth(0.6f).fillMaxHeight(0.82f), backdrop = true)
+                Poster(hero.title, hero.poster, Modifier.align(Alignment.TopEnd).fillMaxWidth(0.6f).fillMaxHeight(0.82f), backdrop = true)
                 Box(Modifier.fillMaxSize().heroScrim())
             }
             Column(Modifier.fillMaxSize().padding(start = 36.dp, top = 22.dp)) {
@@ -115,13 +121,12 @@ fun MoviesScreen(vm: AppViewModel) {
                         style = MaterialTheme.typography.bodyLarge, color = Nova.MutedForeground,
                     )
                 } else {
-                    MovieHero(hero, progress[hero.key], hero.key in favorites, Modifier.fillMaxWidth(0.55f),
-                        onPlay = { vm.play(hero) }, onWatchlist = { vm.toggleFavorite(hero) })
+                    MovieHero(vm, hero, progress, favorites, languages, Modifier.fillMaxWidth(0.62f))
                 }
                 Spacer(Modifier.weight(1f))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(end = 36.dp, top = 6.dp, bottom = 6.dp)) {
                     if (query.isNotBlank()) {
-                        item { Chip("Results: ${movies.size}", true) { } }
+                        item { Chip("Results: ${titles.size}", true) { } }
                     } else {
                         if (recent.isNotEmpty()) item { Chip("Recently watched", filter == RECENT) { chosen = RECENT } }
                         item { Chip("All", filter == ALL) { chosen = ALL } }
@@ -130,18 +135,19 @@ fun MoviesScreen(vm: AppViewModel) {
                         items(groups) { g -> Chip(g, filter == g) { chosen = g } }
                     }
                 }
-                VSpace(12.dp)
-                val posterH = (screenH * 0.31f).coerceIn(140.dp, 220.dp)
+                VSpace(10.dp)
+                val posterH = (screenH * 0.29f).coerceIn(130.dp, 210.dp)
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    contentPadding = PaddingValues(end = 36.dp, top = 12.dp, bottom = 24.dp),
+                    contentPadding = PaddingValues(end = 36.dp, top = 12.dp, bottom = 22.dp),
                 ) {
-                    itemsIndexed(movies, key = { _, m -> m.key }) { index, movie ->
+                    itemsIndexed(titles, key = { _, t -> t.key }) { index, t ->
+                        val best = vm.bestVersion(t, languages)
                         PosterCard(
-                            movie, progress[movie.key], posterH,
+                            t, progress.latestFor(t), posterH,
                             (if (index == 0) Modifier.focusRequester(firstPoster) else Modifier)
-                                .onFocusChanged { if (it.isFocused) selected = movie },
-                        ) { vm.play(movie) }
+                                .onFocusChanged { if (it.isFocused) selected = t },
+                        ) { vm.play(best) }
                     }
                 }
             }
@@ -149,33 +155,51 @@ fun MoviesScreen(vm: AppViewModel) {
     }
 }
 
+private fun Map<String, WatchProgress>.latestFor(t: MovieTitle): WatchProgress? =
+    t.versions.mapNotNull { this[it.key] }.maxByOrNull { it.updated }
+
 @Composable
 private fun MovieHero(
-    movie: Channel,
-    progress: WatchProgress?,
-    inWatchlist: Boolean,
+    vm: AppViewModel,
+    movie: MovieTitle,
+    progressMap: Map<String, WatchProgress>,
+    favorites: Set<String>,
+    languages: Set<String>,
     modifier: Modifier,
-    onPlay: () -> Unit,
-    onWatchlist: () -> Unit,
 ) {
+    // Version to play: the one last watched, else the best for the selected languages.
+    val default = remember(movie, languages) {
+        movie.versions.filter { progressMap[it.key] != null }.maxByOrNull { progressMap[it.key]!!.updated }
+            ?: vm.bestVersion(movie, languages)
+    }
+    var version by remember(movie.key) { mutableStateOf(default) }
+    val progress = progressMap[version.key]
+    val inWatchlist = movie.versions.any { it.key in favorites }
     Column(modifier) {
         Text(
-            Titles.clean(movie.name).uppercase(),
+            movie.title.uppercase(),
             style = MaterialTheme.typography.displayMedium.copy(fontSize = MaterialTheme.typography.displayMedium.fontSize * 0.8f),
             color = Nova.Foreground, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        Text(movie.group, style = MaterialTheme.typography.titleMedium, color = Nova.Accent, maxLines = 1)
+        Text(version.group, style = MaterialTheme.typography.titleMedium, color = Nova.Accent, maxLines = 1)
         VSpace(4.dp)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val meta = listOfNotNull(
-                Titles.year(movie.name)?.toString(),
-                progress?.duration?.takeIf { it > 0 }?.let(::formatShort),
-            ).joinToString("  •  ")
+            val meta = listOfNotNull(movie.year?.toString(), progress?.duration?.takeIf { it > 0 }?.let(::formatShort)).joinToString("  •  ")
             if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodyLarge, color = Nova.Foreground)
-            movie.quality?.let { Tag(if (it == "4K") "4K Ultra HD" else it) }
+            if (movie.versions.size == 1) Tag(Versions.label(version))
+            else Text("${movie.versions.size} versions", style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground)
+        }
+        if (movie.versions.size > 1) {
+            // All versions of this film: language · quality · codec.
+            VSpace(8.dp)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 4.dp, horizontal = 2.dp)) {
+                items(movie.versions, key = { it.key }) { v ->
+                    Chip(Versions.label(v), v.key == version.key) { version = v }
+                }
+            }
         }
         if (progress?.inProgress == true) {
-            VSpace(10.dp)
+            VSpace(8.dp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ProgressLine(progress.fraction, Modifier.width(220.dp))
                 Spacer(Modifier.width(10.dp))
@@ -184,24 +208,38 @@ private fun MovieHero(
         }
         VSpace(12.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PillButton(if (progress?.inProgress == true) "Resume" else "Watch Now", Icons.Rounded.PlayArrow, onPlay, primary = true)
-            PillButton(if (inWatchlist) "In Watchlist" else "Watchlist", if (inWatchlist) Icons.Rounded.Check else Icons.Rounded.Add, onWatchlist)
+            PillButton(if (progress?.inProgress == true) "Resume" else "Watch Now", Icons.Rounded.PlayArrow, { vm.play(version) }, primary = true)
+            PillButton(
+                if (inWatchlist) "In Watchlist" else "Watchlist",
+                if (inWatchlist) Icons.Rounded.Check else Icons.Rounded.Add,
+                {
+                    val inList = movie.versions.filter { it.key in favorites }
+                    if (inList.isNotEmpty()) inList.forEach(vm::toggleFavorite) else vm.toggleFavorite(version)
+                },
+            )
         }
     }
 }
 
-/** 2:3 poster with title, year badge and watch progress. */
+/** 2:3 poster with title, year, number of versions / languages and watch progress. */
 @Composable
-fun PosterCard(movie: Channel, progress: WatchProgress?, height: Dp, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(12.dp)
-    FocusSurface(onClick, modifier.width(height * 0.68f).height(height), shape, focusScale = 1.06f, contentDescription = movie.name) {
-        Poster(Titles.clean(movie.name), movie.logo, Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.9f))))
-        Titles.year(movie.name)?.let {
+fun PosterCard(movie: MovieTitle, progress: WatchProgress?, height: Dp, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    FocusSurface(onClick, modifier.width(height * 0.68f).height(height), RoundedCornerShape(12.dp), focusScale = 1.06f,
+        contentDescription = movie.title) {
+        Poster(movie.title, movie.poster, Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.92f))))
+        movie.year?.let {
             Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) { Tag(it.toString(), Color.Black.copy(alpha = 0.6f), Nova.Foreground, outlined = false) }
         }
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(10.dp)) {
-            Text(Titles.clean(movie.name), style = MaterialTheme.typography.labelLarge, color = Nova.Foreground, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(movie.title, style = MaterialTheme.typography.labelLarge, color = Nova.Foreground, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (movie.versions.size > 1 || movie.languages.isNotEmpty()) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    movie.languages.joinToString(" ").ifBlank { "${movie.versions.size} versions" },
+                    style = MaterialTheme.typography.labelSmall, color = Nova.Accent, maxLines = 1,
+                )
+            }
             if (progress?.inProgress == true) {
                 Spacer(Modifier.height(6.dp))
                 ProgressLine(progress.fraction, Modifier.fillMaxWidth())
@@ -209,3 +247,4 @@ fun PosterCard(movie: Channel, progress: WatchProgress?, height: Dp, modifier: M
         }
     }
 }
+

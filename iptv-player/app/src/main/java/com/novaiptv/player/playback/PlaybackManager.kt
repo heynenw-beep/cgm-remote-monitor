@@ -194,6 +194,11 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
         }
     }
 
+    /** Ends the Cast session; playback continues on this device. */
+    fun stopCasting() {
+        if (_player.value === castPlayer) castContext?.sessionManager?.endCurrentSession(true)
+    }
+
     val castDeviceName: String?
         get() = castContext?.sessionManager?.currentCastSession?.castDevice?.friendlyName
 

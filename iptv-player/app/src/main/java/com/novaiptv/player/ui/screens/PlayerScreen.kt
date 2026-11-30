@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.ScreenShare
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
@@ -171,6 +172,10 @@ fun PlayerScreen(vm: AppViewModel) {
                 Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(28.dp), verticalAlignment = Alignment.CenterVertically) {
                     CircleIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", { vm.back() }, size = 48.dp)
                     Spacer(Modifier.weight(1f))
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    CircleIconButton(androidx.compose.material.icons.Icons.Rounded.ScreenShare, "Mirror the screen to a TV",
+                        { mirrorScreen(vm, context) }, size = 48.dp)
+                    Spacer(Modifier.width(12.dp))
                     if (vm.playback.castSupported) CastButton(size = 48.dp)
                 }
 
