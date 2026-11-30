@@ -165,6 +165,8 @@ class ScreenshotTest {
         com.github.takahirom.roborazzi.captureScreenRoboImage("build/outputs/roborazzi/15_profile_menu.png")
     }
 
+    @Test fun designKit() = shoot("16_design_kit") { DesignKit() }
+
     @Test fun settingsBufferAndCache() {
         compose.setContent { NovaTheme { SettingsScreen(vm) } }
         compose.waitForIdle()

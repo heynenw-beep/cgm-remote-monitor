@@ -123,13 +123,23 @@ python3 tools/build_logo_index.py <iptv-org api checkout>   # refresh the bundle
 
 ## Design
 
-UI built with the [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) design skill
-(`--design-system` for a smart-TV IPTV app → *Dark Mode (OLED)* style, Inter typography; *jetpack-compose* stack
-guidelines: theme tokens, typed routes), adapted to the reference layouts: left navigation rail, cyan focus glow
-and primary actions, orange favorites, red *Live* tag. Tokens live in `ui/theme/Theme.kt`.
+**IPTV Design System v1.0** (tokens in `ui/theme/Theme.kt`, `Nova` and `Radius`), applied by the shared components:
 
-Not implemented yet: weather in the header (needs a weather API key), movie synopses / ratings / trailers
-(would need a metadata service such as TMDB with your own API key), user profiles.
+| Token / component | Value |
+|---|---|
+| Main background (OLED) | `#07090D`, subtle radial `#0E1622` in the centre (`Nova.backgroundBrush`) |
+| Glass surface | white 6 % + 1 px border white 12 % (`Nova.Glass`, `Nova.GlassBorder`, `Modifier.glass`) — Android can't blur what is behind, so the frost is suggested by translucency and a top sheen |
+| Focus accent (10-foot UI) | `#2FE0D0`, 2 px border + 24 px glow at 35 % + scale 1.03 (`Modifier.focusGlow`, `FocusSurface`) |
+| Typography | Inter; titles 700 `#FFFFFF`, subtitles 400 `#94A3B8` |
+| Radii | main cards 20, profile cards 18, CTA buttons 12, pills & toggle fully rounded |
+| Toggle | iOS-style 56 × 32 (`NovaSwitch`), active track `#2FE0D0` with glow; home sort mode saved per profile |
+| Profiles | Alex, Léa, Léo, Emma (kids, badge `#F59E0B`), Invité — each with its own favorites, history, resume positions and home sort mode |
+
+Built with the [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) skill (dark OLED + glassmorphism
+styles, UX rules: visible focus, 4.5:1 contrast, no focus traps). `ScreenshotTest.designKit` renders the component board
+from the real components.
+
+Not implemented yet: weather in the header (needs a weather API key), user photo avatars.
 
 ## Code map
 

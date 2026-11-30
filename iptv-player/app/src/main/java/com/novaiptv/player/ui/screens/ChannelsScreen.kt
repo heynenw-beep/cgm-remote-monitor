@@ -187,7 +187,7 @@ fun ChannelsScreen(vm: AppViewModel, route: Route.Channels) {
 private fun GroupRow(name: String, count: Int, selected: Boolean, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, onClick: () -> Unit) {
     FocusSurface(
         onClick, Modifier.fillMaxWidth(), RoundedCornerShape(12.dp),
-        color = Color.Transparent, focusedColor = Nova.Card, focusScale = 1.02f, showRing = false,
+        color = Color.Transparent, focusedColor = Nova.Card, focusScale = Nova.FOCUS_SCALE, showRing = false,
         contentDescription = name,
     ) { active ->
         Row(Modifier.padding(horizontal = 8.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -234,7 +234,7 @@ private fun ChannelCard(
     val programme = vm.nowOn(channel)
     FocusSurface(
         onClick, modifier.fillMaxWidth().height(92.dp), RoundedCornerShape(12.dp),
-        color = Nova.Card, focusedColor = Nova.CardHigh, focusScale = 1.03f, contentDescription = channel.name,
+        color = Nova.Card, focusedColor = Nova.CardHigh, focusScale = Nova.FOCUS_SCALE, contentDescription = channel.name,
     ) {
         Row(Modifier.fillMaxSize().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             ChannelLogo(channel, Modifier.fillMaxHeight().aspectRatio(1.3f))
@@ -367,7 +367,7 @@ private fun PreviewPanel(
                     // Select an upcoming programme to schedule (or see) its recording.
                     val scheduled = vm.isScheduled(channel, p)
                     FocusSurface({ if (!scheduled) vm.scheduleRecording(channel, p) }, Modifier.fillMaxWidth().padding(top = 2.dp),
-                        RoundedCornerShape(8.dp), color = Color.Transparent, focusedColor = Nova.Card, focusScale = 1.01f,
+                        RoundedCornerShape(8.dp), color = Color.Transparent, focusedColor = Nova.Card, focusScale = Nova.FOCUS_SCALE,
                         contentDescription = "Record ${p.title}") {
                         Row(Modifier.padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("${formatTime(p.start)} - ", style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground)

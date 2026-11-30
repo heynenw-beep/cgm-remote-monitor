@@ -45,7 +45,7 @@ class PlaylistRepository(private val context: Context) {
 
     /** All profiles (a "default" one is created the first time). The guest profile is added by the UI. */
     val profiles: Flow<List<Profile>> = context.store.data.map { prefs ->
-        Profile.listFromJson(prefs[profilesKey]).ifEmpty { listOf(Profile(Profile.DEFAULT_ID, "Moi", color = 0)) }
+        Profile.listFromJson(prefs[profilesKey]).ifEmpty { Profile.DEFAULTS }
     }
 
     val activeProfileId: Flow<String> = context.store.data.map { it.pid() }

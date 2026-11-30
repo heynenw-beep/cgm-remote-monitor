@@ -73,7 +73,7 @@ enum class RailItem(val label: String, val icon: ImageVector, val route: Route) 
 /** Left navigation rail + page content, on the layered dark background. */
 @Composable
 fun NovaScaffold(vm: AppViewModel, selected: RailItem?, content: @Composable BoxScope.() -> Unit) {
-    Row(Modifier.fillMaxSize().background(Nova.Background)) {
+    Row(Modifier.fillMaxSize().background(Nova.Background).background(Nova.backgroundBrush)) {
         Column(
             Modifier.fillMaxHeight().width(76.dp).background(Nova.Rail).padding(vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -108,7 +108,7 @@ private fun RailButton(icon: ImageVector, label: String, selected: Boolean, circ
         FocusSurface(
             onClick, Modifier.size(48.dp).then(if (selected) Modifier.focusGlow(true, shape) else Modifier), shape,
             color = if (selected) Nova.Accent.copy(alpha = 0.16f) else if (circle) Nova.Card else Color.Transparent,
-            focusedColor = Nova.CardHigh, focusScale = 1.1f, contentDescription = label,
+            focusedColor = Nova.CardHigh, focusScale = Nova.FOCUS_SCALE, contentDescription = label,
         ) { active ->
             Icon(
                 icon, label, modifier = Modifier.align(Alignment.Center).size(24.dp),
@@ -219,7 +219,7 @@ fun LanguageBar(vm: AppViewModel, available: List<String>, modifier: Modifier = 
         item {
             Icon(Icons.Rounded.Language, "Language", tint = Nova.MutedForeground, modifier = Modifier.size(20.dp))
         }
-        item { com.novaiptv.player.ui.components.Chip("All", selected.isEmpty()) { vm.toggleLanguage(null) } }
+        item { com.novaiptv.player.ui.components.Chip("Tous", selected.isEmpty()) { vm.toggleLanguage(null) } }
         // Keep selected languages visible even when the current list has none of them.
         val codes = (available + selected.filter { it !in available }).distinct()
         items(codes.size) { i ->

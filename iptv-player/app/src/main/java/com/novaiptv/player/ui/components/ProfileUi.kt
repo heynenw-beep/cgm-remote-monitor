@@ -62,9 +62,9 @@ import kotlinx.coroutines.delay
  */
 fun Modifier.glass(shape: Shape, strength: Float = 1f): Modifier = this
     .clip(shape)
-    .background(Color.White.copy(alpha = 0.07f * strength))
-    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f * strength), Color.Transparent)))
-    .border(1.dp, Color.White.copy(alpha = 0.16f * strength), shape)
+    .background(Nova.Glass.copy(alpha = 0.06f * strength))
+    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.05f * strength), Color.Transparent)))
+    .border(1.dp, Nova.GlassBorder.copy(alpha = (0.12f * strength).coerceAtMost(0.3f)), shape)
 
 fun avatarIcon(name: String?): ImageVector? = when (name) {
     "face" -> Icons.Rounded.Face
@@ -113,9 +113,9 @@ fun ProfileAvatar(profile: Profile, size: Dp, modifier: Modifier = Modifier) {
 @Composable
 fun KidsBadge() {
     Text(
-        "Enfant", style = MaterialTheme.typography.labelMedium, color = Nova.Star,
-        modifier = Modifier.clip(RoundedCornerShape(50)).border(1.dp, Nova.Star.copy(alpha = 0.7f), RoundedCornerShape(50))
-            .background(Nova.Star.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 3.dp),
+        "Enfant", style = MaterialTheme.typography.labelMedium, color = Nova.Kids,
+        modifier = Modifier.clip(RoundedCornerShape(50)).border(1.dp, Nova.Kids.copy(alpha = 0.8f), RoundedCornerShape(50))
+            .background(Nova.Kids.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 3.dp),
     )
 }
 
@@ -131,7 +131,8 @@ fun PinDialog(title: String, subtitle: String, error: Boolean, onPin: (String) -
     LaunchedEffect(error) { if (error) { delay(150); pin = "" } }
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            Modifier.widthIn(max = 420.dp).clip(RoundedCornerShape(24.dp)).background(Nova.Rail).glass(RoundedCornerShape(24.dp))
+            Modifier.widthIn(max = 420.dp).clip(RoundedCornerShape(com.novaiptv.player.ui.theme.Radius.Card)).background(Nova.Surface)
+                .glass(RoundedCornerShape(com.novaiptv.player.ui.theme.Radius.Card))
                 .padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -159,7 +160,7 @@ fun PinDialog(title: String, subtitle: String, error: Boolean, onPin: (String) -
                                 }
                             },
                             (if (k == "1") Modifier.focusRequester(first) else Modifier).size(64.dp),
-                            CircleShape, color = Color.White.copy(alpha = 0.08f), focusScale = 1.1f,
+                            CircleShape, color = Color.White.copy(alpha = 0.08f), focusScale = Nova.FOCUS_SCALE,
                             contentDescription = if (k == "⌫") "Effacer" else k,
                         ) {
                             if (k == "⌫") Icon(Icons.AutoMirrored.Rounded.Backspace, "Effacer", tint = Nova.Foreground,

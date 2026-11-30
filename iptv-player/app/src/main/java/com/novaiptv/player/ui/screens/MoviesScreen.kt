@@ -112,7 +112,7 @@ fun MoviesScreen(vm: AppViewModel) {
                 Box(Modifier.fillMaxSize().heroScrim())
             }
             Column(Modifier.fillMaxSize().padding(start = 36.dp, top = 22.dp)) {
-                TopBar(vm, query, { query = it }, "Search in Movies", Modifier.padding(end = 36.dp))
+                TopBar(vm, query, { query = it }, "Rechercher un film", Modifier.padding(end = 36.dp))
                 LanguageBar(vm, available, Modifier.padding(top = 6.dp))
                 VSpace(8.dp)
                 if (hero == null) {
@@ -133,10 +133,10 @@ fun MoviesScreen(vm: AppViewModel) {
                     if (query.isNotBlank()) {
                         item { Chip("Results: ${titles.size}", true) { } }
                     } else {
-                        if (recent.isNotEmpty()) item { Chip("Recently watched", filter == RECENT) { chosen = RECENT } }
-                        item { Chip("All", filter == ALL) { chosen = ALL } }
-                        if (progress.values.any { it.inProgress }) item { Chip("Continue", filter == CONTINUE) { chosen = CONTINUE } }
-                        if (vm.on(com.novaiptv.player.data.Feature.FAVORITES)) item { Chip("Watchlist", filter == WATCHLIST) { chosen = WATCHLIST } }
+                        if (recent.isNotEmpty()) item { Chip("Récemment regardés", filter == RECENT) { chosen = RECENT } }
+                        item { Chip("Tous", filter == ALL) { chosen = ALL } }
+                        if (progress.values.any { it.inProgress }) item { Chip("En cours", filter == CONTINUE) { chosen = CONTINUE } }
+                        if (vm.on(com.novaiptv.player.data.Feature.FAVORITES)) item { Chip("Ma liste", filter == WATCHLIST) { chosen = WATCHLIST } }
                         items(groups) { g -> Chip(g, filter == g) { chosen = g } }
                     }
                 }
@@ -227,9 +227,9 @@ private fun MovieHero(
         }
         VSpace(12.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PillButton(if (progress?.inProgress == true) "Resume" else "Watch Now", Icons.Rounded.PlayArrow, { vm.play(version) }, primary = true)
+            PillButton(if (progress?.inProgress == true) "Reprendre" else "Regarder", Icons.Rounded.PlayArrow, { vm.play(version) }, primary = true)
             if (vm.on(com.novaiptv.player.data.Feature.FAVORITES)) PillButton(
-                if (inWatchlist) "In Watchlist" else "Watchlist",
+                if (inWatchlist) "Dans ma liste" else "Ma liste",
                 if (inWatchlist) Icons.Rounded.Check else Icons.Rounded.Add,
                 {
                     val inList = movie.versions.filter { it.key in favorites }
@@ -243,7 +243,7 @@ private fun MovieHero(
 /** 2:3 poster with title, year, number of versions / languages and watch progress. */
 @Composable
 fun PosterCard(movie: MovieTitle, progress: WatchProgress?, height: Dp, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    FocusSurface(onClick, modifier.width(height * 0.68f).height(height), RoundedCornerShape(12.dp), focusScale = 1.06f,
+    FocusSurface(onClick, modifier.width(height * 0.68f).height(height), RoundedCornerShape(12.dp), focusScale = Nova.FOCUS_SCALE,
         contentDescription = movie.title) {
         Poster(movie.title, movie.poster, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.92f))))

@@ -174,7 +174,7 @@ fun RecordDialog(vm: AppViewModel) {
     }
     Dialog(onDismissRequest = { vm.askRecord(null) }) {
         Column(
-            Modifier.widthIn(max = 560.dp).clip(RoundedCornerShape(18.dp)).background(Nova.Card)
+            Modifier.widthIn(max = 560.dp).clip(RoundedCornerShape(com.novaiptv.player.ui.theme.Radius.Card)).background(Nova.Surface)
                 .border(1.dp, Nova.Subtle.copy(alpha = 0.4f), RoundedCornerShape(18.dp)).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {

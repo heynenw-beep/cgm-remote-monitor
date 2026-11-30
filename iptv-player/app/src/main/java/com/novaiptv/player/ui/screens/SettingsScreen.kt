@@ -67,6 +67,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import com.novaiptv.player.playback.HevcSupport
 import com.novaiptv.player.ui.theme.Nova
+import com.novaiptv.player.ui.components.NovaSwitch
 
 @Composable
 fun SettingsScreen(vm: AppViewModel) {
@@ -310,7 +311,7 @@ private fun CastSettingsSection(vm: AppViewModel) {
 private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     com.novaiptv.player.ui.components.FocusSurface(
         { onChange(!checked) }, Modifier.fillMaxWidth(), RoundedCornerShape(12.dp),
-        color = Nova.Card, focusScale = 1.02f, contentDescription = title,
+        color = Nova.Card, focusScale = Nova.FOCUS_SCALE, contentDescription = title,
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -318,13 +319,7 @@ private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChang
                 Text(subtitle, style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground)
             }
             Spacer(Modifier.width(12.dp))
-            Switch(
-                checked = checked, onCheckedChange = null,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Nova.OnAccent, checkedTrackColor = Nova.Accent,
-                    uncheckedThumbColor = Nova.MutedForeground, uncheckedTrackColor = Nova.CardHigh,
-                ),
-            )
+            NovaSwitch(checked)
         }
     }
 }

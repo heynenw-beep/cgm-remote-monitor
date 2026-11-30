@@ -58,11 +58,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Cyan glow + ring used for the focused element (visible from the couch). */
+/** 10-foot UI focus (design system): 2 px #2FE0D0 border + 24 px glow at 35 % (scale 1.03 is applied by the caller). */
 fun Modifier.focusGlow(focused: Boolean, shape: Shape): Modifier =
     if (!focused) this
     else this
-        .shadow(18.dp, shape, ambientColor = Nova.Accent, spotColor = Nova.Accent)
+        .shadow(24.dp, shape, ambientColor = Nova.AccentGlow, spotColor = Nova.Accent)
         .border(2.dp, Nova.Accent, shape)
 
 /** A D-pad / touch / mouse friendly surface with lift + glow on focus. */
@@ -73,9 +73,11 @@ fun FocusSurface(
     shape: Shape = RoundedCornerShape(14.dp),
     color: Color = Nova.Card,
     focusedColor: Color = Nova.CardFocused,
-    focusScale: Float = 1.04f,
+    focusScale: Float = Nova.FOCUS_SCALE,
     showRing: Boolean = true,
     contentDescription: String? = null,
+    /** Glass border (1 px white 12 %) when not focused. */
+    outlined: Boolean = color.alpha in 0.01f..0.5f,
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -89,6 +91,7 @@ fun FocusSurface(
             .focusGlow(focused && showRing, shape)
             .clip(shape)
             .background(if (active) focusedColor else color)
+            .then(if (outlined && !(focused && showRing)) Modifier.border(1.dp, Nova.GlassBorder, shape) else Modifier)
             .clickable(interaction, indication = null, role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
     ) { content(active) }
 }
@@ -103,7 +106,7 @@ fun CircleIconButton(
     tint: Color = Nova.Foreground,
     color: Color = Nova.Card,
 ) {
-    FocusSurface(onClick, modifier.size(size), CircleShape, color = color, focusScale = 1.1f, contentDescription = contentDescription) {
+    FocusSurface(onClick, modifier.size(size), CircleShape, color = color, contentDescription = contentDescription) {
         Icon(icon, contentDescription, tint = tint, modifier = Modifier.align(Alignment.Center).size(size * 0.45f))
     }
 }
@@ -118,10 +121,10 @@ fun PillButton(
     primary: Boolean = false,
 ) {
     FocusSurface(
-        onClick, modifier, RoundedCornerShape(10.dp),
-        color = if (primary) Nova.Accent else Nova.CardHigh.copy(alpha = 0.9f),
+        onClick, modifier, RoundedCornerShape(com.novaiptv.player.ui.theme.Radius.Cta),
+        color = if (primary) Nova.Accent else Nova.Glass,
         focusedColor = if (primary) Nova.Accent else Nova.CardFocused,
-        focusScale = 1.05f, contentDescription = label,
+        contentDescription = label,
     ) {
         val fg = if (primary) Nova.OnAccent else Nova.Foreground
         Row(Modifier.padding(horizontal = 18.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -134,21 +137,38 @@ fun PillButton(
     }
 }
 
-/** Filter chip ("All", "4K UHD", "Season 2"). */
+/** Filter chip: active = cyan outline + tint ("Tous" actif), default = glass pill. */
 @Composable
 fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
     FocusSurface(
         onClick, shape = RoundedCornerShape(50),
-        color = if (selected) Nova.CardHigh else Nova.Card.copy(alpha = 0.85f),
-        focusScale = 1.05f, contentDescription = label,
+        color = if (selected) Nova.Accent.copy(alpha = 0.14f) else Nova.Glass,
+        focusedColor = if (selected) Nova.Accent.copy(alpha = 0.22f) else Nova.CardFocused,
+        outlined = !selected, contentDescription = label,
     ) {
         Text(
             label, style = MaterialTheme.typography.labelLarge,
             color = if (selected) Nova.Foreground else Nova.MutedForeground,
             modifier = Modifier
-                .then(if (selected) Modifier.border(1.dp, Nova.Accent.copy(alpha = 0.7f), RoundedCornerShape(50)) else Modifier)
+                .then(if (selected) Modifier.border(1.5.dp, Nova.Accent, RoundedCornerShape(50)) else Modifier)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         )
+    }
+}
+
+/** iOS-style switch (56 × 32): active track #2FE0D0 with a soft glow, white thumb. */
+@Composable
+fun NovaSwitch(checked: Boolean, modifier: Modifier = Modifier, alwaysActive: Boolean = false) {
+    val lit = checked || alwaysActive
+    val offset by androidx.compose.animation.core.animateDpAsState(if (checked) 26.dp else 2.dp, label = "thumb")
+    Box(
+        modifier.size(56.dp, 32.dp)
+            .then(if (lit) Modifier.shadow(12.dp, RoundedCornerShape(50), ambientColor = Nova.AccentGlow, spotColor = Nova.Accent) else Modifier)
+            .clip(RoundedCornerShape(50))
+            .background(if (lit) Nova.Accent else Color.White.copy(alpha = 0.14f))
+            .border(1.dp, if (lit) Nova.Accent else Nova.GlassBorder, RoundedCornerShape(50)),
+    ) {
+        Box(Modifier.padding(start = offset).align(Alignment.CenterStart).size(28.dp).shadow(2.dp, CircleShape).clip(CircleShape).background(Color.White))
     }
 }
 
@@ -265,7 +285,7 @@ fun formatShort(ms: Long): String {
 /** Google Cast button (device chooser). */
 @Composable
 fun CastButton(modifier: Modifier = Modifier, size: Dp = 48.dp) {
-    Box(modifier.size(size).clip(CircleShape).background(Nova.Card), contentAlignment = Alignment.Center) {
+    Box(modifier.size(size).clip(CircleShape).background(Nova.Card).border(1.dp, Nova.GlassBorder, CircleShape), contentAlignment = Alignment.Center) {
         AndroidView(
             factory = { ctx ->
                 MediaRouteButton(ContextThemeWrapper(ctx, androidx.appcompat.R.style.Theme_AppCompat)).also {

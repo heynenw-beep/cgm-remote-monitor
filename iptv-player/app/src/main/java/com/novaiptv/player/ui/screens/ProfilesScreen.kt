@@ -81,13 +81,14 @@ import com.novaiptv.player.ui.components.formatTime
 import com.novaiptv.player.ui.components.glass
 import com.novaiptv.player.ui.components.rememberNow
 import com.novaiptv.player.ui.theme.Nova
+import com.novaiptv.player.ui.components.NovaSwitch
 
 /** Vibrant layered background so the glass cards read (glassmorphism needs colour behind). */
 @Composable
 fun GlowBackground(content: @Composable () -> Unit) {
     Box(
         Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF141826), Nova.Background)))
+            .background(Nova.Background).background(Nova.backgroundBrush)
             .background(Brush.radialGradient(listOf(Nova.Accent.copy(alpha = 0.16f), Color.Transparent),
                 center = androidx.compose.ui.geometry.Offset(250f, 120f), radius = 900f))
             .background(Brush.radialGradient(listOf(Color(0xFF7C3AED).copy(alpha = 0.16f), Color.Transparent),
@@ -164,8 +165,8 @@ private fun ProfilesHeader(vm: AppViewModel, showSettings: Boolean) {
 private fun ProfileCard(p: Profile, modifier: Modifier = Modifier, width: Dp = 176.dp, badge: @Composable () -> Unit = {}, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val scale by animateFloatAsState(if (focused) 1.08f else 1f, label = "card")
-    val shape = RoundedCornerShape(24.dp)
+    val scale by animateFloatAsState(if (focused) Nova.FOCUS_SCALE else 1f, label = "card")
+    val shape = RoundedCornerShape(com.novaiptv.player.ui.theme.Radius.Profile)
     Box(
         modifier.scale(scale).focusGlow(focused, shape).size(width, width * 1.06f)
             .glass(shape, if (focused) 1.6f else 1f)
@@ -189,7 +190,7 @@ private fun GlassPill(label: String, icon: androidx.compose.ui.graphics.vector.I
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(50)
     Row(
-        modifier.scale(if (focused) 1.06f else 1f).focusGlow(focused, shape).glass(shape, if (focused) 1.6f else 1f)
+        modifier.scale(if (focused) Nova.FOCUS_SCALE else 1f).focusGlow(focused, shape).glass(shape, if (focused) 1.6f else 1f)
             .clickable(interaction, indication = null, role = Role.Button, onClick = onClick)
             .padding(horizontal = 22.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -246,7 +247,7 @@ fun ManageProfilesScreen(vm: AppViewModel) {
                 Spacer(Modifier.width(14.dp))
                 FocusSurface({ vm.setAskProfileOnStart(!ask) }, shape = RoundedCornerShape(50), color = Color.Transparent,
                     focusedColor = Nova.Card, contentDescription = "Demander au démarrage") {
-                    Switch(ask, null, Modifier.padding(4.dp), colors = switchColors())
+                    NovaSwitch(ask, Modifier.padding(4.dp))
                 }
             }
             Spacer(Modifier.weight(1f))
@@ -268,9 +269,9 @@ fun ManageProfilesScreen(vm: AppViewModel) {
 private fun AddCard(width: Dp, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(com.novaiptv.player.ui.theme.Radius.Profile)
     Box(
-        Modifier.scale(if (focused) 1.08f else 1f).focusGlow(focused, shape).size(width, width * 1.06f).glass(shape, 0.6f)
+        Modifier.scale(if (focused) Nova.FOCUS_SCALE else 1f).focusGlow(focused, shape).size(width, width * 1.06f).glass(shape, 0.6f)
             .clickable(interaction, indication = null, role = Role.Button, onClickLabel = "Ajouter un profil", onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -302,7 +303,7 @@ private fun ProfileEditor(
 
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            Modifier.widthIn(max = 640.dp).clip(RoundedCornerShape(24.dp)).background(Nova.Rail).glass(RoundedCornerShape(24.dp))
+            Modifier.widthIn(max = 640.dp).clip(RoundedCornerShape(com.novaiptv.player.ui.theme.Radius.Card)).background(Nova.Surface).glass(RoundedCornerShape(com.novaiptv.player.ui.theme.Radius.Card))
                 .verticalScroll(rememberScrollState()).padding(26.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -325,7 +326,7 @@ private fun ProfileEditor(
                 items(Avatars.GRADIENTS.indices.toList()) { i ->
                     val (a, b) = Avatars.GRADIENTS[i]
                     FocusSurface({ p = p.copy(color = i) }, Modifier.size(40.dp), CircleShape,
-                        color = Color.Transparent, focusScale = 1.15f, contentDescription = "Couleur ${i + 1}") {
+                        color = Color.Transparent, focusScale = Nova.FOCUS_SCALE, contentDescription = "Couleur ${i + 1}") {
                         Box(Modifier.fillMaxSize().clip(CircleShape).background(Brush.linearGradient(listOf(Color(a), Color(b)))))
                         if (p.color == i) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(20.dp))
                     }
@@ -339,7 +340,7 @@ private fun ProfileEditor(
                     val selected = (p.icon ?: "letter") == name
                     FocusSurface({ p = p.copy(icon = name.takeIf { it != "letter" }) }, Modifier.size(44.dp), CircleShape,
                         color = if (selected) Nova.Accent.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.06f),
-                        focusScale = 1.15f, contentDescription = name) {
+                        focusScale = Nova.FOCUS_SCALE, contentDescription = name) {
                         val icon = avatarIcon(name)
                         if (icon != null) Icon(icon, null, tint = Nova.Foreground, modifier = Modifier.align(Alignment.Center).size(22.dp))
                         else Text(p.name.take(1).uppercase().ifBlank { "A" }, color = Nova.Foreground, fontWeight = FontWeight.Bold,
@@ -380,13 +381,13 @@ private fun ProfileEditor(
 @Composable
 private fun EditorToggle(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     FocusSurface({ onChange(!checked) }, Modifier.fillMaxWidth(), RoundedCornerShape(12.dp),
-        color = Color.White.copy(alpha = 0.05f), focusScale = 1.02f, contentDescription = title) {
+        color = Color.White.copy(alpha = 0.05f), focusScale = Nova.FOCUS_SCALE, contentDescription = title) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge, color = Nova.Foreground)
                 Text(subtitle, style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground)
             }
-            Switch(checked, null, colors = switchColors())
+            NovaSwitch(checked)
         }
     }
 }
@@ -406,7 +407,7 @@ fun ProfileButton(vm: AppViewModel, compact: Boolean = false, size: Dp = 44.dp) 
     val shape = RoundedCornerShape(50)
     Box {
         Row(
-            Modifier.scale(if (focused) 1.05f else 1f).focusGlow(focused || open, shape).glass(shape, if (focused) 1.6f else 1f)
+            Modifier.scale(if (focused) Nova.FOCUS_SCALE else 1f).focusGlow(focused || open, shape).glass(shape, if (focused) 1.6f else 1f)
                 .clickable(interaction, indication = null, role = Role.Button, onClickLabel = "Changer de profil") { open = true }
                 .padding(start = 4.dp, end = if (compact) 4.dp else 14.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -434,8 +435,8 @@ private fun ProfileMenu(vm: AppViewModel, active: Profile, onClose: () -> Unit) 
         onDismissRequest = onClose, properties = PopupProperties(focusable = true),
     ) {
         Column(
-            Modifier.width(300.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF161A24))
-                .glass(RoundedCornerShape(20.dp)).padding(12.dp),
+            Modifier.width(300.dp).clip(RoundedCornerShape(com.novaiptv.player.ui.theme.Radius.Card)).background(Nova.Surface)
+                .glass(RoundedCornerShape(com.novaiptv.player.ui.theme.Radius.Card)).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text("QUI REGARDE ?", style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.5.sp),
@@ -446,7 +447,7 @@ private fun ProfileMenu(vm: AppViewModel, active: Profile, onClose: () -> Unit) 
                     { if (isActive) onClose() else switchTo(p) },
                     (if (isActive) Modifier.focusRequester(first) else Modifier).fillMaxWidth(), RoundedCornerShape(14.dp),
                     color = if (isActive) Nova.Accent.copy(alpha = 0.10f) else Color.Transparent,
-                    focusedColor = Color.White.copy(alpha = 0.10f), focusScale = 1.02f, contentDescription = p.name,
+                    focusedColor = Color.White.copy(alpha = 0.10f), focusScale = Nova.FOCUS_SCALE, contentDescription = p.name,
                 ) {
                     Row(
                         Modifier.then(if (isActive) Modifier.border(1.dp, Nova.Accent.copy(alpha = 0.7f), RoundedCornerShape(14.dp)) else Modifier)
@@ -467,7 +468,7 @@ private fun ProfileMenu(vm: AppViewModel, active: Profile, onClose: () -> Unit) 
             }
             Box(Modifier.fillMaxWidth().padding(vertical = 6.dp).height(1.dp).background(Color.White.copy(alpha = 0.1f)))
             FocusSurface({ onClose(); vm.navigate(Route.Profiles) }, Modifier.fillMaxWidth(), RoundedCornerShape(12.dp),
-                color = Color.Transparent, focusedColor = Color.White.copy(alpha = 0.10f), focusScale = 1.02f,
+                color = Color.Transparent, focusedColor = Color.White.copy(alpha = 0.10f), focusScale = Nova.FOCUS_SCALE,
                 contentDescription = "Changer / Gérer les profils") {
                 Row(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Changer / Gérer les profils", style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground,

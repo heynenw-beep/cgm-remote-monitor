@@ -91,7 +91,7 @@ fun CastCompatDialog(vm: AppViewModel) {
     LaunchedEffect(w) { runCatching { first.requestFocus() } }
     Dialog(onDismissRequest = { vm.playback.resolveCastWarning(CastChoice.CANCEL) }) {
         Column(
-            Modifier.widthIn(max = 620.dp).clip(RoundedCornerShape(18.dp)).background(Nova.Card)
+            Modifier.widthIn(max = 620.dp).clip(RoundedCornerShape(com.novaiptv.player.ui.theme.Radius.Card)).background(Nova.Surface)
                 .border(1.dp, Nova.Subtle.copy(alpha = 0.4f), RoundedCornerShape(18.dp)).padding(24.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

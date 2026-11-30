@@ -96,7 +96,7 @@ fun SeriesScreen(vm: AppViewModel) {
                 Box(Modifier.fillMaxSize().heroScrim())
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 36.dp, top = 22.dp, bottom = 24.dp)) {
-                TopBar(vm, query, { query = it }, "Search in TV Shows", Modifier.padding(end = 36.dp))
+                TopBar(vm, query, { query = it }, "Rechercher une série", Modifier.padding(end = 36.dp))
                 LanguageBar(vm, available, Modifier.padding(top = 6.dp))
                 VSpace(10.dp)
                 if (query.isNotBlank()) {
@@ -146,13 +146,13 @@ fun SeriesScreen(vm: AppViewModel) {
                 if (target != null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val started = progress[target.channel.key]?.inProgress == true
                     PillButton(
-                        "${if (started) "Resume" else "Play"} S${target.season} E${target.number}",
+                        "${if (started) "Reprendre" else "Regarder"} S${target.season} E${target.number}",
                         Icons.Rounded.PlayArrow, { vm.play(target.channel) }, Modifier.focusRequester(primary), primary = true,
                     )
-                    PillButton("Episodes", null, { runCatching { episodesFocus.requestFocus() } })
+                    PillButton("Épisodes", null, { runCatching { episodesFocus.requestFocus() } })
                     if (vm.on(com.novaiptv.player.data.Feature.FAVORITES)) {
                         val fav = vm.isFavoriteShow(show, favorites)
-                        PillButton(if (fav) "In favorites" else "Favorite",
+                        PillButton(if (fav) "Dans mes favoris" else "Favori",
                             if (fav) androidx.compose.material.icons.Icons.Rounded.Star else androidx.compose.material.icons.Icons.Rounded.StarBorder,
                             { vm.toggleFavoriteShow(show) })
                     }
@@ -160,7 +160,7 @@ fun SeriesScreen(vm: AppViewModel) {
                 VSpace(22.dp)
                 if (show.seasons.size > 1) {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
-                        items(show.seasons) { s -> Chip("Season $s", s == season) { season = s } }
+                        items(show.seasons) { s -> Chip("Saison $s", s == season) { season = s } }
                     }
                     VSpace(10.dp)
                 }
@@ -173,7 +173,7 @@ fun SeriesScreen(vm: AppViewModel) {
                 }
                 VSpace(22.dp)
                 if (recentShows.isNotEmpty()) {
-                    SectionTitle("Recently watched")
+                    SectionTitle("Récemment regardées")
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(end = 36.dp, top = 8.dp, bottom = 8.dp)) {
                         items(recentShows, key = { "recent-" + it.name }) { s ->
                             ShowCard(s, (screenH * 0.32f).coerceIn(140.dp, 200.dp)) { showName = s.name }
@@ -181,7 +181,7 @@ fun SeriesScreen(vm: AppViewModel) {
                     }
                     VSpace(18.dp)
                 }
-                SectionTitle("All Series")
+                SectionTitle("Toutes les séries")
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(end = 36.dp, top = 8.dp, bottom = 8.dp)) {
                     items(shows, key = { it.name }) { s ->
                         ShowCard(s, (screenH * 0.32f).coerceIn(140.dp, 200.dp)) { showName = s.name }
@@ -203,7 +203,7 @@ private fun resumeEpisode(show: Show, progress: Map<String, WatchProgress>): Epi
 
 @Composable
 private fun EpisodeCard(ep: Episode, show: Show, progress: WatchProgress?, height: Dp, modifier: Modifier, onClick: () -> Unit) {
-    FocusSurface(onClick, modifier.width(height * 1.75f).height(height), RoundedCornerShape(12.dp), focusScale = 1.05f,
+    FocusSurface(onClick, modifier.width(height * 1.75f).height(height), RoundedCornerShape(12.dp), focusScale = Nova.FOCUS_SCALE,
         contentDescription = "Episode ${ep.number}") {
         Poster(ep.title, ep.channel.logo ?: show.poster, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.92f))))
@@ -231,7 +231,7 @@ private fun EpisodeCard(ep: Episode, show: Show, progress: WatchProgress?, heigh
 
 @Composable
 private fun ShowCard(show: Show, height: Dp, onClick: () -> Unit) {
-    FocusSurface(onClick, Modifier.width(height * 0.68f).height(height), RoundedCornerShape(12.dp), focusScale = 1.06f,
+    FocusSurface(onClick, Modifier.width(height * 0.68f).height(height), RoundedCornerShape(12.dp), focusScale = Nova.FOCUS_SCALE,
         contentDescription = show.name) {
         Poster(show.name, show.poster, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.9f))))

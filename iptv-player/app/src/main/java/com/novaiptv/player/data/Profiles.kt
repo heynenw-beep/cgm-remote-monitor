@@ -38,6 +38,14 @@ data class Profile(
 
         val GUEST = Profile(GUEST_ID, "Invité", color = 7, icon = "guest")
 
+        /** Profiles of a fresh install (design system: Alex, Léa, Léo, Emma — kids — plus the guest). Editable. */
+        val DEFAULTS = listOf(
+            Profile(DEFAULT_ID, "Alex", color = 0, icon = "face"),
+            Profile("lea", "Léa", color = 1, icon = "music"),
+            Profile("leo", "Léo", color = 2),
+            Profile("emma", "Emma", color = 3, icon = "child", kids = true),
+        )
+
         fun new(name: String, color: Int, icon: String?, kids: Boolean) =
             Profile(UUID.randomUUID().toString().take(8), name, color, icon, kids)
 
@@ -62,10 +70,10 @@ data class Profile(
 /** Avatar palette: gradients (start, end) and icon names, drawn by the UI. */
 object Avatars {
     val GRADIENTS: List<Pair<Long, Long>> = listOf(
-        0xFF22D3EE to 0xFF0E7490,   // cyan
-        0xFFEC4899 to 0xFF7C3AED,   // pink → violet
+        0xFF2FE0D0 to 0xFF1F5F63,   // accent teal (design system)
+        0xFFE48BC0 to 0xFF7C3AED,   // mauve → violet
         0xFF60A5FA to 0xFF1D4ED8,   // blue
-        0xFFFBBF24 to 0xFFEA580C,   // amber → orange
+        0xFFF5B36B to 0xFFE8896A,   // salmon / amber
         0xFF34D399 to 0xFF047857,   // green
         0xFFF87171 to 0xFFB91C1C,   // red
         0xFFA78BFA to 0xFF4338CA,   // lavender → indigo

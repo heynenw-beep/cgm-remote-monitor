@@ -116,7 +116,7 @@ fun ReplayScreen(vm: AppViewModel, route: Route.Replay) {
                         FocusSurface(
                             { vm.playReplay(channel, p.start, minOf(p.stop, now), p.title) },
                             (if (i == 0) Modifier.focusRequester(first) else Modifier).fillMaxWidth(),
-                            RoundedCornerShape(12.dp), color = Nova.Card, focusScale = 1.02f, contentDescription = p.title,
+                            RoundedCornerShape(12.dp), color = Nova.Card, focusScale = Nova.FOCUS_SCALE, contentDescription = p.title,
                         ) {
                             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text("${formatTime(p.start)} – ${formatTime(p.stop)}", style = MaterialTheme.typography.titleMedium,

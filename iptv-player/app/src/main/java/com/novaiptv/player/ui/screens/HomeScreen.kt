@@ -66,6 +66,7 @@ import com.novaiptv.player.ui.components.Tag
 import com.novaiptv.player.ui.components.formatTime
 import com.novaiptv.player.ui.components.rememberNow
 import com.novaiptv.player.ui.theme.Nova
+import com.novaiptv.player.ui.components.NovaSwitch
 
 /**
  * Home: three big tiles (Live TV, TV shows, Movies) side by side; under each, 5 favorites and/or
@@ -89,7 +90,7 @@ fun HomeScreen(vm: AppViewModel) {
     val shows = remember(library, favorites, history, recentFirst, disabled) { vm.homeShows(recentFirst) }
     val movies = remember(library, favorites, history, recentFirst, disabled) { vm.homeMovies(recentFirst) }
 
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Nova.BackgroundTop, Nova.Background)))) {
+    Box(Modifier.fillMaxSize().background(Nova.Background).background(Nova.backgroundBrush)) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 40.dp, vertical = 22.dp)) {
             val screenH = maxHeight
             Column(Modifier.fillMaxSize()) {
@@ -215,9 +216,9 @@ private fun HomeColumn(
         val itemW = (maxWidth - 8.dp * 4) / 5
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             FocusSurface(
-                onOpen, tileModifier.fillMaxWidth().height(tileHeight), RoundedCornerShape(22.dp),
-                color = Color.White.copy(alpha = 0.07f), focusedColor = Nova.Accent.copy(alpha = 0.16f),
-                focusScale = 1.04f, contentDescription = title,
+                onOpen, tileModifier.fillMaxWidth().height(tileHeight), RoundedCornerShape(com.novaiptv.player.ui.theme.Radius.Card),
+                color = Nova.Glass, focusedColor = Nova.Accent.copy(alpha = 0.12f),
+                focusScale = Nova.FOCUS_SCALE, contentDescription = title,
             ) { active ->
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.06f), Color.Transparent))))
                 Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -244,7 +245,7 @@ private fun HomeColumn(
 private fun TvItem(vm: AppViewModel, c: Channel, favorite: Boolean, width: Dp, onClick: () -> Unit) {
     val programme = vm.nowOn(c)
     FocusSurface(onClick, Modifier.width(width).aspectRatio(0.86f), RoundedCornerShape(10.dp),
-        color = Nova.Card, focusScale = 1.08f, contentDescription = c.name) {
+        color = Nova.Card, focusScale = Nova.FOCUS_SCALE, contentDescription = c.name) {
         ChannelLogo(c, Modifier.fillMaxSize().padding(bottom = 18.dp), background = Color.Transparent)
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -263,7 +264,7 @@ private fun TvItem(vm: AppViewModel, c: Channel, favorite: Boolean, width: Dp, o
 @Composable
 private fun PosterItem(title: String, poster: String?, width: Dp, fraction: Float?, label: String?, favorite: Boolean, onClick: () -> Unit) {
     FocusSurface(onClick, Modifier.width(width).aspectRatio(0.68f), RoundedCornerShape(10.dp),
-        focusScale = 1.08f, contentDescription = title) {
+        focusScale = Nova.FOCUS_SCALE, contentDescription = title) {
         Poster(title, poster, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.9f))))
         if (favorite) Icon(Icons.Rounded.Star, null, tint = Nova.Star, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(12.dp))
@@ -288,15 +289,9 @@ private fun PriorityToggle(recentFirst: Boolean, favoritesEnabled: Boolean, onCh
             color = if (!recentFirst) Nova.Foreground else Nova.MutedForeground)
         Spacer(Modifier.width(16.dp))
         FocusSurface({ onChange(!recentFirst) }, shape = RoundedCornerShape(50), color = Color.Transparent,
-            focusedColor = Nova.Card, focusScale = 1.08f, contentDescription = "Priorité de l'accueil") {
-            Switch(
-                checked = recentFirst, onCheckedChange = null, modifier = Modifier.padding(4.dp),
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Nova.Accent, checkedTrackColor = Nova.Accent.copy(alpha = 0.35f),
-                    uncheckedThumbColor = Nova.Accent, uncheckedTrackColor = Nova.Accent.copy(alpha = 0.35f),
-                    uncheckedBorderColor = Nova.Accent, checkedBorderColor = Nova.Accent,
-                ),
-            )
+            focusedColor = Nova.Card, focusScale = Nova.FOCUS_SCALE, contentDescription = "Priorité de l'accueil") {
+            // Mode selector (not on / off): the track stays accent in both positions.
+            NovaSwitch(recentFirst, Modifier.padding(4.dp), alwaysActive = true)
         }
         Spacer(Modifier.width(16.dp))
         Text("Récents en priorité", style = MaterialTheme.typography.titleMedium,
