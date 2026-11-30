@@ -104,6 +104,7 @@ class MainActivity : AppCompatActivity() {
                         CastCompatDialog(vm)
                         RecordDialog(vm)
                         com.novaiptv.player.ui.screens.ProgrammeDialog(vm)
+                        com.novaiptv.player.ui.screens.TimeUpDialog(vm)
                     }
                 }
             }
@@ -150,6 +151,10 @@ class MainActivity : AppCompatActivity() {
 
     /** "Open with IPTV Unlocked" on an .m3u file adds it as a playlist. */
     private fun handleIntent(intent: Intent?) {
+        if (intent?.action == com.novaiptv.player.remind.SeriesAlerts.ACTION_OPEN) {
+            intent.getStringExtra(com.novaiptv.player.remind.SeriesAlerts.EXTRA_SHOW)?.let { vm.openShowByName(it) }
+            return
+        }
         if (intent?.action == com.novaiptv.player.remind.Reminders.ACTION_OPEN) {
             intent.getStringExtra(com.novaiptv.player.remind.Reminders.EXTRA_CHANNEL)?.let { vm.playByKey(it) }
             return

@@ -316,6 +316,112 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setMultiviewTile(index: Int, channel: Channel?) = multiview.update { it.toMutableList().also { l -> l[index] = channel } }
 
+    // ---------- daily viewing limit & viewing report ----------
+
+    val watchLog: StateFlow<com.novaiptv.player.data.WatchLog> = repo.profileText("watch_log")
+        .map { com.novaiptv.player.data.WatchLog.fromJson(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, com.novaiptv.player.data.WatchLog())
+
+    /** Shown when the active profile used its daily viewing time. */
+    val timeUp = MutableStateFlow(false)
+
+    /** Extra seconds granted today with a parent's PIN, per profile. */
+    private val bonus = HashMap<String, Int>()
+
+    private fun limitSeconds(): Int? = activeProfile.value.dailyLimit.takeIf { it > 0 }
+        ?.let { it * 60 + (bonus[activeProfile.value.id + com.novaiptv.player.data.WatchLog.day(System.currentTimeMillis())] ?: 0) }
+
+    /** True (and the "time is up" message shown) when the active profile cannot watch more today. */
+    fun limitReached(): Boolean {
+        val limit = limitSeconds() ?: return false
+        if (watchLog.value.today() < limit) return false
+        playback.stop()
+        timeUp.value = true
+        return true
+    }
+
+    /** A parent profile's PIN (non-kids profile with a PIN) adds 30 minutes for today. */
+    fun extendWithParentPin(pin: String): Boolean {
+        val parent = profiles.value.any { !it.kids && !it.isGuest && it.hasPin && it.checkPin(pin) }
+        if (!parent) return false
+        val key = activeProfile.value.id + com.novaiptv.player.data.WatchLog.day(System.currentTimeMillis())
+        bonus[key] = (bonus[key] ?: 0) + 30 * 60
+        timeUp.value = false
+        return true
+    }
+
+    fun parentPinExists(): Boolean = profiles.value.any { !it.kids && !it.isGuest && it.hasPin }
+
+    init {
+        // Counts viewing time every 30 s while something plays (only when a limit or the report needs it).
+        viewModelScope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(30_000)
+                val playing = playback.nowPlaying.value ?: continue
+                if (!playback.player.value.isPlaying) continue
+                if (activeProfile.value.dailyLimit <= 0 && !on(com.novaiptv.player.data.Feature.VIEWING_REPORT)) continue
+                val title = if (playing.type == ContentType.SERIES) showOf(playing)?.name ?: playing.name else playing.name
+                val log = watchLog.value.add(title, 30)
+                repo.setProfileText("watch_log", log.toJson())
+                limitSeconds()?.let { if (log.today() >= it) { playback.stop(); timeUp.value = true } }
+            }
+        }
+    }
+
+    // ---------- followed series ----------
+
+    val followedShows: StateFlow<Map<String, Int>> = repo.profileText("followed_shows")
+        .map { com.novaiptv.player.data.FollowedShows.fromJson(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** Followed shows with new episodes not opened yet: name → number of new episodes. */
+    val newEpisodes: StateFlow<Map<String, Int>> = repo.profileText("followed_new")
+        .map { com.novaiptv.player.data.FollowedShows.fromJson(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    fun toggleFollow(show: Show) = viewModelScope.launch {
+        val map = followedShows.value.toMutableMap()
+        if (show.name in map) map.remove(show.name) else map[show.name] = withEpisodes(show).episodes.size.takeIf { it > 0 } ?: -1
+        repo.setProfileText("followed_shows", com.novaiptv.player.data.FollowedShows.toJson(map))
+        if (map[show.name] == -1) checkFollowedShows()
+    }
+
+    /** Opening a show clears its "new episodes" badge. */
+    fun seenShow(show: Show) = viewModelScope.launch {
+        if (show.name !in newEpisodes.value) return@launch
+        repo.setProfileText("followed_new", com.novaiptv.player.data.FollowedShows.toJson(newEpisodes.value - show.name))
+    }
+
+    /** Counts the episodes of followed shows and tells the user about new ones (notification + badge). */
+    fun checkFollowedShows() = viewModelScope.launch(Dispatchers.IO) {
+        if (!on(com.novaiptv.player.data.Feature.SERIES_FOLLOW)) return@launch
+        val followed = followedShows.value.ifEmpty { return@launch }
+        val shows = _library.value.shows.associateBy { it.name }
+        val counts = followed.keys.mapNotNull { name ->
+            val show = shows[name] ?: return@mapNotNull null
+            val count = if (show.infoUrl != null) runCatching {
+                com.novaiptv.player.data.XtreamClient.loadEpisodes(show.infoUrl, show.name, show.group).also { list ->
+                    _episodes.update { it + (show.infoUrl to list) }
+                }.size
+            }.getOrNull() else show.episodes.size
+            count?.let { name to it }
+        }.toMap()
+        val fresh = com.novaiptv.player.data.FollowedShows.newEpisodes(followed, counts)
+        // First count of a newly followed show: no alert.
+        val updated = followed.toMutableMap().apply { counts.forEach { (n, c) -> this[n] = c } }
+        repo.setProfileText("followed_shows", com.novaiptv.player.data.FollowedShows.toJson(updated))
+        if (fresh.isNotEmpty()) {
+            val badges = newEpisodes.value.toMutableMap().apply { fresh.forEach { (n, c) -> this[n] = (this[n] ?: 0) + c } }
+            repo.setProfileText("followed_new", com.novaiptv.player.data.FollowedShows.toJson(badges))
+            fresh.forEach { (name, count) -> com.novaiptv.player.remind.SeriesAlerts.notify(getApplication(), name, count) }
+        }
+    }
+
+    /** Opens a show by its name (notification tap). */
+    fun openShowByName(name: String) = viewModelScope.launch {
+        kotlinx.coroutines.withTimeoutOrNull(60_000) { _library.first { lib -> lib.shows.any { it.name == name } } } ?: return@launch
+        pendingShow = name
+        navigate(Route.Series)
+    }
+
     fun resetFeatures() = viewModelScope.launch { repo.resetFeatures(); loadExtras(false) }
 
     /** Bumped whenever the program guide is (re)loaded, so screens recompose. */
@@ -596,6 +702,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         kotlinx.coroutines.withContext(Dispatchers.Default) { built.titleOfChannel; built.shows }
         _library.value = built
         loadExtras(forceRefresh)
+        checkFollowedShows()
     }
 
     /** Program guide, logo directory refresh and logo pre-download, in the background. */
@@ -805,6 +912,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Starts playback (shown in the preview panel) without leaving the list. */
     fun preview(channel: Channel, queue: List<Channel>) {
+        if (limitReached()) return
         this.queue = queue
         if (playback.nowPlaying.value?.key != channel.key) {
             playback.play(channel)
@@ -814,6 +922,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun openPlayer(channel: Channel, queue: List<Channel>, resume: Boolean = true) {
+        if (limitReached()) return
         this.queue = queue
         val start = if (resume && channel.isVod) progress.value[channel.key]?.takeIf { it.inProgress }?.position ?: 0 else 0
         if (playback.nowPlaying.value?.key != channel.key || start > 0) playback.play(channel, start)
@@ -832,6 +941,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Plays another item of the current queue (next episode), from the start. */
     fun playQueued(channel: Channel) {
+        if (limitReached()) return
         playback.play(channel)
         viewModelScope.launch { repo.setLastPlayed(channel.key) }
         remember(channel)

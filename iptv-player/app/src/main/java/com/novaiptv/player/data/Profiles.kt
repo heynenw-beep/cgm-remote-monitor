@@ -21,6 +21,8 @@ data class Profile(
     val kidsOnly: Boolean = false,
     /** SHA-256 of salt + PIN, null = no PIN. */
     val pinHash: String? = null,
+    /** Daily viewing limit in minutes (0 = no limit). */
+    val dailyLimit: Int = 0,
 ) {
     /** Name shown on screen: the guest profile is translated, others are the user's own name. */
     val label: String get() = if (id == GUEST_ID) com.novaiptv.player.i18n.tr("Invité") else name
@@ -32,7 +34,7 @@ data class Profile(
     fun withPin(pin: String?) = copy(pinHash = pin?.takeIf { it.isNotBlank() }?.let { hash(id, it) })
 
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("color", color).put("icon", icon ?: "")
-        .put("kids", kids).put("kidsOnly", kidsOnly).put("pin", pinHash ?: "")
+        .put("kids", kids).put("kidsOnly", kidsOnly).put("pin", pinHash ?: "").put("limit", dailyLimit)
 
     companion object {
         /** The first profile keeps the data saved before profiles existed. */
@@ -54,7 +56,7 @@ data class Profile(
 
         fun fromJson(o: JSONObject) = Profile(
             o.getString("id"), o.optString("name"), o.optInt("color"), o.optString("icon").ifBlank { null },
-            o.optBoolean("kids"), o.optBoolean("kidsOnly"), o.optString("pin").ifBlank { null },
+            o.optBoolean("kids"), o.optBoolean("kidsOnly"), o.optString("pin").ifBlank { null }, o.optInt("limit"),
         )
 
         fun listToJson(list: List<Profile>) = JSONArray().apply { list.forEach { put(it.toJson()) } }.toString()

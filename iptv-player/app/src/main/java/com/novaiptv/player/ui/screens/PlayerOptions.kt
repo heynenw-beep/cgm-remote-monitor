@@ -172,3 +172,15 @@ fun openExternally(context: Context, channel: Channel) {
         Toast.makeText(context, tr("No other video player is installed."), Toast.LENGTH_SHORT).show()
     }
 }
+
+/** Opens a YouTube trailer in the YouTube app (TV or phone), or in the browser. */
+fun openTrailer(context: Context, youtubeId: String) {
+    val id = youtubeId.substringAfter("v=").substringAfterLast('/').take(20)
+    val app = Intent(Intent.ACTION_VIEW, Uri.parse("vnd.youtube:$id")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val web = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$id")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try { context.startActivity(app) } catch (e: ActivityNotFoundException) {
+        try { context.startActivity(web) } catch (e2: ActivityNotFoundException) {
+            Toast.makeText(context, tr("No app can play this trailer."), Toast.LENGTH_SHORT).show()
+        }
+    }
+}

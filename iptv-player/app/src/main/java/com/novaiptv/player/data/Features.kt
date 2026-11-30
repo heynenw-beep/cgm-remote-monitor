@@ -26,6 +26,7 @@ enum class Feature(
     MOVIE_INFO("Movie & series details", "Plot, cast, rating and backdrops from the provider.", "Movies & series", true),
     MERGE_VERSIONS("Merge duplicate films", "Shows one film with its language / quality versions.", "Movies & series", true),
     HISTORY("Recently watched", "Remembers the last movies and episodes.", "Movies & series", true),
+    SERIES_FOLLOW("Follow series", "A Follow button on series and an alert when a new episode arrives.", "Movies & series", true),
     AUTO_NEXT("Next episode", "Plays the next episode after a 10-second countdown.", "Movies & series", true),
     LANGUAGE_FILTER("Language filter", "FR / EN / ES… chips in each section.", "Movies & series", true),
     TRACKS("Audio & subtitles", "Choose the audio language and the subtitles in the player.", "Playback", true),
@@ -44,6 +45,7 @@ enum class Feature(
     STREAM_INFO("Stream info", "Resolution, codecs and bitrate in the player.", "Playback", false),
     PIP("Picture-in-picture", "The video keeps playing in a small window when you leave the app (phones and tablets).", "Playback", false),
     EXTERNAL_PLAYER("External player", "Open a stream in VLC, MX Player or another installed player.", "Playback", false),
+    VIEWING_REPORT("Viewing report", "Time spent watching per day and most watched titles, per profile (stays on this device).", "Profiles", false),
     BUFFER_GAUGE("Buffer gauge", "Shows how much video is loaded ahead.", "Playback", false),
     VOICE_SEARCH("Voice search", "Microphone button in the search fields.", "Playback", false);
 

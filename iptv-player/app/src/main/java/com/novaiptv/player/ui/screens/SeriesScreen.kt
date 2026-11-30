@@ -23,6 +23,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.NotificationAdd
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
@@ -80,6 +83,9 @@ fun SeriesScreen(vm: AppViewModel) {
             ?: shows.maxByOrNull { s -> s.episodes.maxOfOrNull { progress[it.channel.key]?.updated ?: 0 } ?: 0 }
     }
     LaunchedEffect(picked?.infoUrl) { picked?.let { vm.loadEpisodes(it); vm.loadInfo(it) } }
+    LaunchedEffect(picked?.name) { picked?.let { vm.seenShow(it) } }
+    val followed by vm.followedShows.collectAsState()
+    val newEps by vm.newEpisodes.collectAsState()
     val infoMap by vm.info.collectAsState()
     val showInfo = picked?.infoUrl?.let { infoMap[it] }
     val show = remember(picked, loaded) { picked?.let(vm::withEpisodes) }
@@ -90,6 +96,7 @@ fun SeriesScreen(vm: AppViewModel) {
     val episodesFocus = remember { FocusRequester() }
     LaunchedEffect(show?.name, show?.episodes?.isNotEmpty()) { runCatching { primary.requestFocus() } }
 
+    val context = androidx.compose.ui.platform.LocalContext.current
     NovaScaffold(vm, RailItem.SERIES) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val screenH = maxHeight
@@ -99,6 +106,13 @@ fun SeriesScreen(vm: AppViewModel) {
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 36.dp, top = 22.dp, bottom = 24.dp)) {
                 TopBar(vm, query, { query = it }, tr("Rechercher une série"), Modifier.padding(end = 36.dp))
+                if (newEps.isNotEmpty() && vm.on(com.novaiptv.player.data.Feature.SERIES_FOLLOW)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
+                        items(newEps.keys.toList()) { name ->
+                            Chip(tr("New: {0} ({1})", name, newEps[name] ?: 1), true) { showName = name }
+                        }
+                    }
+                }
                 LanguageBar(vm, available, Modifier.padding(top = 6.dp))
                 VSpace(10.dp)
                 if (query.isNotBlank()) {
@@ -152,6 +166,13 @@ fun SeriesScreen(vm: AppViewModel) {
                         Icons.Rounded.PlayArrow, { vm.play(target.channel) }, Modifier.focusRequester(primary), primary = true,
                     )
                     PillButton(tr("Épisodes"), null, { runCatching { episodesFocus.requestFocus() } })
+                    if (vm.on(com.novaiptv.player.data.Feature.SERIES_FOLLOW)) {
+                        val following = show.name in followed
+                        PillButton(if (following) tr("Following") else tr("Follow"),
+                            if (following) androidx.compose.material.icons.Icons.Rounded.NotificationsActive else androidx.compose.material.icons.Icons.Rounded.NotificationAdd,
+                            { vm.toggleFollow(show) })
+                    }
+                    showInfo?.trailerYoutubeId?.let { id -> PillButton(tr("Trailer"), androidx.compose.material.icons.Icons.Rounded.Movie, { openTrailer(context, id) }) }
                     if (vm.on(com.novaiptv.player.data.Feature.FAVORITES)) {
                         val fav = vm.isFavoriteShow(show, favorites)
                         PillButton(if (fav) tr("Dans mes favoris") else tr("Favori"),

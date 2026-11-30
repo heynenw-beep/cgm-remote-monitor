@@ -366,6 +366,14 @@ private fun ProfileEditor(
                 Spacer(Modifier.height(8.dp))
                 EditorToggle(tr("Uniquement jeunesse"), tr("Ne montre que les catégories enfants / famille / dessins animés"), p.kidsOnly) { p = p.copy(kidsOnly = it) }
             }
+            Spacer(Modifier.height(10.dp))
+            Text(tr("Daily viewing time"), style = MaterialTheme.typography.labelLarge, color = Nova.MutedForeground)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 4.dp, horizontal = 2.dp)) {
+                items(listOf(0, 30, 60, 90, 120, 180)) { m ->
+                    com.novaiptv.player.ui.components.Chip(if (m == 0) tr("No limit") else if (m < 60) "$m min" else "${m / 60} h" + (if (m % 60 > 0) " ${m % 60}" else ""),
+                        p.dailyLimit == m) { p = p.copy(dailyLimit = m) }
+                }
+            }
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (p.hasPin) Icons.Rounded.Lock else Icons.Rounded.LockOpen, null, tint = Nova.MutedForeground)
