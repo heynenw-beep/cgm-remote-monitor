@@ -51,6 +51,9 @@ sealed interface Route {
     data object Series : Route
     data object Player : Route
     data object Settings : Route
+    data object Recordings : Route
+    /** Replay (catch-up) of one channel, by channel key. */
+    data class Replay(val channelKey: String) : Route
 }
 
 class Library(
@@ -116,17 +119,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    fun languageOk(c: Channel, selected: Set<String> = languages.value) = selected.isEmpty() || Languages.of(c) in selected
-    fun languageOk(s: Show, selected: Set<String> = languages.value) = selected.isEmpty() || Languages.of(s) in selected
+    fun languageOk(c: Channel, selected: Set<String> = languages.value) =
+        selected.isEmpty() || !on(com.novaiptv.player.data.Feature.LANGUAGE_FILTER) || Languages.of(c) in selected
+    fun languageOk(s: Show, selected: Set<String> = languages.value) =
+        selected.isEmpty() || !on(com.novaiptv.player.data.Feature.LANGUAGE_FILTER) || Languages.of(s) in selected
 
     /** Recently watched movies (newest first). Uses the current library entry when it still exists. */
     fun recentMovies(): List<Channel> {
+        if (!on(com.novaiptv.player.data.Feature.HISTORY)) return emptyList()
         val lib = _library.value
         return history.value.filter { it.channel.type == ContentType.MOVIE }.map { lib.byKey[it.channel.key] ?: it.channel }
     }
 
     /** Recently watched shows (newest first). */
     fun recentShows(): List<Show> {
+        if (!on(com.novaiptv.player.data.Feature.HISTORY)) return emptyList()
         val shows = _library.value.shows
         return history.value.filter { it.channel.type == ContentType.SERIES }
             .mapNotNull { h -> shows.firstOrNull { s -> (h.showInfoUrl != null && s.infoUrl == h.showInfoUrl) || s.name == h.showName } }
@@ -142,11 +149,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun remember(channel: Channel) {
-        if (!channel.isVod) return
+        if (!channel.isVod || !on(com.novaiptv.player.data.Feature.HISTORY)) return
         val show = if (channel.type == ContentType.SERIES) showOf(channel) else null
         viewModelScope.launch {
             repo.addToHistory(HistoryEntry(channel, show?.name, show?.infoUrl, System.currentTimeMillis()))
         }
+    }
+
+    /** Features switched off by the user (Settings → Features). */
+    val disabledFeatures: StateFlow<Set<com.novaiptv.player.data.Feature>> =
+        repo.disabledFeatures.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    fun on(feature: com.novaiptv.player.data.Feature) = feature !in disabledFeatures.value
+
+    fun setFeature(feature: com.novaiptv.player.data.Feature, enabled: Boolean) = viewModelScope.launch {
+        repo.setFeature(feature, enabled)
+        // Turning on a background feature (guide, logos) starts its work right away.
+        if (enabled) loadExtras(false)
     }
 
     /** Bumped whenever the program guide is (re)loaded, so screens recompose. */
@@ -193,6 +212,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Details are only requested from providers that were found to offer them. */
     private fun providerHasInfo(url: String): Boolean {
+        if (!on(com.novaiptv.player.data.Feature.MOVIE_INFO)) return false
         val host = hostOf(url) ?: return false
         return playlists.value.any { it.hasInfo == true && hostOf(it.source) == host }
     }
@@ -242,7 +262,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setBufferSeconds(seconds: Int) = viewModelScope.launch { repo.setBufferSeconds(seconds) }
 
-    data class StorageInfo(val imagesBytes: Long = 0, val imagesMaxBytes: Long = 0, val dataBytes: Long = 0)
+    data class StorageInfo(val imagesBytes: Long = 0, val imagesMaxBytes: Long = 0, val dataBytes: Long = 0, val recordingsBytes: Long = 0)
 
     private val _storage = MutableStateFlow(StorageInfo())
     val storage: StateFlow<StorageInfo> = _storage.asStateFlow()
@@ -252,7 +272,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val app = getApplication<Application>()
         val disk = app.imageLoader.diskCache
         val data = app.filesDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
-        _storage.value = StorageInfo(disk?.size ?: 0, disk?.maxSize ?: 0, data)
+        _storage.value = StorageInfo(disk?.size ?: 0, disk?.maxSize ?: 0, data, nova.recordings.totalBytes())
     }
 
     /** Empties the logo / poster cache; logos are downloaded again in the background. */
@@ -402,7 +422,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             channels?.let(all::addAll)
         }
         val enriched = all.distinctBy { it.key }.map { c ->
-            if (c.type == ContentType.LIVE || c.type == ContentType.RADIO) c.copy(altLogo = nova.logos.find(c)) else c
+            if ((c.type == ContentType.LIVE || c.type == ContentType.RADIO) && on(com.novaiptv.player.data.Feature.LOGO_LOOKUP)) {
+                c.copy(altLogo = nova.logos.find(c))
+            } else c
         }
         if (previewMode) return@launch
         val built = Library(enriched, loading = false, message = errors.takeIf { it.isNotEmpty() }?.joinToString("\n"))
@@ -418,16 +440,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             launch {
                 val lib = _library.value
                 val urls = playlists.value.flatMap { it.epgUrl?.split(',').orEmpty() }.map { it.trim() }.filter { it.isNotEmpty() }
+                if (!on(com.novaiptv.player.data.Feature.EPG)) return@launch
                 if (urls.isNotEmpty()) task("epg", "TV guide", null, "Checking…")
                 try {
-                    epg.load(urls, lib.channels.mapNotNull { it.tvgId }.toSet(), force) { f, d -> task("epg", "TV guide", f, d) }
+                    epg.load(
+                        urls, lib.channels.mapNotNull { it.tvgId }.toSet(), force,
+                        progress = { f, d -> task("epg", "TV guide", f, d) },
+                        replayIds = if (on(com.novaiptv.player.data.Feature.REPLAY)) lib.live.filter { it.hasReplay }.mapNotNull { it.tvgId }.toSet() else emptySet(),
+                    )
                 } finally {
                     endTask("epg")
                 }
                 _epgVersion.update { it + 1 }
             }
-            nova.logos.refreshIfStale(force)
-            prefetchLogos()
+            if (on(com.novaiptv.player.data.Feature.LOGO_LOOKUP)) nova.logos.refreshIfStale(force)
+            if (on(com.novaiptv.player.data.Feature.LOGO_CACHE)) prefetchLogos()
         }
     }
 
@@ -506,7 +533,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun bestVersion(t: com.novaiptv.player.data.MovieTitle, selected: Set<String> = languages.value) =
         t.best(preferredLanguages(selected))
 
-    fun titleOf(c: Channel): com.novaiptv.player.data.MovieTitle? = _library.value.titleOfChannel[c.key]
+    /** One title per film (merged versions), or one per entry when "Merge duplicate films" is off. */
+    private fun allTitles(): List<com.novaiptv.player.data.MovieTitle> {
+        val lib = _library.value
+        if (on(com.novaiptv.player.data.Feature.MERGE_VERSIONS)) return lib.movieTitles
+        return lib.movies.map { m ->
+            com.novaiptv.player.data.MovieTitle(m.key, com.novaiptv.player.data.Titles.clean(m.name), com.novaiptv.player.data.Titles.year(m.name), listOf(m))
+        }
+    }
+
+    fun titleOf(c: Channel): com.novaiptv.player.data.MovieTitle? =
+        if (on(com.novaiptv.player.data.Feature.MERGE_VERSIONS)) _library.value.titleOfChannel[c.key]
+        else allTitles().firstOrNull { it.key == c.key }
 
     /** All versions of the film this entry belongs to (just itself for live channels / episodes). */
     fun versionsOf(c: Channel): List<Channel> = titleOf(c)?.versions ?: listOf(c)
@@ -514,7 +552,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Films (duplicates merged) having at least one version in the selected languages, matching [query]. */
     fun titlesFor(query: String, selected: Set<String> = languages.value): List<com.novaiptv.player.data.MovieTitle> {
         val q = query.trim()
-        return _library.value.movieTitles.filter { t ->
+        return allTitles().filter { t ->
             t.versions.any { languageOk(it, selected) } &&
                 (q.isEmpty() || t.title.contains(q, true) || t.versions.any { matches(it.name, it.group, q) })
         }
@@ -545,8 +583,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- guide ----------
 
-    fun nowOn(channel: Channel?): Programme? = channel?.let { epg.now(it.tvgId) }
-    fun upNext(channel: Channel?, count: Int = 3): List<Programme> = channel?.let { epg.upcoming(it.tvgId, count) } ?: emptyList()
+    fun nowOn(channel: Channel?): Programme? =
+        channel?.takeIf { on(com.novaiptv.player.data.Feature.EPG) }?.let { epg.now(it.tvgId) }
+    fun upNext(channel: Channel?, count: Int = 3): List<Programme> =
+        channel?.takeIf { on(com.novaiptv.player.data.Feature.EPG) }?.let { epg.upcoming(it.tvgId, count) } ?: emptyList()
 
     // ---------- playback ----------
 
@@ -594,6 +634,66 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun loadedEpisode(key: String): Channel? =
         _episodes.value.values.asSequence().flatten().firstOrNull { it.channel.key == key }?.channel
+
+    // ---------- recordings ----------
+
+    private val recorder = nova.recordings
+    val recordings = recorder.items
+
+    /** Channel for which the "Record" choice dialog is open. */
+    private val _recordTarget = MutableStateFlow<Channel?>(null)
+    val recordTarget: StateFlow<Channel?> = _recordTarget.asStateFlow()
+
+    fun askRecord(channel: Channel?) { _recordTarget.value = channel }
+
+    /** Records [channel] now: until the end of the current programme, for [minutes], or until stopped. */
+    fun recordNow(channel: Channel, minutes: Int?, untilProgrammeEnd: Boolean) {
+        val programme = if (untilProgrammeEnd) nowOn(channel) else null
+        val end = programme?.stop ?: minutes?.let { System.currentTimeMillis() + it * 60_000L }
+        recorder.recordNow(channel, programme?.title ?: channel.name, end)
+        _recordTarget.value = null
+    }
+
+    /** Schedules a programme from the TV guide. */
+    fun scheduleRecording(channel: Channel, programme: com.novaiptv.player.data.Programme) =
+        recorder.schedule(channel, programme.title, programme.start, programme.stop)
+
+    fun isScheduled(channel: Channel, programme: com.novaiptv.player.data.Programme) = recordings.value.any {
+        it.streamUrl == channel.url && it.startMs == programme.start - com.novaiptv.player.record.RecordingManager.PRE_ROLL &&
+            (it.status == com.novaiptv.player.record.RecordingStatus.SCHEDULED || it.status == com.novaiptv.player.record.RecordingStatus.RECORDING)
+    }
+
+    fun isRecording(channel: Channel) = recordings.value.any {
+        it.streamUrl == channel.url && it.status == com.novaiptv.player.record.RecordingStatus.RECORDING
+    }
+
+    fun stopRecording(id: String) = recorder.stop(id)
+    fun deleteRecording(id: String) = recorder.delete(id)
+    fun canScheduleExactAlarms() = recorder.canScheduleExact()
+    val recordingsFolder get() = recorder.folder
+
+    fun playRecording(rec: com.novaiptv.player.record.Recording) {
+        val item = rec.asChannel() ?: return
+        openPlayer(item, listOf(item))
+    }
+
+    // ---------- replay ----------
+
+    /** Programmes of [channel] between two times (from the guide). */
+    fun programmes(channel: Channel, from: Long, to: Long) = epg.between(channel.tvgId, from, to)
+
+    /** Plays a past programme (or a span of time) of a channel with replay. */
+    fun playReplay(channel: Channel, startMs: Long, endMs: Long, title: String) {
+        val item = com.novaiptv.player.data.Catchup.replayItem(channel, startMs, endMs, title) ?: return
+        openPlayer(item, listOf(item), resume = false)
+    }
+
+    /** Restarts the programme currently on air from its beginning. */
+    fun startOver(channel: Channel): Boolean {
+        val programme = nowOn(channel) ?: return false
+        playReplay(channel, programme.start, programme.stop, programme.title)
+        return true
+    }
 
     fun play(channel: Channel) {
         val lib = _library.value

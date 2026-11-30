@@ -107,6 +107,8 @@ fun SettingsScreen(vm: AppViewModel) {
                     PillButton("Open file", Icons.Rounded.FolderOpen, { picker.launch(arrayOf("*/*")) })
                 }
                 Spacer(Modifier.height(28.dp))
+                FeaturesSection(vm)
+                Spacer(Modifier.height(28.dp))
                 Text("Channel logos", style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
                 Text(
                     when {
@@ -126,8 +128,10 @@ fun SettingsScreen(vm: AppViewModel) {
                 Spacer(Modifier.height(28.dp))
                 BufferSettings(vm)
                 Spacer(Modifier.height(28.dp))
-                CastSettingsSection(vm)
-                Spacer(Modifier.height(28.dp))
+                if (vm.on(com.novaiptv.player.data.Feature.CHROMECAST)) {
+                    CastSettingsSection(vm)
+                    Spacer(Modifier.height(28.dp))
+                }
                 DnsSection(vm)
                 Spacer(Modifier.height(28.dp))
                 StorageSettings(vm)
@@ -251,6 +255,10 @@ private fun StorageSettings(vm: AppViewModel) {
     StorageGauge("Logos & posters", storage.imagesBytes, storage.imagesMaxBytes)
     Spacer(Modifier.height(12.dp))
     StorageGauge("Playlists & TV guide", storage.dataBytes, 0)
+    if (storage.recordingsBytes > 0) {
+        Spacer(Modifier.height(12.dp))
+        StorageGauge("Recordings", storage.recordingsBytes, 0)
+    }
     Spacer(Modifier.height(12.dp))
     PillButton("Clear logo & poster cache", Icons.Rounded.Delete, { vm.clearImageCache() })
 }
@@ -384,5 +392,36 @@ private fun DnsSection(vm: AppViewModel) {
             "Speeds vary from one test to the next; run it 2–3 times before deciding. Playback was stopped during the test.",
             style = MaterialTheme.typography.labelMedium, color = Nova.Subtle, modifier = Modifier.padding(top = 6.dp),
         )
+    }
+}
+
+/**
+ * Every optional feature can be switched off to make the app lighter: it is then hidden and
+ * does no background work (no guide download, no logo download, no detail requests…).
+ */
+@Composable
+private fun FeaturesSection(vm: AppViewModel) {
+    val disabled by vm.disabledFeatures.collectAsState()
+    Text("Features", style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
+    Text(
+        "Everything is on. Switch off what you don't use to make the app lighter and faster: " +
+            "a disabled feature is hidden and does no background work.",
+        style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground,
+    )
+    com.novaiptv.player.data.Feature.entries.groupBy { it.section }.forEach { (section, features) ->
+        Spacer(Modifier.height(12.dp))
+        Text(section, style = MaterialTheme.typography.labelLarge, color = Nova.Accent)
+        Spacer(Modifier.height(6.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            features.forEach { f ->
+                ToggleRow(f.title, f.description, f !in disabled) { on -> vm.setFeature(f, on) }
+            }
+        }
+    }
+    if (disabled.isNotEmpty()) {
+        Spacer(Modifier.height(10.dp))
+        PillButton("Turn everything back on", Icons.Rounded.Refresh, {
+            disabled.forEach { vm.setFeature(it, true) }
+        })
     }
 }

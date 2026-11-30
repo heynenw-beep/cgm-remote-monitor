@@ -98,6 +98,27 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/9_settings_dns.png")
     }
 
+    @Test fun settingsFeatures() {
+        compose.setContent { NovaTheme { SettingsScreen(vm) } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Missing logos lookup").performScrollTo()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/10_settings_features.png")
+    }
+
+    @Test fun recordings() {
+        val app = ApplicationProvider.getApplicationContext<NovaApp>()
+        val ch = vm.library.value.live.first()
+        val t = System.currentTimeMillis() + 3_600_000
+        app.recordings.schedule(ch, "Wild Africa", t, t + 3_000_000)
+        app.recordings.schedule(vm.library.value.live[5], "Champions Night", t + 7_200_000, t + 13_000_000)
+        shoot("11_recordings") { com.novaiptv.player.ui.screens.RecordingsScreen(vm) }
+    }
+
+    @Test fun replay() = shoot("12_replay") {
+        com.novaiptv.player.ui.screens.ReplayScreen(vm, Route.Replay(vm.library.value.live.first().key))
+    }
+
     @Test fun settingsBufferAndCache() {
         compose.setContent { NovaTheme { SettingsScreen(vm) } }
         compose.waitForIdle()
@@ -134,8 +155,8 @@ class ScreenshotTest {
             "World News 24" to "FR| Info", "Metro News" to "EN| News",
         ).mapIndexed { i, (n, g) ->
             val (a, b) = palette[i % palette.size]
-            Channel(n, "http://example/live/$i.ts", art(dir, "logo$i", 300, 200, a, b, n.split(' ').first().uppercase()),
-                g, "ch$i.us", ContentType.LIVE)
+            Channel(n, "http://example.com:8080/live/u/p/$i.ts", art(dir, "logo$i", 300, 200, a, b, n.split(' ').first().uppercase()),
+                g, "ch$i.us", ContentType.LIVE, catchupDays = if (i < 3) 7 else 0, catchupType = if (i < 3) "xc" else null)
         }
         val movies = listOf("The Amateur (2025) 4K", "The Amateur (2025) FHD VOSTFR", "The Amateur (2025) MULTI 1080p x265", "Nobody 2 (2025)", "Gladiator II (2024)", "Back in Action (2025)",
             "Civil War (2024) 4K", "Havoc (2025)", "Elio (2025)").mapIndexed { i, n ->

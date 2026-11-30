@@ -80,12 +80,14 @@ class XtreamClient(private val login: XtreamLogin) {
     }
 
     /** Verifies the login; throws a readable error when the account is refused or expired. */
-    fun checkAccount() {
-        val info = JSONObject(get(login.api())).optJSONObject("user_info")
+    fun checkAccount(): String? {
+        val root = JSONObject(get(login.api()))
+        val info = root.optJSONObject("user_info")
             ?: throw IllegalStateException("This server does not look like an Xtream Codes panel")
         if (info.optString("auth") == "0") throw IllegalStateException("Login refused by the provider: check username and password")
         val status = info.optString("status")
         if (status.isNotBlank() && !status.equals("Active", true)) throw IllegalStateException("Provider account status: $status")
+        return root.optJSONObject("server_info")?.optString("timezone")?.takeIf { it.isNotBlank() }
     }
 
     fun loadLibrary(progress: Progress? = null): List<Channel> {
@@ -93,7 +95,7 @@ class XtreamClient(private val login: XtreamLogin) {
         var step = 0
         fun next() { progress?.invoke(step.toFloat() / steps.size, steps.getOrElse(step) { "" }); step++ }
         next()
-        checkAccount()
+        val timezone = checkAccount()
         val out = ArrayList<Channel>()
 
         val liveCats = run { next(); categories("get_live_categories") }
@@ -107,6 +109,10 @@ class XtreamClient(private val login: XtreamLogin) {
                 group = liveCats[o.optString("category_id")] ?: "Uncategorized",
                 tvgId = o.optString("epg_channel_id").takeIf { it.isNotBlank() && it != "null" },
                 type = if (radio) ContentType.RADIO else ContentType.LIVE,
+                // Replay (timeshift) offered by the provider for this channel.
+                catchupDays = if (o.optString("tv_archive") == "1") o.optString("tv_archive_duration").toIntOrNull()?.coerceAtLeast(1) ?: 1 else 0,
+                catchupType = if (o.optString("tv_archive") == "1") "xc" else null,
+                timezone = timezone,
             )
         }
 
@@ -215,6 +221,11 @@ object M3uWriter {
             c.logo?.let { append(" tvg-logo=\"").append(it.q()).append('"') }
             append(" group-title=\"").append(c.group.q()).append('"')
             append(" nova-type=\"").append(c.type.name.lowercase()).append('"')
+            if (c.catchupDays > 0) {
+                append(" catchup=\"").append(c.catchupType ?: "default").append("\" catchup-days=\"").append(c.catchupDays).append('"')
+                c.catchupSource?.let { append(" catchup-source=\"").append(it.q()).append('"') }
+                c.timezone?.let { append(" catchup-tz=\"").append(it).append('"') }
+            }
             append(',').append(c.name.replace('\n', ' ')).append('\n')
             append(c.url).append('\n')
         }

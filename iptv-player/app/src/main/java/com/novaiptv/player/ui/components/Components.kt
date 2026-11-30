@@ -255,7 +255,11 @@ fun formatDuration(ms: Long): String {
 /** "1h 52m" / "45m". */
 fun formatShort(ms: Long): String {
     val m = (ms / 60_000).coerceAtLeast(0)
-    return if (m >= 60) "${m / 60}h ${m % 60}m" else "${m}m"
+    return when {
+        m >= 60 && m % 60 == 0L -> "${m / 60}h"
+        m >= 60 -> "${m / 60}h ${m % 60}m"
+        else -> "${m}m"
+    }
 }
 
 /** Google Cast button (device chooser). */

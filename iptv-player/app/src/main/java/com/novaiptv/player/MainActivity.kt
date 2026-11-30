@@ -31,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import com.novaiptv.player.ui.components.LoadingPanel
 import com.novaiptv.player.ui.screens.CastCompatDialog
 import com.novaiptv.player.ui.screens.ChannelsScreen
+import com.novaiptv.player.ui.screens.RecordDialog
+import com.novaiptv.player.ui.screens.RecordingsScreen
+import com.novaiptv.player.ui.screens.ReplayScreen
 import com.novaiptv.player.ui.screens.LocalVoiceSearch
 import com.novaiptv.player.ui.screens.MoviesScreen
 import com.novaiptv.player.ui.screens.SeriesScreen
@@ -67,14 +70,18 @@ class MainActivity : AppCompatActivity() {
                                 Route.Series -> SeriesScreen(vm)
                                 Route.Player -> PlayerScreen(vm)
                                 Route.Settings -> SettingsScreen(vm)
+                                Route.Recordings -> RecordingsScreen(vm)
+                                is Route.Replay -> ReplayScreen(vm, route)
                             }
                         }
                         // Loading / caching gauges, on every screen except the full-screen player.
                         val tasks by vm.tasks.collectAsState()
-                        if (vm.route != Route.Player) {
+                        vm.disabledFeatures.collectAsState().value
+                        if (vm.route != Route.Player && vm.on(com.novaiptv.player.data.Feature.LOADING_PANEL)) {
                             LoadingPanel(tasks, Modifier.align(Alignment.BottomEnd).padding(24.dp))
                         }
                         CastCompatDialog(vm)
+                        RecordDialog(vm)
                     }
                 }
             }

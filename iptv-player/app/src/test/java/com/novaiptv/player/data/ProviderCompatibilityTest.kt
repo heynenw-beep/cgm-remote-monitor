@@ -50,7 +50,7 @@ class ProviderCompatibilityTest {
                 path.endsWith("/player_api.php") -> when (Regex("action=([a-z_]+)").find(q)?.groupValues?.get(1)) {
                     null -> """{"user_info":{"auth":1,"status":"Active"},"server_info":{}}"""
                     "get_live_categories" -> """[{"category_id":"7","category_name":"Sports"}]"""
-                    "get_live_streams" -> """[{"name":"Sport 1 HD","stream_id":101,"stream_icon":"http://img/s1.png","epg_channel_id":"sport1.fr","category_id":"7","stream_type":"live"},
+                    "get_live_streams" -> """[{"name":"Sport 1 HD","stream_id":101,"stream_icon":"http://img/s1.png","epg_channel_id":"sport1.fr","category_id":"7","stream_type":"live","tv_archive":1,"tv_archive_duration":"5"},
                         {"name":"Jazz Radio","stream_id":102,"stream_icon":"","epg_channel_id":null,"category_id":"7","stream_type":"radio_streams"}]"""
                     "get_vod_categories" -> """[{"category_id":"3","category_name":"Action"}]"""
                     "get_vod_streams" -> """[{"name":"Havoc (2025)","stream_id":201,"stream_icon":"http://img/havoc.jpg","category_id":"3","container_extension":"mkv"}]"""
@@ -95,6 +95,9 @@ class ProviderCompatibilityTest {
         assertEquals("Sports", byName["Sport 1 HD"]!!.group)
         assertEquals("sport1.fr", byName["Sport 1 HD"]!!.tvgId)
         assertEquals("http://img/s1.png", byName["Sport 1 HD"]!!.logo)
+        assertEquals(5, byName["Sport 1 HD"]!!.catchupDays)          // replay offered (tv_archive)
+        assertEquals("xc", byName["Sport 1 HD"]!!.catchupType)
+        assertEquals(0, byName["Jazz Radio"]!!.catchupDays)
         assertEquals(ContentType.RADIO, byName["Jazz Radio"]!!.type)
         assertEquals(ContentType.MOVIE, byName["Havoc (2025)"]!!.type)
         assertEquals("$base/movie/alice/s3cret/201.mkv", byName["Havoc (2025)"]!!.url)

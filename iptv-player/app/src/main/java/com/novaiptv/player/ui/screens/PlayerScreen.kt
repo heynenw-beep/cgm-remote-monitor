@@ -57,6 +57,11 @@ import androidx.compose.ui.unit.dp
 import com.novaiptv.player.data.ContentType
 import com.novaiptv.player.ui.AppViewModel
 import com.novaiptv.player.ui.components.BufferGauge
+import com.novaiptv.player.ui.components.PillButton
+import com.novaiptv.player.data.Feature
+import androidx.compose.material.icons.rounded.FiberManualRecord
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Replay
 import com.novaiptv.player.ui.components.CastButton
 import com.novaiptv.player.ui.components.ChannelLogo
 import com.novaiptv.player.ui.components.CircleIconButton
@@ -109,7 +114,9 @@ fun PlayerScreen(vm: AppViewModel) {
         onDispose { current?.let { vm.saveProgress(it, player.currentPosition, player.duration) } }
     }
     vm.epgVersion.collectAsState().value
-    val programme = vm.nowOn(channel)
+    vm.disabledFeatures.collectAsState().value
+    // A replay or a recording has no "now on air" programme.
+    val programme = channel?.takeIf { it.replayOf == null && !it.url.startsWith("file:") }?.let { vm.nowOn(it) }
 
     KeepScreenOn()
     Box(
@@ -173,25 +180,48 @@ fun PlayerScreen(vm: AppViewModel) {
                     CircleIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", { vm.back() }, size = 48.dp)
                     Spacer(Modifier.weight(1f))
                     val context = androidx.compose.ui.platform.LocalContext.current
+                    val ch0 = channel
+                    val isLiveTv = ch0 != null && ch0.type == com.novaiptv.player.data.ContentType.LIVE && ch0.replayOf == null &&
+                        !ch0.url.startsWith("file:")
+                    if (isLiveTv && vm.on(Feature.REPLAY) && ch0!!.hasReplay) {
+                        if (programme != null) {
+                            PillButton("Start over", Icons.Rounded.Replay, { vm.startOver(ch0); poke() })
+                            Spacer(Modifier.width(12.dp))
+                        }
+                        CircleIconButton(Icons.Rounded.History, "Replay: past programmes",
+                            { vm.navigate(com.novaiptv.player.ui.Route.Replay(ch0.key)) }, size = 48.dp)
+                        Spacer(Modifier.width(12.dp))
+                    }
+                    if (isLiveTv && vm.on(Feature.RECORDINGS)) {
+                        val recording = vm.recordings.collectAsState().value.let { vm.isRecording(ch0!!) }
+                        CircleIconButton(Icons.Rounded.FiberManualRecord, if (recording) "Recording…" else "Record",
+                            { vm.askRecord(ch0) }, size = 48.dp, tint = Nova.Live,
+                            color = if (recording) Nova.Live.copy(alpha = 0.3f) else Color.White.copy(alpha = 0.12f))
+                        Spacer(Modifier.width(12.dp))
+                    }
                     CircleIconButton(androidx.compose.material.icons.Icons.Rounded.ScreenShare, "Mirror the screen to a TV",
                         { mirrorScreen(vm, context) }, size = 48.dp)
                     Spacer(Modifier.width(12.dp))
-                    if (vm.playback.castSupported) CastButton(size = 48.dp)
+                    if (vm.playback.castSupported && vm.on(Feature.CHROMECAST)) CastButton(size = 48.dp)
                 }
 
                 val ch = channel
                 Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 48.dp, vertical = 32.dp)) {
                     if (ch != null) {
-                        if (!ch.isVod) Tag("Live", Nova.Live)
+                        when {
+                            ch.replayOf != null -> Tag("Replay", Nova.Accent, Nova.OnAccent)
+                            ch.url.startsWith("file:") -> Tag("Recording", Nova.CardHigh, Nova.Foreground)
+                            !ch.isVod -> Tag("Live", Nova.Live)
+                        }
                         Spacer(Modifier.height(8.dp))
-                        Text(programme?.title ?: ch.name, style = MaterialTheme.typography.headlineMedium, color = Nova.Foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(programme?.title ?: ch.replayOf ?: ch.name, style = MaterialTheme.typography.headlineMedium, color = Nova.Foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(if (programme != null) ch.name else ch.group, style = MaterialTheme.typography.bodyLarge, color = Nova.MutedForeground, maxLines = 1)
                         programme?.description?.let {
                             Text(it, style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground, maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.fillMaxWidth(0.6f).padding(top = 4.dp))
                         }
                     }
-                    if (!casting) {
+                    if (!casting && vm.on(Feature.BUFFER_GAUGE)) {
                         Spacer(Modifier.height(8.dp))
                         BufferGauge(ui.buffered, vm.playback.bufferTargetMs)
                     }
@@ -221,7 +251,7 @@ fun PlayerScreen(vm: AppViewModel) {
                             CircleIconButton(Icons.Rounded.SkipNext, "Next channel", { vm.zap(1); poke() }, size = 52.dp, color = Color.White.copy(alpha = 0.12f))
                         }
                         Spacer(Modifier.weight(1f))
-                        if (ch != null) {
+                        if (ch != null && vm.on(Feature.FAVORITES) && ch.replayOf == null) {
                             val fav = ch.key in favorites
                             CircleIconButton(
                                 if (fav) Icons.Rounded.Star else Icons.Rounded.StarBorder,

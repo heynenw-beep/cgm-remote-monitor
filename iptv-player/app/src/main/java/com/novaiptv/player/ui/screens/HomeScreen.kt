@@ -21,6 +21,8 @@ import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.Radio
 import androidx.compose.material.icons.outlined.Tv
+import androidx.compose.material.icons.outlined.VideoLibrary
+import com.novaiptv.player.data.Feature
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Star
@@ -67,6 +69,8 @@ fun HomeScreen(vm: AppViewModel) {
     val primary = remember { FocusRequester() }
 
     val noPlaylist = playlists.isEmpty() && library.channels.isEmpty()
+    vm.disabledFeatures.collectAsState().value
+    val recordingsCount = vm.recordings.collectAsState().value.count { it.status == com.novaiptv.player.record.RecordingStatus.DONE }
     val resume: Channel? = remember(library, progress) { vm.continueWatching() }
     val featured: Channel? = resume ?: remember(library) { library.movies.firstOrNull { it.logo != null } }
     val resumeProgress = resume?.let { progress[it.key] }?.takeIf { it.inProgress }
@@ -155,7 +159,18 @@ fun HomeScreen(vm: AppViewModel) {
                         Cat("TV Shows", "+${library.shows.size} Series", Icons.Outlined.Tv, null) { vm.navigateTop(Route.Series) },
                         Cat("Radio", "+${library.radio.size} Stations", Icons.Outlined.Radio, null) { vm.navigateTop(Route.Channels(Section.RADIO)) },
                         Cat("Favorites", "${favorites.size} saved", Icons.Rounded.Star, null, Nova.Star) { vm.navigateTop(Route.Channels(Section.FAVORITES)) },
-                    )
+                        Cat("Recordings", "${recordingsCount} recorded", Icons.Outlined.VideoLibrary, null, Nova.Live) { vm.navigateTop(Route.Recordings) },
+                    ).filter { c ->
+                        // Sections switched off in Settings → Features are hidden.
+                        when (c.title) {
+                            "Movies" -> vm.on(Feature.MOVIES)
+                            "TV Shows" -> vm.on(Feature.SERIES)
+                            "Radio" -> vm.on(Feature.RADIO)
+                            "Favorites" -> vm.on(Feature.FAVORITES)
+                            "Recordings" -> vm.on(Feature.RECORDINGS)
+                            else -> true
+                        }
+                    }
                     items(cards, key = { it.title }) { CategoryCard(it, cardH) }
                 }
             }

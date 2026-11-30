@@ -136,7 +136,7 @@ fun MoviesScreen(vm: AppViewModel) {
                         if (recent.isNotEmpty()) item { Chip("Recently watched", filter == RECENT) { chosen = RECENT } }
                         item { Chip("All", filter == ALL) { chosen = ALL } }
                         if (progress.values.any { it.inProgress }) item { Chip("Continue", filter == CONTINUE) { chosen = CONTINUE } }
-                        item { Chip("Watchlist", filter == WATCHLIST) { chosen = WATCHLIST } }
+                        if (vm.on(com.novaiptv.player.data.Feature.FAVORITES)) item { Chip("Watchlist", filter == WATCHLIST) { chosen = WATCHLIST } }
                         items(groups) { g -> Chip(g, filter == g) { chosen = g } }
                     }
                 }
@@ -228,7 +228,7 @@ private fun MovieHero(
         VSpace(12.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PillButton(if (progress?.inProgress == true) "Resume" else "Watch Now", Icons.Rounded.PlayArrow, { vm.play(version) }, primary = true)
-            PillButton(
+            if (vm.on(com.novaiptv.player.data.Feature.FAVORITES)) PillButton(
                 if (inWatchlist) "In Watchlist" else "Watchlist",
                 if (inWatchlist) Icons.Rounded.Check else Icons.Rounded.Add,
                 {

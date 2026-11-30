@@ -18,6 +18,7 @@ class NovaApp : Application(), ImageLoaderFactory {
     val playback by lazy { PlaybackManager(this) }
     val logos by lazy { LogoDirectory(this) }
     val epg by lazy { EpgRepository(this) }
+    val recordings by lazy { com.novaiptv.player.record.RecordingManager(this) }
 
     /**
      * Channel logos and posters are kept in a 512 MB disk cache and cache headers are ignored,

@@ -23,7 +23,15 @@ class EpgRepository(context: Context) {
     @Volatile var guide: Map<String, List<Programme>> = emptyMap()
         private set
 
-    suspend fun load(urls: List<String>, channelIds: Set<String>, force: Boolean, progress: Progress? = null) = withContext(Dispatchers.IO) {
+    suspend fun load(
+        urls: List<String>,
+        channelIds: Set<String>,
+        force: Boolean,
+        progress: Progress? = null,
+        /** Channels with replay: their past programmes are kept for 7 days. */
+        replayIds: Set<String> = emptySet(),
+    ) = withContext(Dispatchers.IO) {
+        val past = replayIds.mapTo(HashSet()) { it.lowercase() }
         if (urls.isEmpty() || channelIds.isEmpty()) return@withContext
         val wanted = channelIds.mapTo(HashSet()) { it.lowercase() }
         val merged = HashMap<String, MutableList<Programme>>()
@@ -36,7 +44,7 @@ class EpgRepository(context: Context) {
                     tmp.renameTo(file)
                 }
                 progress?.invoke(0.85f, "Reading guide…")
-                Http.maybeGunzip(file.inputStream()).use { parse(it, wanted, merged) }
+                Http.maybeGunzip(file.inputStream()).use { parse(it, wanted, past, merged) }
             }
         }
         merged.values.forEach { list -> list.sortBy { it.start } }
@@ -49,9 +57,19 @@ class EpgRepository(context: Context) {
     fun upcoming(tvgId: String?, count: Int, at: Long = System.currentTimeMillis()): List<Programme> =
         tvgId?.let { guide[it.lowercase()] }?.filter { it.start >= at }?.take(count) ?: emptyList()
 
-    private fun parse(input: java.io.InputStream, wanted: Set<String>, out: HashMap<String, MutableList<Programme>>) {
+    /** Programmes of a channel that overlap [from, to) (for the replay screen). */
+    fun between(tvgId: String?, from: Long, to: Long): List<Programme> =
+        tvgId?.let { guide[it.lowercase()] }?.filter { it.stop > from && it.start < to } ?: emptyList()
+
+    private fun parse(
+        input: java.io.InputStream,
+        wanted: Set<String>,
+        past: Set<String>,
+        out: HashMap<String, MutableList<Programme>>,
+    ) {
         val now = System.currentTimeMillis()
         val from = now - 2 * 3600_000L
+        val replayFrom = now - 7 * 24 * 3600_000L
         val to = now + 24 * 3600_000L
         val format = SimpleDateFormat("yyyyMMddHHmmss Z", Locale.US)
         val parser = Xml.newPullParser()
@@ -66,7 +84,8 @@ class EpgRepository(context: Context) {
                         channel = parser.getAttributeValue(null, "channel")?.lowercase()
                         start = parseTime(format, parser.getAttributeValue(null, "start"))
                         stop = parseTime(format, parser.getAttributeValue(null, "stop"))
-                        keep = channel != null && channel in wanted && stop > from && start < to
+                        keep = channel != null && channel in wanted && start < to &&
+                            stop > (if (channel in past) replayFrom else from)
                         title = null; desc = null
                     }
                     "title" -> if (keep && title == null) title = parser.nextText()

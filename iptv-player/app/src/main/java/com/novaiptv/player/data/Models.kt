@@ -14,7 +14,17 @@ data class Channel(
     val referrer: String? = null,
     /** Logo found in the iptv-org directory, used when tvg-logo is missing or broken. */
     val altLogo: String? = null,
+    /** Replay / catch-up: days available (0 = none), type ("xc", "default", "append", "shift"…), URL template. */
+    val catchupDays: Int = 0,
+    val catchupType: String? = null,
+    val catchupSource: String? = null,
+    /** Provider time zone for Xtream timeshift URLs. */
+    val timezone: String? = null,
+    /** Set on a replay item: title of the programme being replayed. */
+    val replayOf: String? = null,
 ) {
+    val hasReplay: Boolean get() = catchupDays > 0 && type == ContentType.LIVE && replayOf == null
+
     val logos: List<String> get() = listOfNotNull(logo, altLogo).distinct()
 
     /** Stable key used for favorites and history. */

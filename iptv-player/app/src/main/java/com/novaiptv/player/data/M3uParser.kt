@@ -84,6 +84,11 @@ object M3uParser {
             type = classify(group, url, attrs),
             userAgent = userAgent ?: attrs["user-agent"] ?: attrs["http-user-agent"],
             referrer = referrer ?: attrs["http-referrer"],
+            catchupType = (attrs["catchup"] ?: attrs["catchup-type"])?.lowercase()?.ifBlank { null },
+            catchupDays = (attrs["catchup-days"] ?: attrs["timeshift"] ?: attrs["tvg-rec"])?.trim()?.toIntOrNull()
+                ?: if (!(attrs["catchup"] ?: attrs["catchup-type"]).isNullOrBlank()) 3 else 0,
+            catchupSource = attrs["catchup-source"]?.ifBlank { null },
+            timezone = attrs["catchup-tz"]?.ifBlank { null },
         )
     }
 

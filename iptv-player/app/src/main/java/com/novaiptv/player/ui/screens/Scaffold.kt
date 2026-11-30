@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.Radio
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tv
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Mic
@@ -65,6 +66,7 @@ enum class RailItem(val label: String, val icon: ImageVector, val route: Route) 
     MOVIES("Movies", Icons.Outlined.Movie, Route.Movies),
     SERIES("TV Shows", Icons.Outlined.Tv, Route.Series),
     RADIO("Radio", Icons.Outlined.Radio, Route.Channels(Section.RADIO)),
+    RECORDINGS("Recordings", Icons.Outlined.VideoLibrary, Route.Recordings),
     SETTINGS("Settings", Icons.Outlined.Settings, Route.Settings),
 }
 
@@ -78,7 +80,16 @@ fun NovaScaffold(vm: AppViewModel, selected: RailItem?, content: @Composable Box
         ) {
             Spacer(Modifier.weight(0.6f))
             Column(verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                RailItem.entries.forEach { item ->
+                val disabled by vm.disabledFeatures.collectAsState()
+                RailItem.entries.filter { item ->
+                    when (item) {
+                        RailItem.MOVIES -> com.novaiptv.player.data.Feature.MOVIES !in disabled
+                        RailItem.SERIES -> com.novaiptv.player.data.Feature.SERIES !in disabled
+                        RailItem.RADIO -> com.novaiptv.player.data.Feature.RADIO !in disabled
+                        RailItem.RECORDINGS -> com.novaiptv.player.data.Feature.RECORDINGS !in disabled
+                        else -> true
+                    }
+                }.forEach { item ->
                     RailButton(item.icon, item.label, selected = item == selected) { vm.navigateTop(item.route) }
                 }
             }
@@ -125,10 +136,12 @@ fun TopBar(
             Modifier.widthIn(max = 380.dp).weight(1f, fill = false).clip(RoundedCornerShape(50)).background(Nova.Card),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FocusSurface({ voice { onQueryChange(it) } }, Modifier.size(44.dp), CircleShape,
-                color = Nova.CardHigh, contentDescription = "Voice search") {
-                Icon(Icons.Rounded.Mic, "Voice search", tint = Nova.Foreground, modifier = Modifier.align(Alignment.Center).size(20.dp))
-            }
+            if (vm.on(com.novaiptv.player.data.Feature.VOICE_SEARCH)) {
+                FocusSurface({ voice { onQueryChange(it) } }, Modifier.size(44.dp), CircleShape,
+                    color = Nova.CardHigh, contentDescription = "Voice search") {
+                    Icon(Icons.Rounded.Mic, "Voice search", tint = Nova.Foreground, modifier = Modifier.align(Alignment.Center).size(20.dp))
+                }
+            } else Spacer(Modifier.width(8.dp))
             BasicTextField(
                 value = query, onValueChange = onQueryChange, singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = Nova.Foreground),
@@ -150,7 +163,7 @@ fun TopBar(
         }
         Spacer(Modifier.weight(1f))
         Text(formatTime(now), style = MaterialTheme.typography.titleLarge, color = Nova.Foreground)
-        if (vm.playback.castSupported) {
+        if (vm.playback.castSupported && vm.on(com.novaiptv.player.data.Feature.CHROMECAST)) {
             Spacer(Modifier.width(14.dp))
             CastButton(size = 44.dp)
         }
@@ -195,6 +208,7 @@ fun Modifier.heroScrim(): Modifier = this
 @Composable
 fun LanguageBar(vm: AppViewModel, available: List<String>, modifier: Modifier = Modifier) {
     val selected by vm.languages.collectAsState()
+    if (!vm.on(com.novaiptv.player.data.Feature.LANGUAGE_FILTER)) return
     if (available.size <= 1 && selected.isEmpty()) return
     androidx.compose.foundation.lazy.LazyRow(
         modifier, horizontalArrangement = Arrangement.spacedBy(8.dp),

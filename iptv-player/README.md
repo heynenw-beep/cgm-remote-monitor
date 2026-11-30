@@ -71,6 +71,18 @@ It is only a player: it ships no channels and no provider list.
   single OkHttp client). Falls back to the network DNS if the chosen one is unreachable. "Test DNS speed" compares them
   on your own provider (resolution time, time to first data, Mbit/s). A DNS doesn't raise the connection speed; it helps
   when the ISP's DNS is slow or doesn't resolve the provider. A Chromecast keeps its own DNS.
+- **Replay (catch-up)** on channels that offer it (Xtream `tv_archive` / timeshift, M3U `catchup`, `catchup-days`,
+  `catchup-source` with `default`, `append`, `shift`, `flussonic`): pick a day and a past programme from the TV guide,
+  **Start over** the programme on air, or go back 15 min … 6 h when there is no guide. The guide keeps 7 days of past
+  programmes for these channels.
+- **Recordings**: record now (until the end of the programme, 30 min, 1 h, 2 h, or until stopped, 6 h max) from the
+  player or the channel panel, or schedule an upcoming programme from "Up Next" (1 min early, 5 min after). Runs as a
+  foreground service with a notification and a Stop button, reconnects after network drops, records MPEG-TS directly
+  and HLS segment by segment, survives reboots. Files go to the app's Movies folder; the Recordings screen plays,
+  stops, cancels and deletes them. Allow "Alarms & reminders" so scheduled recordings start on time.
+- **Features panel** (Settings → Features): every optional feature (sections, recordings, replay, TV guide, live
+  preview, logo lookup / pre-download, movie details, merged films, recently watched, language filter, Chromecast,
+  voice search, gauges) can be switched off; a disabled feature is hidden and does no background work.
 - **Loading gauges** on every screen: playlist download (MB and %), provider API steps, TV guide download / reading,
   logo caching (count and %).
 - Runs on phones, tablets and Android TV (leanback launcher + banner), Android 7.0+.

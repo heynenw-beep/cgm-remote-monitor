@@ -24,6 +24,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.FiberManualRecord
+import androidx.compose.material.icons.rounded.History
+import com.novaiptv.player.data.Feature
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
@@ -124,7 +127,7 @@ fun ChannelsScreen(vm: AppViewModel, route: Route.Channels) {
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         contentPadding = PaddingValues(bottom = 20.dp, end = 10.dp, top = 4.dp, start = 4.dp),
                     ) {
-                        item(key = FAV) {
+                        if (vm.on(Feature.FAVORITES)) item(key = FAV) {
                             GroupRow("Favorites", all.count { it.key in favorites }, group == FAV, icon = Icons.Rounded.Star) { group = FAV }
                         }
                         item(key = ALL) {
@@ -157,7 +160,8 @@ fun ChannelsScreen(vm: AppViewModel, route: Route.Channels) {
                                         modifier = (if (index == 0) Modifier.focusRequester(listFocus) else Modifier)
                                             .onFocusChanged { if (it.isFocused) focused = channel },
                                     ) {
-                                        if (nowPlaying?.key == channel.key || channel.isVod) vm.openPlayer(channel, channels)
+                                        // Without live preview, a click opens the full-screen player directly.
+                                        if (nowPlaying?.key == channel.key || channel.isVod || !vm.on(Feature.LIVE_PREVIEW)) vm.openPlayer(channel, channels)
                                         else vm.preview(channel, channels)
                                     }
                                 }
@@ -253,6 +257,7 @@ private fun ChannelCard(
                     channel.quality?.let { Tag(it) }
                     if (channel.hasEpg) Tag("EPG")
                     if (channel.type == ContentType.RADIO) Tag("RADIO")
+                    if (channel.hasReplay && vm.on(Feature.REPLAY)) Tag("REPLAY")
                     Spacer(Modifier.weight(1f))
                     if (favorite) Icon(Icons.Rounded.Star, "Favorite", tint = Nova.Star, modifier = Modifier.size(18.dp))
                 }
@@ -347,7 +352,7 @@ private fun PreviewPanel(
                 }
             }
         }
-        if (playing && !casting) {
+        if (playing && !casting && vm.on(Feature.BUFFER_GAUGE)) {
             VSpace(8.dp)
             BufferGauge(ui.buffered, if (ui.buffering) maxOf(vm.playback.bufferSeconds * 1000L, 1_000L) else vm.playback.bufferTargetMs)
         }
@@ -355,21 +360,43 @@ private fun PreviewPanel(
         if (next.isNotEmpty()) {
             VSpace(12.dp)
             Text("Up Next", style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
-            next.forEach {
-                Row(Modifier.padding(top = 4.dp)) {
-                    Text("${formatTime(it.start)} - ", style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground)
-                    Text(it.title, style = MaterialTheme.typography.bodyMedium, color = Nova.Foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val canRecord = vm.on(Feature.RECORDINGS) && channel.type == ContentType.LIVE
+            vm.recordings.collectAsState().value
+            next.forEach { p ->
+                if (canRecord) {
+                    // Select an upcoming programme to schedule (or see) its recording.
+                    val scheduled = vm.isScheduled(channel, p)
+                    FocusSurface({ if (!scheduled) vm.scheduleRecording(channel, p) }, Modifier.fillMaxWidth().padding(top = 2.dp),
+                        RoundedCornerShape(8.dp), color = Color.Transparent, focusedColor = Nova.Card, focusScale = 1.01f,
+                        contentDescription = "Record ${p.title}") {
+                        Row(Modifier.padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("${formatTime(p.start)} - ", style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground)
+                            Text(p.title, style = MaterialTheme.typography.bodyMedium, color = Nova.Foreground, maxLines = 1,
+                                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Icon(Icons.Rounded.FiberManualRecord, if (scheduled) "Recording scheduled" else "Schedule recording",
+                                tint = if (scheduled) Nova.Live else Nova.Subtle, modifier = Modifier.size(14.dp))
+                        }
+                    }
+                } else Row(Modifier.padding(top = 4.dp)) {
+                    Text("${formatTime(p.start)} - ", style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground)
+                    Text(p.title, style = MaterialTheme.typography.bodyMedium, color = Nova.Foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
         Spacer(Modifier.weight(1f))
-        if (playing) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            CircleIconButton(Icons.Rounded.Fullscreen, "Full screen", onFullscreen)
-            CircleIconButton(
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (playing) CircleIconButton(Icons.Rounded.Fullscreen, "Full screen", onFullscreen)
+            if (vm.on(Feature.FAVORITES)) CircleIconButton(
                 if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
                 if (favorite) "Remove from favorites" else "Add to favorites",
                 { vm.toggleFavorite(channel) }, tint = Nova.Star,
             )
+            if (channel.type == ContentType.LIVE && vm.on(Feature.RECORDINGS)) {
+                CircleIconButton(Icons.Rounded.FiberManualRecord, "Record", { vm.askRecord(channel) }, tint = Nova.Live)
+            }
+            if (channel.hasReplay && vm.on(Feature.REPLAY)) {
+                CircleIconButton(Icons.Rounded.History, "Replay", { vm.navigate(Route.Replay(channel.key)) }, tint = Nova.Accent)
+            }
         }
     }
 }
