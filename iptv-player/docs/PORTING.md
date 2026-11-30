@@ -57,6 +57,16 @@ other platforms reuse it as is. Port only once the Android version is validated.
   timer, stream info, external player, PiP) instead of many buttons; ±10 s buttons replace channel skip for movies,
   episodes and replays; next episode after a 10 s countdown; "still watching?" after 3 h without input
   (`playback/PlayerExtras.kt`).
+- **Stalker portal**: source `stalker:<portal>#<MAC>`; handshake → get_profile → itv get_genres / get_all_channels;
+  channel URL `stalker://<portal>#<MAC>/<cmd>` resolved with create_link just before playing (`data/Stalker.kt`).
+- **Merged providers**: same channel = same tvg-id, else same normalised name (`ProviderMerge.normName`); first
+  provider shown, the others kept as backups tried in order on a playback error.
+- **Guide matching**: user overrides `epg_overrides` {channelKey: guideId}; channels without tvg-id matched with the
+  guide's display-name by normalised name.
+- **Family**: `Profile.dailyLimit` (minutes), viewing log per profile `watch_log` {day: {title: seconds}} kept 30 days;
+  a parent profile's PIN adds 30 min. Followed series `followed_shows` {name: episodes seen}, `followed_new` badges.
+- **Backup**: one JSON file `{app, format: 1, prefs: {name: {t, v}}, shared: {reminders, i18n}}` — same format on
+  every platform so a backup moves between devices.
 - **Reminders**: stored as JSON `{channelKey, channelName, title, start}`; notification 1 min before; tap opens the
   channel; restored after reboot (`remind/Reminders.kt`).
 
@@ -83,6 +93,8 @@ so a future backup / transfer between devices can use one format.
 | File picker for M3U | SAF (done) | `UIDocumentPicker` | not available (URL only) | URL only |
 | Profiles, PIN, kids | done | same rules | same | same |
 | Exact-time scheduling | exact alarms | not possible in background | — | — |
+| Multiview | several ExoPlayers (done) | several AVPlayers (iPad: 4, iPhone: 2) | 2 AVPlayers | 1 video element on most TVs → hide |
+| Night mode | DynamicsProcessing (done) | `AVAudioMix` / audio unit compressor | same | not available → hide |
 | Programme reminders | AlarmManager + notification (done) | `UNUserNotificationCenter` local notification | local notification (tvOS 14+, top shelf) | hide (no background) |
 | Picture-in-picture | done (phones/tablets) | `AVPictureInPictureController` | built in (tvOS 14+) | not available → hide |
 | External player | Intent chooser (done) | `vlc-x-callback://`, `infuse://` URL schemes | `vlc://` if installed | not available → hide |

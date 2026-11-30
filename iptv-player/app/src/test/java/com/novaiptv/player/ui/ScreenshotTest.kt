@@ -142,6 +142,20 @@ class ScreenshotTest {
         }
     }
 
+    @Test fun settingsTools() {
+        compose.setContent { NovaTheme { SettingsScreen(vm) } }
+        compose.waitForIdle()
+        compose.onNodeWithText(com.novaiptv.player.i18n.tr("Run diagnostics")).performScrollTo()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/26_settings_tools.png")
+    }
+
+    @Test fun multiview() {
+        vm.setMultiviewTile(0, vm.library.value.live[0])
+        shoot("27_multiview") { com.novaiptv.player.ui.screens.MultiviewScreen(vm) }
+        vm.setMultiviewTile(0, null)
+    }
+
     @Test fun programmeActions() {
         val ch = vm.library.value.live.first()
         val t = System.currentTimeMillis() + 3_600_000

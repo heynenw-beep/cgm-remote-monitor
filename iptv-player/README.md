@@ -1,4 +1,4 @@
-# IPTV Unlocked (working name)
+# IPTV Unlocked
 
 An Android / Android TV player for **your own, legal M3U IPTV playlists**, with Chromecast support.
 It is only a player: it ships no channels and no provider list.
@@ -9,9 +9,15 @@ It is only a player: it ships no channels and no provider list.
 | **Movies** | **TV Shows** |
 | ![](docs/screenshots/3_movies.png) | ![](docs/screenshots/4_series.png) |
 
-*(Screenshots use generated sample artwork. Branding/logo intentionally left out for now.)*
+*(Screenshots use generated sample artwork.)*
 
 ## Features
+
+**New in 1.6.0**: Stalker portals (MAC), provider lock with a code, one channel list for all providers with automatic
+failover, guide matching (by name automatically, or by hand), search in the TV guide, multiview (2 or 4 channels),
+night mode, maximum quality, sorting (A–Z, year, rating, recently added), backup & restore, diagnostics with a local
+crash log, daily viewing limit per profile (parent PIN adds 30 min), viewing report, follow series with new-episode
+alerts, trailers. Settings → Features: recommended features on, optional ones off (see `docs/FEATURE_GAP.md`).
 
 - **Profiles** ("Qui regarde ?" at start-up, glassmorphism cards from the UI/UX Pro Max skill): up to 6 profiles plus
   a guest. Favorites, history, resume positions, language filter and the home switch are stored per profile, so the
