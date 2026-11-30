@@ -86,6 +86,18 @@ class ProviderCompatibilityTest {
         assertEquals(listOf("World News"), channels.map { it.name })
     }
 
+    /** Regression: with the app in French, an "Active" account was refused (the word was translated). */
+    @Test fun activeAccountWorksInEveryAppLanguage() = runBlocking {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        m3uExportEnabled = false
+        for (lang in listOf("fr", "de", "ja", "ar")) {
+            com.novaiptv.player.i18n.I18n.setChoice(app, lang)
+            val channels = load("$base/get.php?username=alice&password=s3cret&type=m3u_plus&output=ts")
+            assertTrue("$lang: ${channels.size}", channels.any { it.name == "Sport 1 HD" })
+        }
+        com.novaiptv.player.i18n.I18n.setChoice(app, com.novaiptv.player.i18n.I18n.AUTO)
+    }
+
     @Test fun fallsBackToXtreamApiWhenM3uExportIsDisabled() = runBlocking {
         m3uExportEnabled = false
         val channels = load("$base/get.php?username=alice&password=s3cret&type=m3u_plus&output=ts")

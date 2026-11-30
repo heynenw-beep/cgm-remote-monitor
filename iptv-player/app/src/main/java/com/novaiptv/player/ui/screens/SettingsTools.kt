@@ -46,7 +46,8 @@ fun QualitySection(vm: AppViewModel) {
     Text(tr("Lower it to save data or on a slow connection (streams that offer several qualities)."),
         style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground)
     Spacer(Modifier.height(8.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(0 to tr("Automatic"), 1080 to "1080p", 720 to "720p", 480 to "480p").forEach { (h, label) ->
             Chip(label, max == h) { vm.setMaxQuality(h) }
         }
@@ -105,7 +106,8 @@ fun DiagnosticsSection(vm: AppViewModel) {
     Text(tr("Checks your connection to each provider and gathers what support needs. Logins are never included."),
         style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground)
     Spacer(Modifier.height(8.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PillButton(if (running) tr("Checking…") else tr("Run diagnostics"), Icons.Rounded.MonitorHeart, {
             if (!running) scope.launch { running = true; report = vm.diagnostics(); running = false }
         })

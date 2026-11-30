@@ -14,8 +14,8 @@ android {
         applicationId = "com.iptvunlocked.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 19
-        versionName = "1.6.0"
+        versionCode = 20
+        versionName = "1.6.1"
     }
 
     // Store signing: keystore.properties (local, never committed) or NOVA_* environment variables (CI secrets).

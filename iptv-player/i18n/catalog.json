@@ -869,6 +869,9 @@
   "Progress panel for playlists, guide and logo downloads.": {
     "fr": "Panneau de progression des playlists, du guide et des logos."
   },
+  "Provider account status: {0}": {
+    "fr": "Statut du compte chez le fournisseur : {0}"
+  },
   "Provider order": {
     "fr": "Ordre du fournisseur"
   },

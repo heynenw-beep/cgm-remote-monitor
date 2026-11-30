@@ -122,7 +122,8 @@ fun SettingsScreen(vm: AppViewModel) {
                 Spacer(Modifier.height(12.dp))
                 Field(epg, { epg = it }, tr("TV guide XMLTV link (optional, auto-detected)"), KeyboardType.Uri)
                 Spacer(Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     PillButton(if (stalker) tr("Add portal") else tr("Add link"), Icons.Rounded.Add, {
                         when {
                             url.isBlank() -> Unit

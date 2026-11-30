@@ -88,7 +88,7 @@ class XtreamClient(private val login: XtreamLogin) {
             ?: throw IllegalStateException(tr("This server does not look like an Xtream Codes panel"))
         if (info.optString("auth") == "0") throw IllegalStateException(tr("Login refused by the provider: check username and password"))
         val status = info.optString("status")
-        if (status.isNotBlank() && !status.equals(tr("Active"), true)) throw IllegalStateException("Provider account status: $status")
+        if (status.isNotBlank() && !status.equals("Active", true)) throw IllegalStateException(tr("Provider account status: {0}", status))
         return root.optJSONObject("server_info")?.optString("timezone")?.takeIf { it.isNotBlank() }
     }
 
