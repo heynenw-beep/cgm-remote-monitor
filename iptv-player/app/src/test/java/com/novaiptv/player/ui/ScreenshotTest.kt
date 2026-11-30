@@ -8,6 +8,7 @@ import android.graphics.Shader
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -130,6 +131,38 @@ class ScreenshotTest {
 
     @Test fun replay() = shoot("12_replay") {
         com.novaiptv.player.ui.screens.ReplayScreen(vm, Route.Replay(vm.library.value.live.first().key))
+    }
+
+    private fun sampleProfiles() = kotlinx.coroutines.runBlocking {
+        val app = ApplicationProvider.getApplicationContext<NovaApp>()
+        val repo = com.novaiptv.player.data.PlaylistRepository(app)
+        repo.saveProfiles(listOf(
+            com.novaiptv.player.data.Profile(com.novaiptv.player.data.Profile.DEFAULT_ID, "Alex", color = 0, icon = "face"),
+            com.novaiptv.player.data.Profile("lea", "Léa", color = 1, icon = "music"),
+            com.novaiptv.player.data.Profile("leo", "Léo", color = 2).withPin("1234"),
+            com.novaiptv.player.data.Profile("emma", "Emma", color = 3, icon = "child", kids = true),
+        ))
+        repeat(60) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(15) }
+    }
+
+    @Test fun profiles() {
+        sampleProfiles()
+        shoot("13_profiles") { com.novaiptv.player.ui.screens.ProfilesScreen(vm) }
+    }
+
+    @Test fun manageProfiles() {
+        sampleProfiles()
+        shoot("14_manage_profiles") { com.novaiptv.player.ui.screens.ManageProfilesScreen(vm) }
+    }
+
+    @Test fun profileMenu() {
+        sampleProfiles()
+        compose.setContent { NovaTheme { HomeScreen(vm) } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Alex").performClick()
+        repeat(20) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(30); compose.mainClock.advanceTimeBy(100) }
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/outputs/roborazzi/15_profile_menu.png")
     }
 
     @Test fun settingsBufferAndCache() {

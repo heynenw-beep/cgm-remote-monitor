@@ -13,6 +13,13 @@ It is only a player: it ships no channels and no provider list.
 
 ## Features
 
+- **Profiles** ("Qui regarde ?" at start-up, glassmorphism cards from the UI/UX Pro Max skill): up to 6 profiles plus
+  a guest. Favorites, history, resume positions, language filter and the home switch are stored per profile, so the
+  home rows reload instantly when switching. One-click switch from the profile pill in the header (floating menu).
+  Gradient avatars (colour + initial or icon), optional 4-digit PIN (stored hashed), kids profiles that hide adult
+  content (optionally only kids / family categories) and can't open the settings. The guest starts empty each time.
+  Data saved before profiles existed belongs to the first profile.
+
 - **Home page**: three big tiles side by side (Live TV, TV shows, Movies). Under each, 5 items: favorites completed by
   the last watched (live channels, distinct shows, films), or recent first. An iPhone-style switch at the bottom
   ("Favoris en priorité / Récents en priorité") chooses the order and is remembered. Radio, favorites, recordings and

@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
@@ -52,6 +53,9 @@ sealed interface Route {
     data object Player : Route
     data object Settings : Route
     data object Recordings : Route
+    /** "Who's watching?" (also the first screen at start-up). */
+    data object Profiles : Route
+    data object ManageProfiles : Route
     /** Replay (catch-up) of one channel, by channel key. */
     data class Replay(val channelKey: String) : Route
 }
@@ -88,6 +92,43 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val epg = nova.epg
 
     val backStack = mutableStateListOf<Route>(Route.Home)
+
+    // ---------- profiles ----------
+
+    /** Profiles, plus the guest profile at the end. */
+    val profiles: StateFlow<List<com.novaiptv.player.data.Profile>> =
+        repo.profiles.map { it + com.novaiptv.player.data.Profile.GUEST }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, listOf(com.novaiptv.player.data.Profile.GUEST))
+
+    val activeProfile: StateFlow<com.novaiptv.player.data.Profile> =
+        kotlinx.coroutines.flow.combine(repo.profiles, repo.activeProfileId) { list, id ->
+            (list + com.novaiptv.player.data.Profile.GUEST).firstOrNull { it.id == id } ?: list.first()
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, com.novaiptv.player.data.Profile(com.novaiptv.player.data.Profile.DEFAULT_ID, "Moi"))
+
+    val askProfileOnStart: StateFlow<Boolean> = repo.askProfileOnStart.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    fun setAskProfileOnStart(v: Boolean) = viewModelScope.launch { repo.setAskProfileOnStart(v) }
+
+    /** Switches to [profile] (the PIN, if any, was checked by the UI) and goes to the home page. */
+    fun selectProfile(profile: com.novaiptv.player.data.Profile) = viewModelScope.launch {
+        playback.stop()
+        repo.setActiveProfile(profile.id)
+        backStack.clear()
+        backStack.add(Route.Home)
+    }
+
+    fun saveProfile(profile: com.novaiptv.player.data.Profile) = viewModelScope.launch {
+        if (profile.isGuest) return@launch
+        val list = repo.profiles.first()
+        repo.saveProfiles(if (list.any { it.id == profile.id }) list.map { if (it.id == profile.id) profile else it } else list + profile)
+    }
+
+    fun deleteProfile(id: String) = viewModelScope.launch { repo.deleteProfile(id) }
+
+    /** Kids profiles never see adult content (and optionally only kids / family categories). */
+    fun allowed(c: Channel) = com.novaiptv.player.data.ContentFilter.allowed(activeProfile.value, c.name, c.group)
+    fun allowed(s: Show) = com.novaiptv.player.data.ContentFilter.allowed(activeProfile.value, s.name, s.group)
+
+    val isKidsProfile: Boolean get() = activeProfile.value.kids
     val route: Route get() = backStack.last()
 
     private val _library = MutableStateFlow(Library())
@@ -377,6 +418,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
+        // Start on "Who's watching?" when asked, or when the current profile is locked by a PIN.
+        kotlinx.coroutines.runBlocking {
+            val ask = repo.askProfileOnStart.first()
+            val id = repo.activeProfileId.first()
+            val locked = repo.profiles.first().firstOrNull { it.id == id }?.hasPin == true
+            if (ask || locked) { backStack.clear(); backStack.add(Route.Profiles) }
+        }
         // Apply the saved DNS to every network call of the app.
         viewModelScope.launch { repo.dns.collect { (c, url) -> com.novaiptv.player.data.Net.configure(c, url) } }
         // Apply the saved buffer (and later changes) to the player.
@@ -524,7 +572,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             Section.FAVORITES -> favorites.value.let { fav -> lib.channels.filter { it.key in fav } }
         }
         val q = query.trim()
-        return base.filter { languageOk(it, selected) && (q.isEmpty() || matches(it.name, it.group, q)) }
+        return base.filter { allowed(it) && languageOk(it, selected) && (q.isEmpty() || matches(it.name, it.group, q)) }
     }
 
     /** Selected languages in display order; the device language when no filter is set. */
@@ -555,7 +603,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun titlesFor(query: String, selected: Set<String> = languages.value): List<com.novaiptv.player.data.MovieTitle> {
         val q = query.trim()
         return allTitles().filter { t ->
-            t.versions.any { languageOk(it, selected) } &&
+            t.versions.any { allowed(it) && languageOk(it, selected) } &&
                 (q.isEmpty() || t.title.contains(q, true) || t.versions.any { matches(it.name, it.group, q) })
         }
     }
@@ -570,7 +618,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun showsFor(query: String, selected: Set<String> = languages.value): List<Show> {
         val q = query.trim()
-        return _library.value.shows.filter { languageOk(it, selected) && (q.isEmpty() || matches(it.name, it.group, q)) }
+        return _library.value.shows.filter { allowed(it) && languageOk(it, selected) && (q.isEmpty() || matches(it.name, it.group, q)) }
     }
 
     /** Languages found in a list, for the filter chips. */
@@ -668,27 +716,30 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     data class HomeRow<T>(val items: List<T>, val favorites: Int, val recents: Int)
 
     fun homeTv(recentFirst: Boolean, count: Int = 5): HomeRow<Channel> {
-        val favs = favorites.value.let { f -> _library.value.live.filter { it.key in f } }
-        val recents = recentLive()
+        val live = _library.value.live.filter(::allowed)
+        val favs = favorites.value.let { f -> live.filter { it.key in f } }
+        val recents = recentLive().filter(::allowed)
         var items = mix(favs, recents, recentFirst, count) { it.key }
         // Nothing yet: suggest the first channels so the row isn't empty.
-        if (items.size < count) items = (items + _library.value.live).distinctBy { it.key }.take(count)
+        if (items.size < count) items = (items + live).distinctBy { it.key }.take(count)
         return HomeRow(items, items.count { it in favs }, items.count { it in recents })
     }
 
     fun homeShows(recentFirst: Boolean, count: Int = 5): HomeRow<Show> {
-        val favs = _library.value.shows.filter { isFavoriteShow(it) }
-        val recents = recentShows()
+        val shows = _library.value.shows.filter(::allowed)
+        val favs = shows.filter { isFavoriteShow(it) }
+        val recents = recentShows().filter(::allowed)
         var items = mix(favs, recents, recentFirst, count) { it.name }
-        if (items.size < count) items = (items + _library.value.shows).distinctBy { it.name }.take(count)
+        if (items.size < count) items = (items + shows).distinctBy { it.name }.take(count)
         return HomeRow(items, items.count { it in favs }, items.count { it in recents })
     }
 
     fun homeMovies(recentFirst: Boolean, count: Int = 5): HomeRow<com.novaiptv.player.data.MovieTitle> {
-        val favs = favorites.value.let { f -> allTitles().filter { t -> t.versions.any { it.key in f } } }
-        val recents = recentTitles()
+        val titles = allTitles().filter { t -> t.versions.any(::allowed) }
+        val favs = favorites.value.let { f -> titles.filter { t -> t.versions.any { it.key in f } } }
+        val recents = recentTitles().filter { t -> t.versions.any(::allowed) }
         var items = mix(favs, recents, recentFirst, count) { it.key }
-        if (items.size < count) items = (items + allTitles()).distinctBy { it.key }.take(count)
+        if (items.size < count) items = (items + titles).distinctBy { it.key }.take(count)
         return HomeRow(items, items.count { it in favs }, items.count { it in recents })
     }
 

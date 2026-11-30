@@ -183,7 +183,9 @@ private fun HomeHeader(vm: AppViewModel) {
             CircleIconButton(Icons.Outlined.VideoLibrary, "Enregistrements", { vm.navigateTop(Route.Recordings) }, size = 44.dp)
             Spacer(Modifier.width(12.dp))
         }
-        CircleIconButton(Icons.Outlined.Settings, "Réglages", { vm.navigateTop(Route.Settings) }, size = 44.dp)
+        if (!vm.isKidsProfile) {
+            CircleIconButton(Icons.Outlined.Settings, "Réglages", { vm.navigateTop(Route.Settings) }, size = 44.dp)
+        }
         Spacer(Modifier.width(18.dp))
         Text(formatTime(now), style = MaterialTheme.typography.titleLarge, color = Nova.Foreground)
         if (vm.playback.castSupported && vm.on(Feature.CHROMECAST)) {
@@ -191,7 +193,7 @@ private fun HomeHeader(vm: AppViewModel) {
             CastButton(size = 44.dp)
         }
         Spacer(Modifier.width(14.dp))
-        Avatar(44.dp)
+        ProfileButton(vm)
     }
 }
 

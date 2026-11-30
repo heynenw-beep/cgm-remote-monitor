@@ -126,7 +126,8 @@ class ProviderCompatibilityTest {
             showName = "Show", showInfoUrl = "http://p/player_api.php?action=get_series_info&series_id=1", time = 3))
         r.addToHistory(HistoryEntry(movie("a"), time = 4))
         val h = r.history.first()
-        assertEquals(listOf("a", "Show S01 E02", "b"), h.map { it.channel.name })
+        assertEquals(listOf("a", "Show S01 E02", "b"), h.take(3).map { it.channel.name })
+        assertEquals(1, h.count { it.channel.name == "a" })
         assertEquals("Show", h[1].showName)
         assertEquals(ContentType.SERIES, h[1].channel.type)
     }

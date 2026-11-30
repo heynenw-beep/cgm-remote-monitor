@@ -72,12 +72,14 @@ class MainActivity : AppCompatActivity() {
                                 Route.Settings -> SettingsScreen(vm)
                                 Route.Recordings -> RecordingsScreen(vm)
                                 is Route.Replay -> ReplayScreen(vm, route)
+                                Route.Profiles -> com.novaiptv.player.ui.screens.ProfilesScreen(vm)
+                                Route.ManageProfiles -> com.novaiptv.player.ui.screens.ManageProfilesScreen(vm)
                             }
                         }
                         // Loading / caching gauges, on every screen except the full-screen player.
                         val tasks by vm.tasks.collectAsState()
                         vm.disabledFeatures.collectAsState().value
-                        if (vm.route != Route.Player && vm.on(com.novaiptv.player.data.Feature.LOADING_PANEL)) {
+                        if (vm.route != Route.Player && vm.route != Route.Profiles && vm.route != Route.ManageProfiles && vm.on(com.novaiptv.player.data.Feature.LOADING_PANEL)) {
                             LoadingPanel(tasks, Modifier.align(Alignment.BottomEnd).padding(24.dp))
                         }
                         CastCompatDialog(vm)

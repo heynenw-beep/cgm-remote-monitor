@@ -26,11 +26,62 @@ private val Context.store by preferencesDataStore("nova_iptv")
 class PlaylistRepository(private val context: Context) {
 
     private val playlistsKey = stringPreferencesKey("playlists")
-    private val favoritesKey = stringSetPreferencesKey("favorites")
-    private val lastPlayedKey = stringPreferencesKey("last_played")
-    private val progressKey = stringPreferencesKey("progress")
-    private val historyKey = stringPreferencesKey("history")
-    private val languagesKey = stringSetPreferencesKey("languages")
+    // ---------- profiles ----------
+    // Per-profile keys: the default profile keeps the original names (data saved before profiles existed),
+    // other profiles use "p_<id>_<name>".
+    private val profilesKey = stringPreferencesKey("profiles")
+    private val activeProfileKey = stringPreferencesKey("active_profile")
+    private val askProfileKey = androidx.datastore.preferences.core.booleanPreferencesKey("ask_profile_on_start")
+
+    private fun androidx.datastore.preferences.core.Preferences.pid() = this[activeProfileKey] ?: Profile.DEFAULT_ID
+    private fun scoped(id: String, name: String) = if (id == Profile.DEFAULT_ID) name else "p_${id}_$name"
+    private fun androidx.datastore.preferences.core.Preferences.favoritesKey() = stringSetPreferencesKey(scoped(pid(), "favorites"))
+    private fun androidx.datastore.preferences.core.Preferences.lastPlayedKey() = stringPreferencesKey(scoped(pid(), "last_played"))
+    private fun androidx.datastore.preferences.core.Preferences.progressKey() = stringPreferencesKey(scoped(pid(), "progress"))
+    private fun androidx.datastore.preferences.core.Preferences.historyKey() = stringPreferencesKey(scoped(pid(), "history"))
+    private fun androidx.datastore.preferences.core.Preferences.languagesKey() = stringSetPreferencesKey(scoped(pid(), "languages"))
+    private fun androidx.datastore.preferences.core.Preferences.homeRecentFirstKey() =
+        androidx.datastore.preferences.core.booleanPreferencesKey(scoped(pid(), "home_recent_first"))
+
+    /** All profiles (a "default" one is created the first time). The guest profile is added by the UI. */
+    val profiles: Flow<List<Profile>> = context.store.data.map { prefs ->
+        Profile.listFromJson(prefs[profilesKey]).ifEmpty { listOf(Profile(Profile.DEFAULT_ID, "Moi", color = 0)) }
+    }
+
+    val activeProfileId: Flow<String> = context.store.data.map { it.pid() }
+
+    /** Show "Who's watching?" when the app starts. */
+    val askProfileOnStart: Flow<Boolean> = context.store.data.map { it[askProfileKey] ?: true }
+
+    suspend fun setAskProfileOnStart(value: Boolean) {
+        context.store.edit { it[askProfileKey] = value }
+    }
+
+    suspend fun saveProfiles(list: List<Profile>) {
+        context.store.edit { it[profilesKey] = Profile.listToJson(list.filterNot { p -> p.isGuest }) }
+    }
+
+    /** Switches profile; the guest profile starts empty each time. */
+    suspend fun setActiveProfile(id: String) {
+        context.store.edit { prefs ->
+            prefs[activeProfileKey] = id
+            if (id == Profile.GUEST_ID) {
+                listOf("favorites", "last_played", "progress", "history", "languages", "home_recent_first").forEach { n ->
+                    prefs.asMap().keys.filter { it.name == scoped(id, n) }.forEach { k -> prefs.remove(k) }
+                }
+            }
+        }
+    }
+
+    /** Deletes a profile and its data. */
+    suspend fun deleteProfile(id: String) {
+        if (id == Profile.DEFAULT_ID) return
+        context.store.edit { prefs ->
+            prefs.asMap().keys.filter { it.name.startsWith("p_${id}_") }.forEach { prefs.remove(it) }
+            prefs[profilesKey] = Profile.listToJson(Profile.listFromJson(prefs[profilesKey]).filterNot { it.id == id })
+            if (prefs.pid() == id) prefs[activeProfileKey] = Profile.DEFAULT_ID
+        }
+    }
     private val bufferKey = androidx.datastore.preferences.core.intPreferencesKey("buffer_seconds")
 
     private val castCheckKey = androidx.datastore.preferences.core.booleanPreferencesKey("cast_check")
@@ -57,13 +108,12 @@ class PlaylistRepository(private val context: Context) {
         }
     }
 
-    private val homeRecentFirstKey = androidx.datastore.preferences.core.booleanPreferencesKey("home_recent_first")
 
     /** Home rows: favorites first (false, default) or recently watched first (true). */
-    val homeRecentFirst: Flow<Boolean> = context.store.data.map { it[homeRecentFirstKey] ?: false }
+    val homeRecentFirst: Flow<Boolean> = context.store.data.map { it[it.homeRecentFirstKey()] ?: false }
 
     suspend fun setHomeRecentFirst(value: Boolean) {
-        context.store.edit { it[homeRecentFirstKey] = value }
+        context.store.edit { it[it.homeRecentFirstKey()] = value }
     }
 
     private val disabledFeaturesKey = stringSetPreferencesKey("disabled_features")
@@ -102,24 +152,24 @@ class PlaylistRepository(private val context: Context) {
     }
 
     val playlists: Flow<List<Playlist>> = context.store.data.map { decode(it[playlistsKey]) }
-    val favorites: Flow<Set<String>> = context.store.data.map { it[favoritesKey] ?: emptySet() }
-    val lastPlayed: Flow<String?> = context.store.data.map { it[lastPlayedKey] }
-    val progress: Flow<Map<String, WatchProgress>> = context.store.data.map { decodeProgress(it[progressKey]) }
+    val favorites: Flow<Set<String>> = context.store.data.map { it[it.favoritesKey()] ?: emptySet() }
+    val lastPlayed: Flow<String?> = context.store.data.map { it[it.lastPlayedKey()] }
+    val progress: Flow<Map<String, WatchProgress>> = context.store.data.map { decodeProgress(it[it.progressKey()]) }
 
     /** Language filter (FR, EN…); empty = everything. */
-    val languages: Flow<Set<String>> = context.store.data.map { it[languagesKey] ?: emptySet() }
+    val languages: Flow<Set<String>> = context.store.data.map { it[it.languagesKey()] ?: emptySet() }
 
     suspend fun setLanguages(codes: Set<String>) {
-        context.store.edit { it[languagesKey] = codes }
+        context.store.edit { it[it.languagesKey()] = codes }
     }
 
     /** Recently watched movies / episodes, newest first. */
-    val history: Flow<List<HistoryEntry>> = context.store.data.map { decodeHistory(it[historyKey]) }
+    val history: Flow<List<HistoryEntry>> = context.store.data.map { decodeHistory(it[it.historyKey()]) }
 
     suspend fun addToHistory(entry: HistoryEntry) {
         context.store.edit { prefs ->
-            val list = listOf(entry) + decodeHistory(prefs[historyKey]).filterNot { it.channel.key == entry.channel.key }
-            prefs[historyKey] = JSONArray().apply {
+            val list = listOf(entry) + decodeHistory(prefs[prefs.historyKey()]).filterNot { it.channel.key == entry.channel.key }
+            prefs[prefs.historyKey()] = JSONArray().apply {
                 list.take(100).forEach { h ->
                     put(JSONObject().put("name", h.channel.name).put("url", h.channel.url).put("logo", h.channel.logo ?: "")
                         .put("group", h.channel.group).put("type", h.channel.type.name)
@@ -147,10 +197,10 @@ class PlaylistRepository(private val context: Context) {
     suspend fun saveProgress(key: String, position: Long, duration: Long) {
         if (duration <= 0) return
         context.store.edit { prefs ->
-            val map = decodeProgress(prefs[progressKey]).toMutableMap()
+            val map = decodeProgress(prefs[prefs.progressKey()]).toMutableMap()
             map[key] = WatchProgress(position, duration, System.currentTimeMillis())
             val trimmed = map.entries.sortedByDescending { it.value.updated }.take(200)
-            prefs[progressKey] = JSONObject().apply {
+            prefs[prefs.progressKey()] = JSONObject().apply {
                 trimmed.forEach { (k, v) -> put(k, JSONObject().put("p", v.position).put("d", v.duration).put("t", v.updated)) }
             }.toString()
         }
@@ -286,13 +336,13 @@ class PlaylistRepository(private val context: Context) {
 
     suspend fun toggleFavorite(key: String) {
         context.store.edit {
-            val set = it[favoritesKey] ?: emptySet()
-            it[favoritesKey] = if (key in set) set - key else set + key
+            val set = it[it.favoritesKey()] ?: emptySet()
+            it[it.favoritesKey()] = if (key in set) set - key else set + key
         }
     }
 
     suspend fun setLastPlayed(key: String) {
-        context.store.edit { it[lastPlayedKey] = key }
+        context.store.edit { it[it.lastPlayedKey()] = key }
     }
 
     private fun open(source: String): InputStream =

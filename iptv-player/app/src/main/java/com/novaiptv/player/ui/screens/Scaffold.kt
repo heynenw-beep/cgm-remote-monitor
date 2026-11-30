@@ -87,6 +87,7 @@ fun NovaScaffold(vm: AppViewModel, selected: RailItem?, content: @Composable Box
                         RailItem.SERIES -> com.novaiptv.player.data.Feature.SERIES !in disabled
                         RailItem.RADIO -> com.novaiptv.player.data.Feature.RADIO !in disabled
                         RailItem.RECORDINGS -> com.novaiptv.player.data.Feature.RECORDINGS !in disabled
+                        RailItem.SETTINGS -> !vm.isKidsProfile
                         else -> true
                     }
                 }.forEach { item ->
@@ -168,7 +169,7 @@ fun TopBar(
             CastButton(size = 44.dp)
         }
         Spacer(Modifier.width(14.dp))
-        Avatar(44.dp)
+        ProfileButton(vm, compact = true)
     }
 }
 
