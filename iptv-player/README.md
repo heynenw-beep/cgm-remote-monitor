@@ -13,6 +13,11 @@ It is only a player: it ships no channels and no provider list.
 
 ## Features
 
+- **Home page**: three big tiles side by side (Live TV, TV shows, Movies). Under each, 5 items: favorites completed by
+  the last watched (live channels, distinct shows, films), or recent first. An iPhone-style switch at the bottom
+  ("Favoris en priorité / Récents en priorité") chooses the order and is remembered. Radio, favorites, recordings and
+  settings are in the header. TV shows can be added to favorites from their page.
+
 - **M3U / M3U8 playlists** from a URL (e.g. `get.php?…&type=m3u_plus`) or a local file, or "Open with" on an `.m3u` file.
   Supports `tvg-id`, `tvg-name`, `tvg-logo`, `group-title`, `#EXTGRP`, and `#EXTVLCOPT` user-agent / referrer.
   Playlists are cached on the device and work offline; "Update all" re-downloads them.

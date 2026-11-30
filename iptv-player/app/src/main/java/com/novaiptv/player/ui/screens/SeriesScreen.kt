@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,7 +70,8 @@ fun SeriesScreen(vm: AppViewModel) {
     val available = remember(library) { vm.languagesInShows(library.shows) }
     val recentShows = remember(library, history) { vm.recentShows() }
     val results = remember(library, languages, query) { if (query.isBlank()) emptyList() else vm.showsFor(query, languages) }
-    var showName by rememberSaveable { mutableStateOf<String?>(null) }
+    var showName by rememberSaveable { mutableStateOf(vm.pendingShow.also { vm.pendingShow = null }) }
+    val favorites by vm.favorites.collectAsState()
     val picked = library.shows.firstOrNull { it.name == showName } ?: remember(shows, recentShows, progress) {
         // Default: the show you watched most recently.
         recentShows.firstOrNull()
@@ -147,6 +150,12 @@ fun SeriesScreen(vm: AppViewModel) {
                         Icons.Rounded.PlayArrow, { vm.play(target.channel) }, Modifier.focusRequester(primary), primary = true,
                     )
                     PillButton("Episodes", null, { runCatching { episodesFocus.requestFocus() } })
+                    if (vm.on(com.novaiptv.player.data.Feature.FAVORITES)) {
+                        val fav = vm.isFavoriteShow(show, favorites)
+                        PillButton(if (fav) "In favorites" else "Favorite",
+                            if (fav) androidx.compose.material.icons.Icons.Rounded.Star else androidx.compose.material.icons.Icons.Rounded.StarBorder,
+                            { vm.toggleFavoriteShow(show) })
+                    }
                 }
                 VSpace(22.dp)
                 if (show.seasons.size > 1) {

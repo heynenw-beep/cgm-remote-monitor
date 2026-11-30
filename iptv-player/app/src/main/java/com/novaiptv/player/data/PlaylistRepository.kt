@@ -57,6 +57,15 @@ class PlaylistRepository(private val context: Context) {
         }
     }
 
+    private val homeRecentFirstKey = androidx.datastore.preferences.core.booleanPreferencesKey("home_recent_first")
+
+    /** Home rows: favorites first (false, default) or recently watched first (true). */
+    val homeRecentFirst: Flow<Boolean> = context.store.data.map { it[homeRecentFirstKey] ?: false }
+
+    suspend fun setHomeRecentFirst(value: Boolean) {
+        context.store.edit { it[homeRecentFirstKey] = value }
+    }
+
     private val disabledFeaturesKey = stringSetPreferencesKey("disabled_features")
 
     /** Features the user switched off (everything is on by default). */

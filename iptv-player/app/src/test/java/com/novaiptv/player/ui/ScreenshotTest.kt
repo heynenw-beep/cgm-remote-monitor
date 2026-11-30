@@ -62,7 +62,20 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
 
-    @Test fun home() = shoot("1_home") { HomeScreen(vm) }
+    @Test fun home() {
+        // Some favorites and history so the rows look like real use.
+        val app = ApplicationProvider.getApplicationContext<NovaApp>()
+        val repo = com.novaiptv.player.data.PlaylistRepository(app)
+        val lib = vm.library.value
+        kotlinx.coroutines.runBlocking {
+            repo.toggleFavorite(lib.live[0].key); repo.toggleFavorite(lib.live[5].key)
+            lib.live.drop(1).take(3).forEachIndexed { i, c -> repo.addToHistory(com.novaiptv.player.data.HistoryEntry(c, time = i.toLong())) }
+            lib.movies.take(2).forEachIndexed { i, c -> repo.addToHistory(com.novaiptv.player.data.HistoryEntry(c, time = 10L + i)) }
+            repo.saveProgress(lib.movies[0].key, 3_000_000, 6_000_000)
+        }
+        repeat(60) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(20) }
+        shoot("1_home") { HomeScreen(vm) }
+    }
     @Test fun liveTv() = shoot("2_live_tv") { ChannelsScreen(vm, Route.Channels(Section.LIVE)) }
     @Test fun movies() = shoot("3_movies") { MoviesScreen(vm) }
     @Test fun series() = shoot("4_series") { SeriesScreen(vm) }

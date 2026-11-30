@@ -149,7 +149,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun remember(channel: Channel) {
-        if (!channel.isVod || !on(com.novaiptv.player.data.Feature.HISTORY)) return
+        // Movies, episodes and live channels (not replays, recordings or radio).
+        val live = channel.type == ContentType.LIVE && channel.replayOf == null && !channel.url.startsWith("file:")
+        if ((!channel.isVod && !live) || !on(com.novaiptv.player.data.Feature.HISTORY)) return
         val show = if (channel.type == ContentType.SERIES) showOf(channel) else null
         viewModelScope.launch {
             repo.addToHistory(HistoryEntry(channel, show?.name, show?.infoUrl, System.currentTimeMillis()))
@@ -596,6 +598,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (playback.nowPlaying.value?.key != channel.key) {
             playback.play(channel)
             viewModelScope.launch { repo.setLastPlayed(channel.key) }
+            remember(channel)
         }
     }
 
@@ -634,6 +637,74 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun loadedEpisode(key: String): Channel? =
         _episodes.value.values.asSequence().flatten().firstOrNull { it.channel.key == key }?.channel
+
+    // ---------- home page ----------
+
+    val homeRecentFirst: StateFlow<Boolean> = repo.homeRecentFirst.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    fun setHomeRecentFirst(value: Boolean) = viewModelScope.launch { repo.setHomeRecentFirst(value) }
+
+    /** Key used to mark a whole TV show as favorite. */
+    fun showKey(show: Show) = show.infoUrl ?: "show:${show.name}"
+
+    fun isFavoriteShow(show: Show, favs: Set<String> = favorites.value) =
+        showKey(show) in favs || show.episodes.any { it.channel.key in favs }
+
+    fun toggleFavoriteShow(show: Show) = viewModelScope.launch { repo.toggleFavorite(showKey(show)) }
+
+    /** Recently watched live channels, newest first. */
+    fun recentLive(): List<Channel> {
+        if (!on(com.novaiptv.player.data.Feature.HISTORY)) return emptyList()
+        val lib = _library.value
+        return history.value.filter { it.channel.type == ContentType.LIVE }
+            .mapNotNull { lib.byKey[it.channel.key] }.distinctBy { it.key }
+    }
+
+    /** Favorites first then recents (or the reverse), without duplicates, [count] items. */
+    private fun <T> mix(favs: List<T>, recents: List<T>, recentFirst: Boolean, count: Int, key: (T) -> String): List<T> {
+        val useFavs = if (on(com.novaiptv.player.data.Feature.FAVORITES)) favs else emptyList()
+        return (if (recentFirst) recents + useFavs else useFavs + recents).distinctBy(key).take(count)
+    }
+
+    data class HomeRow<T>(val items: List<T>, val favorites: Int, val recents: Int)
+
+    fun homeTv(recentFirst: Boolean, count: Int = 5): HomeRow<Channel> {
+        val favs = favorites.value.let { f -> _library.value.live.filter { it.key in f } }
+        val recents = recentLive()
+        var items = mix(favs, recents, recentFirst, count) { it.key }
+        // Nothing yet: suggest the first channels so the row isn't empty.
+        if (items.size < count) items = (items + _library.value.live).distinctBy { it.key }.take(count)
+        return HomeRow(items, items.count { it in favs }, items.count { it in recents })
+    }
+
+    fun homeShows(recentFirst: Boolean, count: Int = 5): HomeRow<Show> {
+        val favs = _library.value.shows.filter { isFavoriteShow(it) }
+        val recents = recentShows()
+        var items = mix(favs, recents, recentFirst, count) { it.name }
+        if (items.size < count) items = (items + _library.value.shows).distinctBy { it.name }.take(count)
+        return HomeRow(items, items.count { it in favs }, items.count { it in recents })
+    }
+
+    fun homeMovies(recentFirst: Boolean, count: Int = 5): HomeRow<com.novaiptv.player.data.MovieTitle> {
+        val favs = favorites.value.let { f -> allTitles().filter { t -> t.versions.any { it.key in f } } }
+        val recents = recentTitles()
+        var items = mix(favs, recents, recentFirst, count) { it.key }
+        if (items.size < count) items = (items + allTitles()).distinctBy { it.key }.take(count)
+        return HomeRow(items, items.count { it in favs }, items.count { it in recents })
+    }
+
+    /** Show to open when arriving on the TV Shows screen (from the home page). */
+    var pendingShow: String? = null
+
+    fun openShow(show: Show) {
+        pendingShow = show.name
+        navigate(Route.Series)
+    }
+
+    /** Plays a film: the version last watched, else the best one for the selected languages. */
+    fun playTitle(t: com.novaiptv.player.data.MovieTitle) {
+        val last = t.versions.filter { progress.value[it.key] != null }.maxByOrNull { progress.value[it.key]!!.updated }
+        play(last ?: bestVersion(t))
+    }
 
     // ---------- recordings ----------
 
