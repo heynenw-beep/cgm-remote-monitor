@@ -370,6 +370,93 @@ class PlaylistRepository(private val context: Context) {
         context.store.edit { it[playlistsKey] = encode(list) }
     }
 
+    // ---------- generic values (used by smaller features) ----------
+
+    /** A stored string (JSON or plain), shared by all profiles. */
+    fun text(name: String): Flow<String?> = context.store.data.map { it[stringPreferencesKey(name)] }
+
+    suspend fun setText(name: String, value: String?) {
+        context.store.edit { if (value == null) it.remove(stringPreferencesKey(name)) else it[stringPreferencesKey(name)] = value }
+    }
+
+    /** A stored string of the active profile. */
+    fun profileText(name: String): Flow<String?> = context.store.data.map { it[stringPreferencesKey(scoped(it.pid(), name))] }
+
+    suspend fun setProfileText(name: String, value: String?) {
+        context.store.edit {
+            val key = stringPreferencesKey(scoped(it.pid(), name))
+            if (value == null) it.remove(key) else it[key] = value
+        }
+    }
+
+    /** Maximum video height (0 = automatic): caps the quality to save data. */
+    val maxQuality: Flow<Int> = text("max_quality").map { it?.toIntOrNull() ?: 0 }
+    suspend fun setMaxQuality(height: Int) = setText("max_quality", height.toString())
+
+    // ---------- backup & restore ----------
+
+    /**
+     * Everything the user set up (playlists, profiles, favorites, history, progress, settings, reminders, app
+     * language) as one JSON file. Playlist links can contain provider logins: the file must be kept private.
+     */
+    suspend fun exportBackup(): String = withContext(Dispatchers.IO) {
+        val prefs = JSONObject()
+        context.store.data.first().asMap().forEach { (key, value) ->
+            val (t, v) = when (value) {
+                is String -> "s" to value
+                is Boolean -> "b" to value
+                is Int -> "i" to value
+                is Long -> "l" to value
+                is Float -> "f" to value.toDouble()
+                is Double -> "d" to value
+                is Set<*> -> "ss" to JSONArray(value.map { it.toString() })
+                else -> return@forEach
+            }
+            prefs.put(key.name, JSONObject().put("t", t).put("v", v))
+        }
+        val shared = JSONObject()
+        listOf("reminders", "i18n").forEach { file ->
+            val sp = context.getSharedPreferences(file, Context.MODE_PRIVATE)
+            shared.put(file, JSONObject().apply { sp.all.forEach { (k, v) -> if (v is String) put(k, v) } })
+        }
+        JSONObject().put("app", "IPTV Unlocked").put("format", 1).put("created", System.currentTimeMillis())
+            .put("prefs", prefs).put("shared", shared).toString(2)
+    }
+
+    /** Restores a file made by [exportBackup]; returns the number of settings restored. */
+    suspend fun importBackup(json: String): Int = withContext(Dispatchers.IO) {
+        val root = JSONObject(json)
+        require(root.optString("app") == "IPTV Unlocked" || root.optString("app") == "Nova IPTV") { tr("This is not an IPTV Unlocked backup file.") }
+        val prefs = root.getJSONObject("prefs")
+        var count = 0
+        context.store.edit { store ->
+            store.clear()
+            prefs.keys().forEach { name ->
+                val o = prefs.getJSONObject(name)
+                when (o.getString("t")) {
+                    "s" -> store[stringPreferencesKey(name)] = o.getString("v")
+                    "b" -> store[androidx.datastore.preferences.core.booleanPreferencesKey(name)] = o.getBoolean("v")
+                    "i" -> store[androidx.datastore.preferences.core.intPreferencesKey(name)] = o.getInt("v")
+                    "l" -> store[androidx.datastore.preferences.core.longPreferencesKey(name)] = o.getLong("v")
+                    "f" -> store[androidx.datastore.preferences.core.floatPreferencesKey(name)] = o.getDouble("v").toFloat()
+                    "d" -> store[androidx.datastore.preferences.core.doublePreferencesKey(name)] = o.getDouble("v")
+                    "ss" -> store[stringSetPreferencesKey(name)] = o.getJSONArray("v").let { a -> (0 until a.length()).map(a::getString).toSet() }
+                    else -> return@forEach
+                }
+                count++
+            }
+        }
+        root.optJSONObject("shared")?.let { shared ->
+            shared.keys().forEach { file ->
+                val values = shared.getJSONObject(file)
+                context.getSharedPreferences(file, Context.MODE_PRIVATE).edit().apply {
+                    clear(); values.keys().forEach { putString(it, values.getString(it)) }
+                }.commit()
+            }
+        }
+        count
+    }
+
     private fun guessName(source: String): String =
         Uri.parse(source).lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.')
             ?.takeIf { it.isNotBlank() } ?: tr("My playlist")

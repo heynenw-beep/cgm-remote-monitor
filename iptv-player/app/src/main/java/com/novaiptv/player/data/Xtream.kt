@@ -128,6 +128,8 @@ class XtreamClient(private val login: XtreamLogin) {
                 group = vodCats[o.optString("category_id")] ?: tr("Movies"),
                 tvgId = null,
                 type = ContentType.MOVIE,
+                rating = o.optString("rating").replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 },
+                added = o.optString("added").toLongOrNull()?.takeIf { it > 0 }?.times(1000),
             )
         }
 
@@ -142,6 +144,8 @@ class XtreamClient(private val login: XtreamLogin) {
                 group = seriesCats[o.optString("category_id")] ?: tr("Series"),
                 tvgId = null,
                 type = ContentType.SERIES,
+                rating = o.optString("rating").replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 },
+                added = o.optString("last_modified").toLongOrNull()?.takeIf { it > 0 }?.times(1000),
             )
         }
         progress?.invoke(1f, "${out.size} entries")
@@ -223,6 +227,8 @@ object M3uWriter {
             c.logo?.let { append(" tvg-logo=\"").append(it.q()).append('"') }
             append(" group-title=\"").append(c.group.q()).append('"')
             append(" nova-type=\"").append(c.type.name.lowercase()).append('"')
+            c.rating?.let { append(" nova-rating=\"").append(it).append('"') }
+            c.added?.let { append(" nova-added=\"").append(it).append('"') }
             if (c.catchupDays > 0) {
                 append(" catchup=\"").append(c.catchupType ?: "default").append("\" catchup-days=\"").append(c.catchupDays).append('"')
                 c.catchupSource?.let { append(" catchup-source=\"").append(it.q()).append('"') }

@@ -89,6 +89,8 @@ object M3uParser {
                 ?: if (!(attrs["catchup"] ?: attrs["catchup-type"]).isNullOrBlank()) 3 else 0,
             catchupSource = attrs["catchup-source"]?.ifBlank { null },
             timezone = attrs["catchup-tz"]?.ifBlank { null },
+            rating = attrs["nova-rating"]?.toDoubleOrNull(),
+            added = attrs["nova-added"]?.toLongOrNull(),
         )
     }
 

@@ -85,16 +85,17 @@ fun MoviesScreen(vm: AppViewModel) {
     }
     // tr("Recently watched") is the default view once something was watched.
     val filter = chosen ?: if (recent.isNotEmpty()) RECENT else ALL
-    val titles = remember(library, filter, favorites, progress, languages, query, recent) {
+    val sort by vm.movieSort.collectAsState()
+    val titles = remember(library, filter, favorites, progress, languages, query, recent, sort) {
         fun lastWatched(t: MovieTitle) = t.versions.maxOfOrNull { progress[it.key]?.updated ?: 0 } ?: 0
         when {
             query.isNotBlank() -> vm.titlesFor(query, languages)
             filter == RECENT -> recent
-            filter == ALL -> inLanguage
+            filter == ALL -> com.novaiptv.player.data.Sorting.movies(inLanguage, sort, vm::ratingOf)
             filter == CONTINUE -> inLanguage.filter { t -> t.versions.any { progress[it.key]?.inProgress == true } }
                 .sortedByDescending(::lastWatched)
             filter == WATCHLIST -> inLanguage.filter { t -> t.versions.any { it.key in favorites } }
-            else -> inLanguage.filter { t -> t.versions.any { it.group == filter } }
+            else -> com.novaiptv.player.data.Sorting.movies(inLanguage.filter { t -> t.versions.any { it.group == filter } }, sort, vm::ratingOf)
         }
     }
     var selected by remember(titles) { mutableStateOf(titles.firstOrNull()) }
@@ -135,6 +136,7 @@ fun MoviesScreen(vm: AppViewModel) {
                     if (query.isNotBlank()) {
                         item { Chip(tr("Results: {0}", titles.size), true) { } }
                     } else {
+                        item { Chip("⇅ " + sort.label, sort != com.novaiptv.player.data.SortOrder.DEFAULT) { vm.movieSort.value = sort.next() } }
                         if (recent.isNotEmpty()) item { Chip(tr("Récemment regardés"), filter == RECENT) { chosen = RECENT } }
                         item { Chip(tr("Tous"), filter == ALL) { chosen = ALL } }
                         if (progress.values.any { it.inProgress }) item { Chip(tr("En cours"), filter == CONTINUE) { chosen = CONTINUE } }

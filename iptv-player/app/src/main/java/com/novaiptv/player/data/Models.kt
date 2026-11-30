@@ -22,6 +22,9 @@ data class Channel(
     val timezone: String? = null,
     /** Set on a replay item: title of the programme being replayed. */
     val replayOf: String? = null,
+    /** Provider rating out of 10 and date added (ms), when the provider gives them (Xtream API). */
+    val rating: Double? = null,
+    val added: Long? = null,
 ) {
     val hasReplay: Boolean get() = catchupDays > 0 && type == ContentType.LIVE && replayOf == null
 

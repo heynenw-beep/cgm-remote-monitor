@@ -63,6 +63,7 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
             .build()
         return ExoPlayer.Builder(context).setLoadControl(loadControl).build().apply {
             playWhenReady = true
+            applyMaxQuality(this)
             addListener(object : Player.Listener {
                 override fun onPlayerError(error: PlaybackException) = handleLocalError(error)
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -228,6 +229,20 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
 
     val castDeviceName: String?
         get() = castContext?.sessionManager?.currentCastSession?.castDevice?.friendlyName
+
+    /** Maximum video height (0 = automatic), from Settings → Quality. */
+    var maxQuality: Int = 0
+        private set
+
+    fun setMaxQuality(height: Int) {
+        maxQuality = height
+        applyMaxQuality(exoPlayer)
+    }
+
+    private fun applyMaxQuality(p: Player) {
+        val b = p.trackSelectionParameters.buildUpon()
+        p.trackSelectionParameters = (if (maxQuality > 0) b.setMaxVideoSize(Int.MAX_VALUE, maxQuality) else b.clearVideoSizeConstraints()).build()
+    }
 
     /** Picture format and subtitle size chosen in the player options (kept for the session). */
     val pictureFormat = kotlinx.coroutines.flow.MutableStateFlow(PictureFormat.FIT)

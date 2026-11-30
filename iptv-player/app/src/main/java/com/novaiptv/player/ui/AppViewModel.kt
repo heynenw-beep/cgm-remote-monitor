@@ -231,6 +231,45 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Sort order of the movie and series lists (kept while the app runs). */
+    val movieSort = MutableStateFlow(com.novaiptv.player.data.SortOrder.DEFAULT)
+    val seriesSort = MutableStateFlow(com.novaiptv.player.data.SortOrder.DEFAULT)
+
+    fun ratingOf(t: com.novaiptv.player.data.MovieTitle): Double? =
+        t.versions.mapNotNull { it.rating }.maxOrNull() ?: t.versions.firstNotNullOfOrNull { info.value[it.key]?.rating }
+
+    fun sortShows(shows: List<com.novaiptv.player.data.Show>, order: com.novaiptv.player.data.SortOrder) =
+        com.novaiptv.player.data.Sorting.shows(shows, order,
+            yearOf = { s -> Regex("""\b(19|20)\d{2}\b""").find(s.name)?.value?.toInt() },
+            ratingOf = { s -> s.episodes.mapNotNull { it.channel.rating }.maxOrNull() ?: s.infoUrl?.let { info.value[it]?.rating } },
+            addedOf = { s -> s.episodes.mapNotNull { it.channel.added }.maxOrNull() },
+        )
+
+    val maxQuality: StateFlow<Int> = repo.maxQuality.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+    fun setMaxQuality(height: Int) = viewModelScope.launch { repo.setMaxQuality(height) }
+
+    /** Backup & restore (Settings). [onDone] gets a message for the user. */
+    fun exportBackup(write: (String) -> Unit, onDone: (String) -> Unit) = viewModelScope.launch {
+        runCatching { write(repo.exportBackup()) }
+            .onSuccess { onDone(tr("Backup saved. It contains your playlist links: keep it private.")) }
+            .onFailure { onDone(tr("Backup failed: {0}", it.message?.redactCredentials() ?: it.javaClass.simpleName)) }
+    }
+
+    fun importBackup(read: () -> String, onDone: (String) -> Unit) = viewModelScope.launch {
+        runCatching { repo.importBackup(kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { read() }) }
+            .onSuccess {
+                nova.reminders.restore()
+                onDone(tr("{0} settings restored. The app restarts its library.", it))
+                loadAll(forceRefresh = false)
+            }
+            .onFailure { onDone(tr("Restore failed: {0}", it.message?.redactCredentials() ?: it.javaClass.simpleName)) }
+    }
+
+    /** Diagnostics report (Settings → Diagnostics), without credentials. */
+    suspend fun diagnostics(): String = com.novaiptv.player.data.Diagnostics.report(
+        getApplication(), playlists.value, _library.value, playback,
+    )
+
     fun resetFeatures() = viewModelScope.launch { repo.resetFeatures(); loadExtras(false) }
 
     /** Bumped whenever the program guide is (re)loaded, so screens recompose. */
@@ -454,6 +493,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { repo.dns.collect { (c, url) -> com.novaiptv.player.data.Net.configure(c, url) } }
         // Apply the saved buffer (and later changes) to the player.
         viewModelScope.launch { repo.bufferSeconds.collect { playback.setBufferSeconds(it) } }
+        viewModelScope.launch { repo.maxQuality.collect { playback.setMaxQuality(it) } }
         viewModelScope.launch { repo.castSettings.collect { playback.castSettings = it } }
         loadAll(forceRefresh = false)
     }

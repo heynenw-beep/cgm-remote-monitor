@@ -16,6 +16,7 @@ import com.novaiptv.player.playback.PlaybackManager
 class NovaApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
+        com.novaiptv.player.data.CrashLog.install(this)
         com.novaiptv.player.i18n.I18n.load(this)
     }
 

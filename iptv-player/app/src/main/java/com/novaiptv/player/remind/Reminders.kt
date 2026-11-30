@@ -63,6 +63,7 @@ class Reminders(private val context: Context) {
 
     /** After a reboot alarms are gone: schedule the future ones again and forget the past ones. */
     fun restore() {
+        _items.value = load()
         val now = System.currentTimeMillis()
         val future = _items.value.filter { it.start > now }
         save(future)

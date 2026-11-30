@@ -135,6 +135,8 @@ fun SettingsScreen(vm: AppViewModel) {
                 Spacer(Modifier.height(28.dp))
                 BufferSettings(vm)
                 Spacer(Modifier.height(28.dp))
+                QualitySection(vm)
+                Spacer(Modifier.height(28.dp))
                 if (vm.on(com.novaiptv.player.data.Feature.CHROMECAST)) {
                     CastSettingsSection(vm)
                     Spacer(Modifier.height(28.dp))
@@ -142,6 +144,10 @@ fun SettingsScreen(vm: AppViewModel) {
                 DnsSection(vm)
                 Spacer(Modifier.height(28.dp))
                 StorageSettings(vm)
+                Spacer(Modifier.height(28.dp))
+                BackupSection(vm)
+                Spacer(Modifier.height(28.dp))
+                DiagnosticsSection(vm)
                 Spacer(Modifier.height(20.dp))
                 Text(
                     tr("Only add playlists you have the right to watch. IPTV Unlocked is a player: it does not provide any channels."),

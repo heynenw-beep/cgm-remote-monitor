@@ -183,9 +183,14 @@ fun SeriesScreen(vm: AppViewModel) {
                     }
                     VSpace(18.dp)
                 }
-                SectionTitle(tr("Toutes les séries"))
+                val sort by vm.seriesSort.collectAsState()
+                val sortedShows = remember(shows, sort) { vm.sortShows(shows, sort) }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    SectionTitle(tr("Toutes les séries"))
+                    Chip("⇅ " + sort.label, sort != com.novaiptv.player.data.SortOrder.DEFAULT) { vm.seriesSort.value = sort.next() }
+                }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(end = 36.dp, top = 8.dp, bottom = 8.dp)) {
-                    items(shows, key = { it.name }) { s ->
+                    items(sortedShows, key = { it.name }) { s ->
                         ShowCard(s, (screenH * 0.32f).coerceIn(140.dp, 200.dp)) { showName = s.name }
                     }
                 }
