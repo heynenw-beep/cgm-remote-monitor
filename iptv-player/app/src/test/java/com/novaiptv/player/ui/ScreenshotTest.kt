@@ -121,6 +121,36 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/10_settings_features.png")
     }
 
+    @Test fun settingsFeaturesBonus() {
+        compose.setContent { NovaTheme { SettingsScreen(vm) } }
+        compose.waitForIdle()
+        compose.onNodeWithText(com.novaiptv.player.i18n.tr("External player")).performScrollTo()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/23_settings_features_bonus.png")
+    }
+
+    @Test fun playerOptions() {
+        val bonus = listOf(com.novaiptv.player.data.Feature.SPEED, com.novaiptv.player.data.Feature.SLEEP_TIMER,
+            com.novaiptv.player.data.Feature.STREAM_INFO, com.novaiptv.player.data.Feature.EXTERNAL_PLAYER)
+        val repo = ApplicationProvider.getApplicationContext<NovaApp>().repository
+        kotlinx.coroutines.runBlocking { bonus.forEach { repo.setFeature(it, true) } }
+        try {
+            val movie = vm.library.value.movies.first()
+            shoot("24_player_options") { com.novaiptv.player.ui.screens.PlayerOptionsDialog(vm, movie, null) { } }
+        } finally {
+            kotlinx.coroutines.runBlocking { repo.resetFeatures() }
+        }
+    }
+
+    @Test fun programmeActions() {
+        val ch = vm.library.value.live.first()
+        val t = System.currentTimeMillis() + 3_600_000
+        vm.askProgramme(ch, com.novaiptv.player.data.Programme(t, t + 3_000_000, "Champions Night",
+            "Live football: the evening's big match with pre-game analysis."))
+        shoot("25_programme_actions") { com.novaiptv.player.ui.screens.ProgrammeDialog(vm) }
+        vm.askProgramme(null, null)
+    }
+
     @Test fun recordings() {
         val app = ApplicationProvider.getApplicationContext<NovaApp>()
         val ch = vm.library.value.live.first()

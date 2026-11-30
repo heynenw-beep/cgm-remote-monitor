@@ -14,6 +14,9 @@
   "+ Watchlist": {
     "fr": "+ Ma liste"
   },
+  "0.5× to 2× for movies and episodes.": {
+    "fr": "De 0,5× à 2× pour les films et les épisodes."
+  },
   "10-bit or DivX files).": {
     "fr": "10 bits ou DivX)."
   },
@@ -25,6 +28,12 @@
   },
   "A black screen with sound when casting means the Chromecast can't decode the video (often H.265/HEVC, ": {
     "fr": "Un écran noir avec le son au cast signifie que le Chromecast ne sait pas décoder la vidéo (souvent H.265/HEVC, "
+  },
+  "A disabled feature is hidden and does no background work.": {
+    "fr": "Une fonction désactivée est masquée et ne travaille pas en arrière-plan."
+  },
+  "A notification when a programme chosen in the guide starts.": {
+    "fr": "Une notification quand un programme choisi dans le guide commence."
   },
   "About & privacy": {
     "fr": "À propos & confidentialité"
@@ -46,6 +55,9 @@
   },
   "Add to favorites": {
     "fr": "Ajouter aux favoris"
+  },
+  "After 3 hours without touching the remote, pauses until you confirm.": {
+    "fr": "Après 3 heures sans toucher la télécommande, met en pause jusqu'à confirmation."
   },
   "Ajouter": {
     "en": "Add"
@@ -77,8 +89,17 @@
   "Annuler": {
     "en": "Cancel"
   },
+  "Are you still watching?": {
+    "fr": "Êtes-vous toujours là ?"
+  },
   "Asks the provider for a converted .m3u8 stream instead of the original file. Fixes black screens only ": {
     "fr": "Demande au fournisseur un flux .m3u8 converti au lieu du fichier d'origine. Corrige l'écran noir seulement "
+  },
+  "Audio": {
+    "fr": "Audio"
+  },
+  "Audio & subtitles": {
+    "fr": "Audio et sous-titres"
   },
   "Audio is DTS / TrueHD: Chromecast plays the picture without sound.": {
     "fr": "Le son est en DTS / TrueHD : le Chromecast affiche l'image sans le son."
@@ -95,8 +116,17 @@
   "Back": {
     "fr": "Retour"
   },
+  "Back 10 seconds": {
+    "fr": "Reculer de 10 secondes"
+  },
+  "Back to default settings": {
+    "fr": "Revenir aux réglages par défaut"
+  },
   "Bibliothèque d'avatars": {
     "en": "Avatar library"
+  },
+  "Bonus": {
+    "fr": "Bonus"
   },
   "Buffer gauge": {
     "fr": "Jauge de buffer"
@@ -106,6 +136,9 @@
   },
   "Cancel": {
     "fr": "Annuler"
+  },
+  "Cancel the reminder": {
+    "fr": "Annuler le rappel"
   },
   "Cancelled": {
     "fr": "Annulé"
@@ -170,6 +203,9 @@
   "Choisissez un profil à modifier": {
     "en": "Choose a profile to edit"
   },
+  "Choose the audio language and the subtitles in the player.": {
+    "fr": "Choisissez la langue audio et les sous-titres dans le lecteur."
+  },
   "Chromecast there and the TV shows this device's screen. ": {
     "fr": "Chromecast et la TV affiche l'écran de cet appareil. "
   },
@@ -179,6 +215,9 @@
   "Clear search": {
     "fr": "Effacer la recherche"
   },
+  "Close": {
+    "fr": "Fermer"
+  },
   "Code PIN activé": {
     "en": "PIN code on"
   },
@@ -187,6 +226,9 @@
   },
   "Connecting…": {
     "fr": "Connexion…"
+  },
+  "Continue watching": {
+    "fr": "Continuer à regarder"
   },
   "Couleur": {
     "en": "Colour"
@@ -257,8 +299,14 @@
   "Entrez le code à 4 chiffres": {
     "en": "Enter the 4-digit code"
   },
+  "Essential": {
+    "fr": "Essentielles"
+  },
   "Everything is on. Switch off what you don't use to make the app lighter and faster: ": {
     "fr": "Tout est activé. Désactivez ce que vous n'utilisez pas pour une app plus légère et plus rapide : "
+  },
+  "External player": {
+    "fr": "Lecteur externe"
   },
   "FAVORIS / REPRISES": {
     "en": "FAVORITES / RESUME"
@@ -302,11 +350,23 @@
   "Files are saved in {0}. Your provider may allow only one connection: ": {
     "fr": "Les fichiers sont enregistrés dans {0}. Votre fournisseur n'autorise peut-être qu'une connexion : "
   },
+  "Fill": {
+    "fr": "Remplir"
+  },
   "Films favoris": {
     "en": "Favorite movies"
   },
   "Finds missing channel logos in the iptv-org directory.": {
     "fr": "Trouve les logos manquants dans l'annuaire iptv-org."
+  },
+  "Fit": {
+    "fr": "Ajuster"
+  },
+  "Fit, fill or stretch the picture.": {
+    "fr": "Ajuster, remplir ou étirer l'image."
+  },
+  "Forward 10 seconds": {
+    "fr": "Avancer de 10 secondes"
   },
   "Full screen": {
     "fr": "Plein écran"
@@ -316,6 +376,9 @@
   },
   "Home": {
     "fr": "Accueil"
+  },
+  "Images": {
+    "fr": "Images"
   },
   "Interrupted (device restarted)": {
     "fr": "Interrompu (appareil redémarré)"
@@ -331,6 +394,9 @@
   },
   "Language of the app": {
     "fr": "Langue de l'application"
+  },
+  "Large": {
+    "fr": "Grand"
   },
   "Live TV": {
     "fr": "TV en direct"
@@ -377,6 +443,9 @@
   "Masque les contenus pour adultes (+18, XXX…)": {
     "en": "Hides adult content (18+, XXX…)"
   },
+  "Medium": {
+    "fr": "Moyen"
+  },
   "Merge duplicate films": {
     "fr": "Regrouper les films en double"
   },
@@ -403,6 +472,9 @@
   },
   "Modifier le profil": {
     "en": "Edit profile"
+  },
+  "Movie & series details": {
+    "fr": "Fiches films et séries"
   },
   "Movie categories": {
     "fr": "Catégories films"
@@ -437,6 +509,12 @@
   "Next channel": {
     "fr": "Chaîne suivante"
   },
+  "Next episode": {
+    "fr": "Épisode suivant"
+  },
+  "Next episode in {0} s": {
+    "fr": "Épisode suivant dans {0} s"
+  },
   "No": {
     "fr": "Non"
   },
@@ -464,6 +542,9 @@
   "No movie matches “{0}” in the selected languages.": {
     "fr": "Aucun film ne correspond à « {0} » dans les langues choisies."
   },
+  "No other video player is installed.": {
+    "fr": "Aucun autre lecteur vidéo n'est installé."
+  },
   "No playlist yet.": {
     "fr": "Aucune playlist pour l'instant."
   },
@@ -481,6 +562,9 @@
   },
   "Not a valid M3U playlist": {
     "fr": "Ce n'est pas une playlist M3U valide"
+  },
+  "Not available while casting or loading.": {
+    "fr": "Indisponible pendant le cast ou le chargement."
   },
   "Not downloaded yet": {
     "fr": "Pas encore téléchargée"
@@ -512,17 +596,35 @@
   "Now Playing": {
     "fr": "En cours de lecture"
   },
+  "Off": {
+    "fr": "Désactivé"
+  },
+  "Off by default: switch on what you want, the screens stay simple otherwise.": {
+    "fr": "Désactivées par défaut : activez ce que vous voulez, sinon les écrans restent simples."
+  },
+  "On by default: what you use every day.": {
+    "fr": "Activées par défaut : ce que vous utilisez au quotidien."
+  },
   "Only add playlists you have the right to watch. Nova IPTV is a player: it does not provide any channels.": {
     "fr": "N'ajoutez que des playlists que vous avez le droit de regarder. Nova IPTV est un lecteur : il ne fournit aucune chaîne."
   },
   "Only {0} is searched. Check the language filter too.": {
     "fr": "La recherche se limite à {0}. Vérifiez aussi le filtre de langue."
   },
+  "Open a stream in VLC, MX Player or another installed player.": {
+    "fr": "Ouvrir un flux dans VLC, MX Player ou un autre lecteur installé."
+  },
   "Open file": {
     "fr": "Ouvrir un fichier"
   },
+  "Open in another player": {
+    "fr": "Ouvrir dans un autre lecteur"
+  },
   "Open-source components: AndroidX Media3, OkHttp, Coil (Apache 2.0), Inter font (SIL OFL), iptv-org data.": {
     "fr": "Composants open source : AndroidX Media3, OkHttp, Coil (Apache 2.0), police Inter (SIL OFL), données iptv-org."
+  },
+  "Options": {
+    "fr": "Options"
   },
   "Other versions of this film": {
     "fr": "Autres versions de ce film"
@@ -539,8 +641,17 @@
   "Personnage": {
     "en": "Character"
   },
+  "Picture format": {
+    "fr": "Format d'image"
+  },
+  "Picture-in-picture": {
+    "fr": "Image dans l'image"
+  },
   "Play": {
     "fr": "Lecture"
+  },
+  "Play now": {
+    "fr": "Lire maintenant"
   },
   "Play on this device": {
     "fr": "Lire sur cet appareil"
@@ -551,11 +662,23 @@
   "Playback buffer": {
     "fr": "Buffer de lecture"
   },
+  "Playback speed": {
+    "fr": "Vitesse de lecture"
+  },
+  "Playback stops in {0} min.": {
+    "fr": "La lecture s'arrête dans {0} min."
+  },
+  "Playback was paused to save data.": {
+    "fr": "La lecture a été mise en pause pour économiser des données."
+  },
   "Playing now": {
     "fr": "En cours"
   },
   "Playlists, profiles, favorites, history and recordings stay on this device.": {
     "fr": "Playlists, profils, favoris, historique et enregistrements restent sur cet appareil."
+  },
+  "Plays the next episode after a 10-second countdown.": {
+    "fr": "Lance l'épisode suivant après un compte à rebours de 10 secondes."
   },
   "Plays the selected channel in the preview panel (otherwise opens full screen).": {
     "fr": "Lance la chaîne choisie dans l'aperçu (sinon en plein écran)."
@@ -586,6 +709,9 @@
   },
   "Profile": {
     "fr": "Profil"
+  },
+  "Programme reminders": {
+    "fr": "Rappels de programme"
   },
   "Progress panel for playlists, guide and logo downloads.": {
     "fr": "Panneau de progression des playlists, du guide et des logos."
@@ -659,6 +785,12 @@
   "Remembers the last movies and episodes.": {
     "fr": "Mémorise les derniers films et épisodes."
   },
+  "Remind me": {
+    "fr": "Me le rappeler"
+  },
+  "Reminder set": {
+    "fr": "Rappel programmé"
+  },
   "Remove from favorites": {
     "fr": "Retirer des favoris"
   },
@@ -670,6 +802,9 @@
   },
   "Reprendre": {
     "en": "Resume"
+  },
+  "Resolution, codecs and bitrate in the player.": {
+    "fr": "Résolution, codecs et débit dans le lecteur."
   },
   "Results ({0})": {
     "fr": "Résultats ({0})"
@@ -737,11 +872,35 @@
   "Shows one film with its language / quality versions.": {
     "fr": "Affiche un seul film avec ses versions (langue, qualité)."
   },
+  "Sleep timer": {
+    "fr": "Minuteur de veille"
+  },
+  "Small": {
+    "fr": "Petit"
+  },
   "Speeds vary from one test to the next; run it 2–3 times before deciding. Playback was stopped during the test.": {
     "fr": "Les débits varient d'un test à l'autre : lancez-le 2 ou 3 fois avant de choisir. La lecture a été arrêtée pendant le test."
   },
   "Start over": {
     "fr": "Reprendre au début"
+  },
+  "Starts soon on {0}": {
+    "fr": "Commence bientôt sur {0}"
+  },
+  "Stereo": {
+    "fr": "Stéréo"
+  },
+  "Stops playback after 15, 30, 60 or 90 minutes.": {
+    "fr": "Arrête la lecture après 15, 30, 60 ou 90 minutes."
+  },
+  "Stream info": {
+    "fr": "Infos du flux"
+  },
+  "Stretch": {
+    "fr": "Étirer"
+  },
+  "Subtitles": {
+    "fr": "Sous-titres"
   },
   "Suggestions": {
     "en": "Suggestions"
@@ -788,11 +947,17 @@
   "The provider returned an empty channel list": {
     "fr": "Le fournisseur a renvoyé une liste vide"
   },
+  "The video keeps playing in a small window when you leave the app (phones and tablets).": {
+    "fr": "La vidéo continue dans une petite fenêtre quand vous quittez l'app (téléphones et tablettes)."
+  },
   "This device": {
     "fr": "Cet appareil"
   },
   "This server does not look like an Xtream Codes panel": {
     "fr": "Ce serveur ne semble pas être un panel Xtream Codes"
+  },
+  "This stream has no subtitles.": {
+    "fr": "Ce flux n'a pas de sous-titres."
   },
   "This video won't play correctly on “{0}”": {
     "fr": "Cette vidéo ne passera pas correctement sur « {0} »"
@@ -805,6 +970,9 @@
   },
   "Toutes les séries": {
     "en": "All shows"
+  },
+  "Track {0}": {
+    "fr": "Piste {0}"
   },
   "Try HLS version": {
     "fr": "Essayer la version HLS"
@@ -938,6 +1106,9 @@
   },
   "{0} left": {
     "fr": "{0} restantes"
+  },
+  "{0} min": {
+    "fr": "{0} min"
   },
   "{0} of {1} logos saved for offline use": {
     "fr": "{0} logos sur {1} enregistrés pour le hors-ligne"

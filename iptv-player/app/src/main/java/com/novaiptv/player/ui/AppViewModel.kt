@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -216,6 +217,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // Turning on a background feature (guide, logos) starts its work right away.
         if (enabled) loadExtras(false)
     }
+
+    init {
+        // Sleep timer (bonus): pause playback when the time is up, wherever the user is in the app.
+        viewModelScope.launch {
+            playback.sleepAt.collectLatest { at ->
+                if (at != null) {
+                    kotlinx.coroutines.delay((at - System.currentTimeMillis()).coerceAtLeast(0))
+                    playback.player.value.pause()
+                    playback.sleepAt.value = null
+                }
+            }
+        }
+    }
+
+    fun resetFeatures() = viewModelScope.launch { repo.resetFeatures(); loadExtras(false) }
 
     /** Bumped whenever the program guide is (re)loaded, so screens recompose. */
     private val _epgVersion = MutableStateFlow(0)
@@ -668,6 +684,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         navigate(Route.Player)
     }
 
+    /** Next episode of the series being played (the queue holds the show's episodes in order), or null. */
+    fun nextEpisode(): Channel? {
+        val current = playback.nowPlaying.value ?: return null
+        if (current.type != ContentType.SERIES) return null
+        val i = queue.indexOfFirst { it.key == current.key }
+        return if (i >= 0) queue.getOrNull(i + 1) else null
+    }
+
+    /** Plays another item of the current queue (next episode), from the start. */
+    fun playQueued(channel: Channel) {
+        playback.play(channel)
+        viewModelScope.launch { repo.setLastPlayed(channel.key) }
+        remember(channel)
+    }
+
+    /** Picture-in-picture: set by the activity; [pipLauncher] is null where PiP is not available. */
+    val inPip = MutableStateFlow(false)
+    var pipLauncher: (() -> Unit)? = null
+
     fun zap(step: Int) {
         val current = playback.nowPlaying.value ?: return
         if (queue.isEmpty()) return
@@ -776,6 +811,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val recordTarget: StateFlow<Channel?> = _recordTarget.asStateFlow()
 
     fun askRecord(channel: Channel?) { _recordTarget.value = channel }
+
+    // ---- Programme reminders and the programme action dialog ----
+    private val reminderStore = nova.reminders
+    val reminders = reminderStore.items
+
+    /** Programme of the guide whose actions (remind / record) are shown. */
+    private val _programmeTarget = MutableStateFlow<Pair<Channel, com.novaiptv.player.data.Programme>?>(null)
+    val programmeTarget: StateFlow<Pair<Channel, com.novaiptv.player.data.Programme>?> = _programmeTarget.asStateFlow()
+
+    fun askProgramme(channel: Channel?, programme: com.novaiptv.player.data.Programme?) {
+        _programmeTarget.value = if (channel != null && programme != null) channel to programme else null
+    }
+
+    fun hasReminder(channel: Channel, programme: com.novaiptv.player.data.Programme) = reminderStore.isSet(channel.key, programme.start)
+
+    fun toggleReminder(channel: Channel, programme: com.novaiptv.player.data.Programme): Boolean =
+        reminderStore.toggle(com.novaiptv.player.remind.Reminder(channel.key, channel.name, programme.title, programme.start))
+
+    /** Opens a channel by its key (reminder notification), waiting for the playlists to be loaded. */
+    fun playByKey(key: String) = viewModelScope.launch {
+        val channel = kotlinx.coroutines.withTimeoutOrNull(60_000) {
+            _library.first { lib -> lib.channels.any { it.key == key } }.channels.first { it.key == key }
+        } ?: return@launch
+        play(channel)
+    }
 
     /** Records [channel] now: until the end of the current programme, for [minutes], or until stopped. */
     fun recordNow(channel: Channel, minutes: Int?, untilProgrammeEnd: Boolean) {

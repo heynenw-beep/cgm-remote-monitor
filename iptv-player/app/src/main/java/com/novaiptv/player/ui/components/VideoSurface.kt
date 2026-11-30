@@ -21,7 +21,13 @@ import kotlinx.coroutines.delay
 /** Bare video surface (our own Compose controls are drawn on top). */
 @OptIn(UnstableApi::class)
 @Composable
-fun VideoSurface(player: Player, modifier: Modifier = Modifier, zoom: Boolean = false) {
+fun VideoSurface(
+    player: Player,
+    modifier: Modifier = Modifier,
+    zoom: Boolean = false,
+    format: com.novaiptv.player.playback.PictureFormat = com.novaiptv.player.playback.PictureFormat.FIT,
+    subtitleScale: Float = 1f,
+) {
     AndroidView(
         factory = { ctx ->
             PlayerView(ctx).apply {
@@ -33,7 +39,12 @@ fun VideoSurface(player: Player, modifier: Modifier = Modifier, zoom: Boolean = 
         },
         update = {
             it.player = player
-            it.resizeMode = if (zoom) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
+            it.resizeMode = when {
+                zoom || format == com.novaiptv.player.playback.PictureFormat.FILL -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                format == com.novaiptv.player.playback.PictureFormat.STRETCH -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+                else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+            }
+            it.subtitleView?.setFractionalTextSize(androidx.media3.ui.SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * subtitleScale)
         },
         onRelease = { it.player = null },
         modifier = modifier,
@@ -48,6 +59,8 @@ class PlayerUiState(
     val isLive: Boolean,
     /** Milliseconds of media loaded ahead of the playback position. */
     val buffered: Long,
+    /** The movie / episode reached its end. */
+    val ended: Boolean = false,
 )
 
 /** Observes a Player and refreshes position twice per second. */
@@ -76,7 +89,7 @@ fun rememberPlayerUiState(player: Player): PlayerUiState {
             delay(500)
         }
     }
-    return PlayerUiState(isPlaying, state == Player.STATE_BUFFERING, position, duration, live, buffered)
+    return PlayerUiState(isPlaying, state == Player.STATE_BUFFERING, position, duration, live, buffered, state == Player.STATE_ENDED)
 }
 
 /** Keeps the screen awake while this composable is shown. */

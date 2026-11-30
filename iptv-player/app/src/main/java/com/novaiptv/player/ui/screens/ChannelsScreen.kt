@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.FiberManualRecord
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.History
 import com.novaiptv.player.data.Feature
 import androidx.compose.material.icons.rounded.Fullscreen
@@ -363,20 +364,25 @@ private fun PreviewPanel(
             VSpace(12.dp)
             Text(tr("Up Next"), style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
             val canRecord = vm.on(Feature.RECORDINGS) && channel.type == ContentType.LIVE
+            val canRemind = vm.on(Feature.REMINDERS) && channel.type == ContentType.LIVE
             vm.recordings.collectAsState().value
+            vm.reminders.collectAsState().value
             next.forEach { p ->
-                if (canRecord) {
-                    // Select an upcoming programme to schedule (or see) its recording.
-                    val scheduled = vm.isScheduled(channel, p)
-                    FocusSurface({ if (!scheduled) vm.scheduleRecording(channel, p) }, Modifier.fillMaxWidth().padding(top = 2.dp),
+                if (canRecord || canRemind) {
+                    // Select an upcoming programme: reminder and / or recording.
+                    val scheduled = canRecord && vm.isScheduled(channel, p)
+                    val reminded = canRemind && vm.hasReminder(channel, p)
+                    FocusSurface({ vm.askProgramme(channel, p) }, Modifier.fillMaxWidth().padding(top = 2.dp),
                         RoundedCornerShape(8.dp), color = Color.Transparent, focusedColor = Nova.Card, focusScale = Nova.FOCUS_SCALE,
-                        contentDescription = tr("Record {0}", p.title)) {
+                        contentDescription = p.title) {
                         Row(Modifier.padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("${formatTime(p.start)} - ", style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground)
                             Text(p.title, style = MaterialTheme.typography.bodyMedium, color = Nova.Foreground, maxLines = 1,
                                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            Icon(Icons.Rounded.FiberManualRecord, if (scheduled) tr("Recording scheduled") else tr("Schedule recording"),
-                                tint = if (scheduled) Nova.Live else Nova.Subtle, modifier = Modifier.size(14.dp))
+                            if (reminded) Icon(Icons.Rounded.NotificationsActive, tr("Reminder set"), tint = Nova.Accent,
+                                modifier = Modifier.padding(start = 4.dp).size(14.dp))
+                            if (scheduled) Icon(Icons.Rounded.FiberManualRecord, tr("Recording scheduled"), tint = Nova.Live,
+                                modifier = Modifier.padding(start = 4.dp).size(14.dp))
                         }
                     }
                 } else Row(Modifier.padding(top = 4.dp)) {

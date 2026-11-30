@@ -1,4 +1,13 @@
-# Feature gap vs MyIPTV (my-iptv.app/fr/features, read 30 Nov 2026)
+# Feature gap vs MyIPTV
+
+Since 1.4.0 the options are split in Settings → Features: **Essential** (on by default) and **Bonus** (off by default).
+Essential: sections, favorites, guide, replay, reminders, live preview, logos, details, merged films, history, next
+episode, language filter, audio & subtitles, picture format, Chromecast, loading gauges.
+Bonus: radio, recordings, sleep timer, "still watching?", speed, stream info, picture-in-picture, external player,
+buffer gauge, voice search.
+Next candidates: Stalker portal, backup & restore, diagnostics, sort options, timeshift, multiview.
+
+# (my-iptv.app/fr/features, read 30 Nov 2026)
 
 Legend: ✅ we have it · 🟡 partial · ❌ missing · — not relevant for a local app without accounts.
 Priority: P1 = quick win / expected by users, P2 = valuable, P3 = later / port only.
@@ -7,19 +16,19 @@ Priority: P1 = quick win / expected by users, P2 = valuable, P3 = later / port o
 | Feature | Nova | Priority |
 |---|---|---|
 | Multiview (up to 9 channels on one screen) | ❌ | P2 (2–4 on TV boxes; provider connection limit) |
-| Audio / subtitle track choice + subtitle style | ❌ | **P1** |
-| Picture-in-picture | ❌ | **P1** (phones; Android TV supports PiP too) |
-| "Are you still watching?" after 3 h | ❌ | P1 |
-| Sleep timer | ❌ | **P1** |
+| Audio / subtitle track choice + subtitle style | ✅ 1.4.0 | **P1** |
+| Picture-in-picture | ✅ 1.4.0 | **P1** (phones; Android TV supports PiP too) |
+| "Are you still watching?" after 3 h | ✅ 1.4.0 | P1 |
+| Sleep timer | ✅ 1.4.0 | **P1** |
 | Quality preference / adaptive bitrate cap | 🟡 ABR automatic, no cap | P2 |
-| Playback speed 0.5–2× | ❌ | P2 |
-| Instant replay −10 s / +10 s | 🟡 seek bar only | P1 |
-| Aspect ratio (fit / fill / stretch / 4:3 / 16:9) | 🟡 fit only | **P1** |
+| Playback speed 0.5–2× | ✅ 1.4.0 | P2 |
+| Instant replay −10 s / +10 s | ✅ 1.4.0 | P1 |
+| Aspect ratio (fit / fill / stretch / 4:3 / 16:9) | ✅ 1.4.0 | **P1** |
 | Brightness / contrast / saturation | ❌ | P3 |
 | Night mode (dynamic range compression) | ❌ | P2 |
 | Audio only | 🟡 radio only | P2 |
 | Chapters | ❌ | P3 |
-| Stream info (codec, bitrate, resolution) | 🟡 used in Cast check, not shown | P1 |
+| Stream info (codec, bitrate, resolution) | ✅ 1.4.0 | P1 |
 
 ## Live TV & guide
 | Feature | Nova | Priority |
@@ -27,7 +36,7 @@ Priority: P1 = quick win / expected by users, P2 = valuable, P3 = later / port o
 | EPG up to 8 days | ✅ | — |
 | Catch-up / restart | ✅ | — |
 | Timeshift (pause live, resume) | ❌ | P2 (local buffer, reuse recording code) |
-| Programme reminders | ❌ (recordings only) | **P1** |
+| Programme reminders | ✅ 1.4.0 | **P1** |
 | Zapping inside the player | ✅ | — |
 | Search inside the guide | ❌ | P2 |
 | Short zapping list | 🟡 favorites | — |
@@ -42,7 +51,7 @@ Priority: P1 = quick win / expected by users, P2 = valuable, P3 = later / port o
 | Rich pages (plot, cast, posters) | 🟡 provider only (TMDB would need an API key + attribution) | P2 |
 | Person pages | ❌ | P3 |
 | Watch later | ✅ watchlist | — |
-| Auto next episode | 🟡 next-episode button | P1 (countdown) |
+| Auto next episode | ✅ 1.4.0 | P1 (countdown) |
 | Skip intro | ❌ | P3 (needs detection data) |
 | Trailers | 🟡 provider field read, no button | P2 |
 | Series follow + new-episode alert | ❌ | P2 |
@@ -81,7 +90,7 @@ Priority: P1 = quick win / expected by users, P2 = valuable, P3 = later / port o
 | 30 UI languages | 🟡 14 | P3 |
 | Diagnostics screen | ❌ | P1 |
 | Backup & restore of settings | ❌ | **P1** (format already shared, PORTING §4) |
-| Open in external player (VLC, MX…) | ❌ | P1 |
+| Open in external player (VLC, MX…) | ✅ 1.4.0 | P1 |
 | Network shares SMB / WebDAV | ❌ | P3 |
 
 ## Apple-only extras (keep for the iOS / tvOS port)

@@ -229,8 +229,31 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
     val castDeviceName: String?
         get() = castContext?.sessionManager?.currentCastSession?.castDevice?.friendlyName
 
+    /** Picture format and subtitle size chosen in the player options (kept for the session). */
+    val pictureFormat = kotlinx.coroutines.flow.MutableStateFlow(PictureFormat.FIT)
+    val subtitleScale = kotlinx.coroutines.flow.MutableStateFlow(1f)
+
+    /** Time at which the sleep timer stops playback, or null. */
+    val sleepAt = kotlinx.coroutines.flow.MutableStateFlow<Long?>(null)
+
+    fun setSleepMinutes(minutes: Int?) {
+        sleepAt.value = minutes?.let { System.currentTimeMillis() + it * 60_000L }
+    }
+
+    /** Playback speed (movies and episodes); live channels always play at 1×. */
+    fun setSpeed(speed: Float) {
+        _player.value.setPlaybackSpeed(speed)
+    }
+
+    val speed: Float get() = _player.value.playbackParameters.speed
+
+    /** Resolution, codecs and bitrate of what is playing locally, or "" when casting / unknown. */
+    val streamInfo: String
+        get() = if (_player.value !== exoPlayer) "" else PlayerExtras.streamInfo(exoPlayer.videoFormat, exoPlayer.audioFormat)
+
     fun play(channel: Channel, startPositionMs: Long = 0) {
         ensureService()
+        if (channel.isVod.not()) runCatching { _player.value.setPlaybackSpeed(1f) }
         _nowPlaying.value = channel
         _error.value = null
         triedHlsFallback = false

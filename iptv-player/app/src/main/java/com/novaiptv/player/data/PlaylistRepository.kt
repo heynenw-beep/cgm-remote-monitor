@@ -119,17 +119,28 @@ class PlaylistRepository(private val context: Context) {
     }
 
     private val disabledFeaturesKey = stringSetPreferencesKey("disabled_features")
+    private val enabledExtrasKey = stringSetPreferencesKey("enabled_extras")
 
-    /** Features the user switched off (everything is on by default). */
+    /** Features that are off: essentials switched off by the user + bonus features not switched on. */
     val disabledFeatures: Flow<Set<Feature>> = context.store.data.map { prefs ->
-        prefs[disabledFeaturesKey].orEmpty().mapNotNull { runCatching { Feature.valueOf(it) }.getOrNull() }.toSet()
+        Feature.disabled(prefs[disabledFeaturesKey].orEmpty(), prefs[enabledExtrasKey].orEmpty())
     }
 
     suspend fun setFeature(feature: Feature, enabled: Boolean) {
         context.store.edit {
-            val current = it[disabledFeaturesKey].orEmpty()
-            it[disabledFeaturesKey] = if (enabled) current - feature.name else current + feature.name
+            if (feature.essential) {
+                val current = it[disabledFeaturesKey].orEmpty()
+                it[disabledFeaturesKey] = if (enabled) current - feature.name else current + feature.name
+            } else {
+                val current = it[enabledExtrasKey].orEmpty()
+                it[enabledExtrasKey] = if (enabled) current + feature.name else current - feature.name
+            }
         }
+    }
+
+    /** Back to the defaults: every essential feature on, every bonus feature off. */
+    suspend fun resetFeatures() {
+        context.store.edit { it.remove(disabledFeaturesKey); it.remove(enabledExtrasKey) }
     }
 
     private val dnsKey = stringPreferencesKey("dns")

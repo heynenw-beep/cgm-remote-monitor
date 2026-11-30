@@ -14,8 +14,8 @@ android {
         applicationId = "com.novaiptv.player"
         minSdk = 24
         targetSdk = 36
-        versionCode = 16
-        versionName = "1.3.0"
+        versionCode = 17
+        versionName = "1.4.0"
     }
 
     // Store signing: keystore.properties (local, never committed) or NOVA_* environment variables (CI secrets).

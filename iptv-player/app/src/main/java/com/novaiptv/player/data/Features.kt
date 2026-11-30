@@ -3,30 +3,62 @@ package com.novaiptv.player.data
 import com.novaiptv.player.i18n.tr
 
 /**
- * Optional features. All are on by default; each can be switched off in Settings → Features to make
- * the app lighter: a disabled feature is hidden and does no background work.
+ * Optional features, in two tiers:
+ * - **essential**: on by default, what most people use every day;
+ * - **bonus**: off by default, available in Settings → Features for those who want them.
+ * A disabled feature is hidden and does no background work.
  */
-enum class Feature(private val titleKey: String, private val descriptionKey: String, private val sectionKey: String) {
-    MOVIES("Movies", "Movies section.", "Sections"),
-    SERIES("TV Shows", "TV shows section.", "Sections"),
-    RADIO("Radio", "Radio section.", "Sections"),
-    FAVORITES("Favorites", "Favorites, watchlist and the star buttons.", "Sections"),
-    RECORDINGS("Recordings", "Record live TV now or schedule recordings from the TV guide.", "TV"),
-    REPLAY("Replay", "Watch past programmes and restart the current one on channels that offer it.", "TV"),
-    EPG("TV guide (EPG)", "Downloads the programme guide: now / next, progress bars, replay by programme.", "TV"),
-    LIVE_PREVIEW("Live preview", "Plays the selected channel in the preview panel (otherwise opens full screen).", "TV"),
-    LOGO_LOOKUP("Missing logos lookup", "Finds missing channel logos in the iptv-org directory.", "Images"),
-    LOGO_CACHE("Logo pre-download", "Downloads all channel logos in the background for instant display.", "Images"),
-    MOVIE_INFO("Movie & series details", "Plot, cast, rating and backdrops from the provider.", "Movies & series"),
-    MERGE_VERSIONS("Merge duplicate films", "Shows one film with its language / quality versions.", "Movies & series"),
-    HISTORY("Recently watched", "Remembers the last movies and episodes.", "Movies & series"),
-    LANGUAGE_FILTER("Language filter", "FR / EN / ES… chips in each section.", "Movies & series"),
-    CHROMECAST("Chromecast", "Cast button and compatibility check.", "Playback"),
-    VOICE_SEARCH("Voice search", "Microphone button in the search fields.", "Playback"),
-    BUFFER_GAUGE("Buffer gauge", "Shows how much video is loaded ahead.", "Playback"),
-    LOADING_PANEL("Loading gauges", "Progress panel for playlists, guide and logo downloads.", "Playback");
+enum class Feature(
+    private val titleKey: String,
+    private val descriptionKey: String,
+    private val sectionKey: String,
+    val essential: Boolean,
+) {
+    // ---- Essential (on by default) ----
+    MOVIES("Movies", "Movies section.", "Sections", true),
+    SERIES("TV Shows", "TV shows section.", "Sections", true),
+    FAVORITES("Favorites", "Favorites, watchlist and the star buttons.", "Sections", true),
+    EPG("TV guide (EPG)", "Downloads the programme guide: now / next, progress bars, replay by programme.", "TV", true),
+    REPLAY("Replay", "Watch past programmes and restart the current one on channels that offer it.", "TV", true),
+    REMINDERS("Programme reminders", "A notification when a programme chosen in the guide starts.", "TV", true),
+    LIVE_PREVIEW("Live preview", "Plays the selected channel in the preview panel (otherwise opens full screen).", "TV", true),
+    LOGO_LOOKUP("Missing logos lookup", "Finds missing channel logos in the iptv-org directory.", "Images", true),
+    LOGO_CACHE("Logo pre-download", "Downloads all channel logos in the background for instant display.", "Images", true),
+    MOVIE_INFO("Movie & series details", "Plot, cast, rating and backdrops from the provider.", "Movies & series", true),
+    MERGE_VERSIONS("Merge duplicate films", "Shows one film with its language / quality versions.", "Movies & series", true),
+    HISTORY("Recently watched", "Remembers the last movies and episodes.", "Movies & series", true),
+    AUTO_NEXT("Next episode", "Plays the next episode after a 10-second countdown.", "Movies & series", true),
+    LANGUAGE_FILTER("Language filter", "FR / EN / ES… chips in each section.", "Movies & series", true),
+    TRACKS("Audio & subtitles", "Choose the audio language and the subtitles in the player.", "Playback", true),
+    PICTURE_FORMAT("Picture format", "Fit, fill or stretch the picture.", "Playback", true),
+    CHROMECAST("Chromecast", "Cast button and compatibility check.", "Playback", true),
+    LOADING_PANEL("Loading gauges", "Progress panel for playlists, guide and logo downloads.", "Playback", true),
+
+    // ---- Bonus (off by default) ----
+    RADIO("Radio", "Radio section.", "Sections", false),
+    RECORDINGS("Recordings", "Record live TV now or schedule recordings from the TV guide.", "TV", false),
+    SLEEP_TIMER("Sleep timer", "Stops playback after 15, 30, 60 or 90 minutes.", "Playback", false),
+    STILL_WATCHING("Are you still watching?", "After 3 hours without touching the remote, pauses until you confirm.", "Playback", false),
+    SPEED("Playback speed", "0.5× to 2× for movies and episodes.", "Playback", false),
+    STREAM_INFO("Stream info", "Resolution, codecs and bitrate in the player.", "Playback", false),
+    PIP("Picture-in-picture", "The video keeps playing in a small window when you leave the app (phones and tablets).", "Playback", false),
+    EXTERNAL_PLAYER("External player", "Open a stream in VLC, MX Player or another installed player.", "Playback", false),
+    BUFFER_GAUGE("Buffer gauge", "Shows how much video is loaded ahead.", "Playback", false),
+    VOICE_SEARCH("Voice search", "Microphone button in the search fields.", "Playback", false);
 
     val title: String get() = tr(titleKey)
     val description: String get() = tr(descriptionKey)
     val section: String get() = tr(sectionKey)
+
+    companion object {
+        val ESSENTIAL: List<Feature> get() = entries.filter { it.essential }
+        val BONUS: List<Feature> get() = entries.filter { !it.essential }
+
+        /**
+         * Features that are off, from what is stored: essentials the user switched off, plus bonus
+         * features the user did not switch on.
+         */
+        fun disabled(switchedOff: Set<String>, switchedOn: Set<String>): Set<Feature> =
+            entries.filter { if (it.essential) it.name in switchedOff else it.name !in switchedOn }.toSet()
+    }
 }

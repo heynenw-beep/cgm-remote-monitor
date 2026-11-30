@@ -74,6 +74,11 @@ import com.novaiptv.player.ui.components.formatDuration
 import com.novaiptv.player.ui.components.rememberPlayerUiState
 import com.novaiptv.player.ui.theme.Nova
 import kotlinx.coroutines.delay
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.Bedtime
+import com.novaiptv.player.playback.PlayerExtras
 
 /**
  * Full-screen player.
@@ -95,7 +100,41 @@ fun PlayerScreen(vm: AppViewModel) {
     val rootFocus = remember { FocusRequester() }
     val playFocus = remember { FocusRequester() }
 
-    fun poke() { overlay = true; interaction++ }
+    var showOptions by remember { mutableStateOf(false) }
+    var lastInput by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var askStillWatching by remember { mutableStateOf(false) }
+    var nextCountdown by remember(channel?.key) { mutableStateOf<Int?>(null) }
+    var nextCancelled by remember(channel?.key) { mutableStateOf(false) }
+    val inPip by vm.inPip.collectAsState()
+    val format by vm.playback.pictureFormat.collectAsState()
+    val subtitleScale by vm.playback.subtitleScale.collectAsState()
+    val sleepAt by vm.playback.sleepAt.collectAsState()
+    val seekable = ui.duration > 0 && !ui.isLive && !casting
+
+    fun poke() { overlay = true; interaction++; lastInput = System.currentTimeMillis() }
+    fun seekBy(ms: Long) { player.seekTo((player.currentPosition + ms).coerceIn(0, maxOf(ui.duration, 0))); poke() }
+
+    // "Are you still watching?" (bonus): pause after 3 h without any key press.
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000)
+            if (vm.on(Feature.STILL_WATCHING) && player.isPlaying &&
+                System.currentTimeMillis() - lastInput > PlayerExtras.STILL_WATCHING_MS
+            ) { player.pause(); askStillWatching = true }
+        }
+    }
+    // Next episode (essential): 10-second countdown when an episode ends.
+    val nextEpisode = if (channel?.type == ContentType.SERIES && vm.on(Feature.AUTO_NEXT)) vm.nextEpisode() else null
+    LaunchedEffect(ui.ended, nextEpisode?.key) {
+        if (ui.ended && nextEpisode != null && !casting) {
+            for (s in PlayerExtras.NEXT_EPISODE_SECONDS downTo 1) {
+                if (nextCancelled) break
+                nextCountdown = s; delay(1000)
+            }
+            nextCountdown = null
+            if (!nextCancelled) { nextCancelled = true; vm.playQueued(nextEpisode) }
+        }
+    }
 
     LaunchedEffect(interaction, ui.isPlaying) {
         if (ui.isPlaying) { delay(5000); overlay = false }
@@ -129,6 +168,7 @@ fun PlayerScreen(vm: AppViewModel) {
             .focusable()
             .onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                lastInput = System.currentTimeMillis()
                 val code = e.nativeKeyEvent.keyCode
                 when {
                     code == KeyEvent.KEYCODE_CHANNEL_UP -> { vm.zap(-1); poke(); true }
@@ -137,8 +177,8 @@ fun PlayerScreen(vm: AppViewModel) {
                     overlay -> { interaction++; false }   // let D-pad move between buttons
                     code == KeyEvent.KEYCODE_DPAD_UP -> { vm.zap(-1); poke(); true }
                     code == KeyEvent.KEYCODE_DPAD_DOWN -> { vm.zap(1); poke(); true }
-                    code == KeyEvent.KEYCODE_DPAD_LEFT && channel?.isVod == true -> { player.seekTo((player.currentPosition - 10_000).coerceAtLeast(0)); poke(); true }
-                    code == KeyEvent.KEYCODE_DPAD_RIGHT && channel?.isVod == true -> { player.seekTo(player.currentPosition + 10_000); poke(); true }
+                    code == KeyEvent.KEYCODE_DPAD_LEFT && seekable -> { seekBy(-10_000); true }
+                    code == KeyEvent.KEYCODE_DPAD_RIGHT && seekable -> { seekBy(10_000); true }
                     code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER -> { poke(); true }
                     else -> false
                 }
@@ -155,7 +195,7 @@ fun PlayerScreen(vm: AppViewModel) {
             if (channel?.type == ContentType.RADIO) {
                 channel?.let { ChannelLogo(it, Modifier.align(Alignment.Center).size(300.dp, 200.dp)) }
             }
-            VideoSurface(player, Modifier.fillMaxSize())
+            VideoSurface(player, Modifier.fillMaxSize(), format = format, subtitleScale = subtitleScale)
         }
 
         if (ui.buffering && !casting) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -171,7 +211,7 @@ fun PlayerScreen(vm: AppViewModel) {
             )
         }
 
-        AnimatedVisibility(overlay, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) {
+        AnimatedVisibility(overlay && !inPip, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize()) {
                 Box(
                     Modifier.fillMaxSize().background(
@@ -201,6 +241,16 @@ fun PlayerScreen(vm: AppViewModel) {
                             color = if (recording) Nova.Live.copy(alpha = 0.3f) else Color.White.copy(alpha = 0.12f))
                         Spacer(Modifier.width(12.dp))
                     }
+                    if (sleepAt != null && vm.on(Feature.SLEEP_TIMER)) {
+                        val left = ((sleepAt!! - System.currentTimeMillis()) / 60_000).coerceAtLeast(0) + 1
+                        androidx.compose.material3.Icon(Icons.Rounded.Bedtime, null, tint = Nova.Accent, modifier = Modifier.size(20.dp))
+                        Text(" " + tr("{0} min", left), style = MaterialTheme.typography.labelLarge, color = Nova.Accent)
+                        Spacer(Modifier.width(16.dp))
+                    }
+                    if (!casting && ch0 != null && vm.hasPlayerOptions()) {
+                        CircleIconButton(Icons.Rounded.Tune, tr("Options"), { showOptions = true }, size = 48.dp)
+                        Spacer(Modifier.width(12.dp))
+                    }
                     CircleIconButton(androidx.compose.material.icons.Icons.Rounded.ScreenShare, tr("Mirror the screen to a TV"),
                         { mirrorScreen(vm, context) }, size = 48.dp)
                     Spacer(Modifier.width(12.dp))
@@ -223,6 +273,11 @@ fun PlayerScreen(vm: AppViewModel) {
                                 modifier = Modifier.fillMaxWidth(0.6f).padding(top = 4.dp))
                         }
                     }
+                    if (!casting && vm.on(Feature.STREAM_INFO)) {
+                        vm.playback.streamInfo.takeIf { it.isNotEmpty() }?.let {
+                            Text(it, style = MaterialTheme.typography.labelMedium, color = Nova.Subtle, modifier = Modifier.padding(top = 4.dp))
+                        }
+                    }
                     if (!casting && vm.on(Feature.BUFFER_GAUGE)) {
                         Spacer(Modifier.height(8.dp))
                         BufferGauge(ui.buffered, vm.playback.bufferTargetMs)
@@ -243,14 +298,16 @@ fun PlayerScreen(vm: AppViewModel) {
                         }
                         Spacer(Modifier.weight(1f))
                         Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                            CircleIconButton(Icons.Rounded.SkipPrevious, tr("Previous channel"), { vm.zap(-1); poke() }, size = 52.dp, color = Color.White.copy(alpha = 0.12f))
+                            if (seekable) CircleIconButton(Icons.Rounded.Replay10, tr("Back 10 seconds"), { seekBy(-10_000) }, size = 52.dp, color = Color.White.copy(alpha = 0.12f))
+                            else CircleIconButton(Icons.Rounded.SkipPrevious, tr("Previous channel"), { vm.zap(-1); poke() }, size = 52.dp, color = Color.White.copy(alpha = 0.12f))
                             CircleIconButton(
                                 if (ui.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                 if (ui.isPlaying) "Pause" else tr("Play"),
                                 { vm.playback.togglePause(); poke() },
                                 modifier = Modifier.focusRequester(playFocus), size = 72.dp, color = Color.White.copy(alpha = 0.2f),
                             )
-                            CircleIconButton(Icons.Rounded.SkipNext, tr("Next channel"), { vm.zap(1); poke() }, size = 52.dp, color = Color.White.copy(alpha = 0.12f))
+                            if (seekable) CircleIconButton(Icons.Rounded.Forward10, tr("Forward 10 seconds"), { seekBy(10_000) }, size = 52.dp, color = Color.White.copy(alpha = 0.12f))
+                            else CircleIconButton(Icons.Rounded.SkipNext, tr("Next channel"), { vm.zap(1); poke() }, size = 52.dp, color = Color.White.copy(alpha = 0.12f))
                         }
                         Spacer(Modifier.weight(1f))
                         if (ch != null && vm.on(Feature.FAVORITES) && ch.replayOf == null) {
@@ -264,6 +321,46 @@ fun PlayerScreen(vm: AppViewModel) {
                     }
                 }
             }
+        }
+        // Next episode countdown.
+        if (nextCountdown != null && nextEpisode != null && !inPip) {
+            Column(
+                Modifier.align(Alignment.BottomEnd).padding(40.dp).background(Nova.Surface.copy(alpha = 0.95f), MaterialTheme.shapes.large)
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(tr("Next episode in {0} s", nextCountdown!!), style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
+                Text(nextEpisode.name, style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.width(320.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val now = remember { FocusRequester() }
+                    LaunchedEffect(Unit) { runCatching { now.requestFocus() } }
+                    PillButton(tr("Play now"), Icons.Rounded.SkipNext, { nextCancelled = true; nextCountdown = null; vm.playQueued(nextEpisode) },
+                        Modifier.focusRequester(now), primary = true)
+                    PillButton(tr("Cancel"), null, { nextCancelled = true; nextCountdown = null })
+                }
+            }
+        }
+        if (askStillWatching) {
+            androidx.compose.ui.window.Dialog(onDismissRequest = { askStillWatching = false; lastInput = System.currentTimeMillis(); player.play() }) {
+                Column(
+                    Modifier.background(Nova.Surface, MaterialTheme.shapes.large).padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(tr("Are you still watching?"), style = MaterialTheme.typography.titleLarge, color = Nova.Foreground)
+                    Text(tr("Playback was paused to save data."), style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val yes = remember { FocusRequester() }
+                        LaunchedEffect(Unit) { runCatching { yes.requestFocus() } }
+                        PillButton(tr("Continue watching"), Icons.Rounded.PlayArrow,
+                            { askStillWatching = false; lastInput = System.currentTimeMillis(); player.play() }, Modifier.focusRequester(yes), primary = true)
+                        PillButton(tr("Back"), null, { askStillWatching = false; vm.back() })
+                    }
+                }
+            }
+        }
+        if (showOptions) channel?.let { ch ->
+            PlayerOptionsDialog(vm, ch, vm.pipLauncher, onDismiss = { showOptions = false; poke() })
         }
     }
 }

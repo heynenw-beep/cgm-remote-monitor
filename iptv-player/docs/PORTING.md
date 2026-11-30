@@ -49,7 +49,15 @@ other platforms reuse it as is. Port only once the Android version is validated.
 - **Chromecast compatibility**: rules of `playback/CastCompat.kt` (HEVC needs Ultra / Google TV / TV, H.264 10-bit and
   DivX/MPEG-2 never, DTS → no sound, AC3 → TV dependent); live `.ts` sent as `.m3u8`.
 - **Buffer**: start buffer 0–60 s, keep ≥ 15 s ahead.
-- **Features**: same switch list (`data/Features.kt`); a platform that can't do a feature hides it (§5).
+- **Features**: same switch list (`data/Features.kt`) in two tiers — **essential** (on by default) and **bonus** (off by
+  default); stored as `disabled_features` (essentials switched off) + `enabled_extras` (bonus switched on). A platform
+  that can't do a feature hides it (§5).
+- **Player options**: one "Options" button opens a panel (audio, subtitles + size, picture format; bonus: speed, sleep
+  timer, stream info, external player, PiP) instead of many buttons; ±10 s buttons replace channel skip for movies,
+  episodes and replays; next episode after a 10 s countdown; "still watching?" after 3 h without input
+  (`playback/PlayerExtras.kt`).
+- **Reminders**: stored as JSON `{channelKey, channelName, title, start}`; notification 1 min before; tap opens the
+  channel; restored after reboot (`remind/Reminders.kt`).
 
 ## 4. Data compatibility
 
@@ -74,6 +82,10 @@ so a future backup / transfer between devices can use one format.
 | File picker for M3U | SAF (done) | `UIDocumentPicker` | not available (URL only) | URL only |
 | Profiles, PIN, kids | done | same rules | same | same |
 | Exact-time scheduling | exact alarms | not possible in background | — | — |
+| Programme reminders | AlarmManager + notification (done) | `UNUserNotificationCenter` local notification | local notification (tvOS 14+, top shelf) | hide (no background) |
+| Picture-in-picture | done (phones/tablets) | `AVPictureInPictureController` | built in (tvOS 14+) | not available → hide |
+| External player | Intent chooser (done) | `vlc-x-callback://`, `infuse://` URL schemes | `vlc://` if installed | not available → hide |
+| Audio / subtitle tracks | Media3 track selection (done) | `AVMediaSelectionGroup` | same | AVPlay `getTotalTrackInfo` / HTML5 `audioTracks` |
 | Remote navigation | D-pad focus (done) | touch + keyboard | Focus engine (`.focusable`, `.focusEffect`) | spatial navigation (arrow keys) |
 
 ## 6. Store-specific points

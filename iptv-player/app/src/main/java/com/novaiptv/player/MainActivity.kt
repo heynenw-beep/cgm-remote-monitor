@@ -4,6 +4,8 @@ import com.novaiptv.player.i18n.tr
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.os.Build
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.widget.Toast
@@ -60,6 +62,9 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         hideSystemBars()
         handleIntent(intent)
+        if (Build.VERSION.SDK_INT >= 26 && packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
+            vm.pipLauncher = ::enterPip
+        }
         setContent {
             NovaTheme {
                 BackHandler { if (!vm.back()) finish() }
@@ -96,6 +101,7 @@ class MainActivity : AppCompatActivity() {
                         }
                         CastCompatDialog(vm)
                         RecordDialog(vm)
+                        com.novaiptv.player.ui.screens.ProgrammeDialog(vm)
                     }
                 }
             }
@@ -107,6 +113,34 @@ class MainActivity : AppCompatActivity() {
         handleIntent(intent)
     }
 
+    /** Picture-in-picture (bonus feature): leaving the app while a video plays keeps it in a small window. */
+    private fun canPip(): Boolean =
+        Build.VERSION.SDK_INT >= 26 && packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) &&
+            vm.route == Route.Player && vm.on(com.novaiptv.player.data.Feature.PIP) && !vm.playback.casting.value &&
+            vm.playback.nowPlaying.value?.type != com.novaiptv.player.data.ContentType.RADIO
+
+    private fun enterPip() {
+        if (!canPip() || Build.VERSION.SDK_INT < 26) return
+        runCatching {
+            enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(16, 9)).build())
+        }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (vm.playback.player.value.isPlaying) enterPip()
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        vm.inPip.value = isInPictureInPictureMode
+    }
+
+    override fun onDestroy() {
+        vm.pipLauncher = null
+        super.onDestroy()
+    }
+
     override fun onStop() {
         super.onStop()
         vm.playback.onBackground()
@@ -114,6 +148,10 @@ class MainActivity : AppCompatActivity() {
 
     /** "Open with Nova IPTV" on an .m3u file adds it as a playlist. */
     private fun handleIntent(intent: Intent?) {
+        if (intent?.action == com.novaiptv.player.remind.Reminders.ACTION_OPEN) {
+            intent.getStringExtra(com.novaiptv.player.remind.Reminders.EXTRA_CHANNEL)?.let { vm.playByKey(it) }
+            return
+        }
         if (intent?.action == Intent.ACTION_VIEW) {
             intent.data?.let { vm.addPlaylist("", it.toString()) }
         }
