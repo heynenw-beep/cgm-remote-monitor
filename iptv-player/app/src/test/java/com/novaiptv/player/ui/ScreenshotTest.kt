@@ -137,10 +137,10 @@ class ScreenshotTest {
         val app = ApplicationProvider.getApplicationContext<NovaApp>()
         val repo = com.novaiptv.player.data.PlaylistRepository(app)
         repo.saveProfiles(listOf(
-            com.novaiptv.player.data.Profile(com.novaiptv.player.data.Profile.DEFAULT_ID, "Alex", color = 0, icon = "face"),
-            com.novaiptv.player.data.Profile("lea", "Léa", color = 1, icon = "music"),
-            com.novaiptv.player.data.Profile("leo", "Léo", color = 2).withPin("1234"),
-            com.novaiptv.player.data.Profile("emma", "Emma", color = 3, icon = "child", kids = true),
+            com.novaiptv.player.data.Profile.DEFAULTS[0],
+            com.novaiptv.player.data.Profile.DEFAULTS[1],
+            com.novaiptv.player.data.Profile.DEFAULTS[2].withPin("1234"),
+            com.novaiptv.player.data.Profile.DEFAULTS[3],
         ))
         repeat(60) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(15) }
     }
@@ -163,6 +163,10 @@ class ScreenshotTest {
         repeat(20) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(30); compose.mainClock.advanceTimeBy(100) }
         compose.waitForIdle()
         com.github.takahirom.roborazzi.captureScreenRoboImage("build/outputs/roborazzi/15_profile_menu.png")
+    }
+
+    @Test fun avatarPicker() = shoot("17_avatar_picker") {
+        com.novaiptv.player.ui.screens.AvatarPicker("img:av2_4d", {}, {})
     }
 
     @Test fun designKit() = shoot("16_design_kit") { DesignKit() }

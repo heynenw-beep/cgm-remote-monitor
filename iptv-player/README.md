@@ -19,6 +19,9 @@ It is only a player: it ships no channels and no provider list.
   Gradient avatars (colour + initial or icon), optional 4-digit PIN (stored hashed), kids profiles that hide adult
   content (optionally only kids / family categories) and can't open the settings. The guest starts empty each time.
   Data saved before profiles existed belongs to the first profile.
+  **Avatar library**: 93 illustrated characters in 11 categories (fun, cartoon, corporate, quirky, geek, sci-fi,
+  fantasy, heroes, animation, detectives & comedy, horror & western), cut from the project's two avatar sheets into
+  256 px circular WebP (`res/drawable-nodpi/av*.webp`, `tools/crop_avatars.py`), chosen in the profile editor.
 
 - **Home page**: three big tiles side by side (Live TV, TV shows, Movies). Under each, 5 items: favorites completed by
   the last watched (live channels, distinct shows, films), or recent first. An iPhone-style switch at the bottom
@@ -139,7 +142,7 @@ Built with the [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max
 styles, UX rules: visible focus, 4.5:1 contrast, no focus traps). `ScreenshotTest.designKit` renders the component board
 from the real components.
 
-Not implemented yet: weather in the header (needs a weather API key), user photo avatars.
+Not implemented yet: weather in the header (needs a weather API key), photo avatars from the device.
 
 ## Code map
 

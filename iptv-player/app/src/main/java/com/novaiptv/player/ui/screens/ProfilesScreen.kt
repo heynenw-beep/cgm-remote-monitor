@@ -298,6 +298,7 @@ private fun ProfileEditor(
 ) {
     var p by remember(initial.id) { mutableStateOf(initial) }
     var settingPin by remember { mutableStateOf(false) }
+    var pickingAvatar by remember { mutableStateOf(false) }
     val nameFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { nameFocus.requestFocus() } }
 
@@ -333,7 +334,12 @@ private fun ProfileEditor(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Text("Avatar", style = MaterialTheme.typography.labelLarge, color = Nova.MutedForeground)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Personnage", style = MaterialTheme.typography.labelLarge, color = Nova.MutedForeground, modifier = Modifier.weight(1f))
+                PillButton("Choisir un avatar", Icons.Rounded.Edit, { pickingAvatar = true })
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("Ou une icône sur la couleur choisie", style = MaterialTheme.typography.labelLarge, color = Nova.MutedForeground)
             Spacer(Modifier.height(6.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(4.dp)) {
                 items(Avatars.ICONS) { name ->
@@ -374,6 +380,7 @@ private fun ProfileEditor(
             }
         }
     }
+    if (pickingAvatar) AvatarPicker(p.icon, onPick = { p = p.copy(icon = it); pickingAvatar = false }, onDismiss = { pickingAvatar = false })
     if (settingPin) PinDialog("Nouveau code PIN", "4 chiffres pour verrouiller ce profil", false,
         onPin = { pin -> p = p.withPin(pin); settingPin = false }, onDismiss = { settingPin = false })
 }
@@ -476,6 +483,53 @@ private fun ProfileMenu(vm: AppViewModel, active: Profile, onClose: () -> Unit) 
                     Icon(Icons.Outlined.Settings, null, tint = Nova.MutedForeground, modifier = Modifier.size(18.dp))
                 }
             }
+        }
+    }
+}
+
+/** Avatar library: category chips and a grid of the 93 illustrated characters. */
+@Composable
+internal fun AvatarPicker(current: String?, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    val categories = com.novaiptv.player.data.AvatarLibrary.categories
+    var category by remember {
+        mutableStateOf(categories.indexOfFirst { c -> c.ids.any { com.novaiptv.player.data.AvatarLibrary.icon(it) == current } }.coerceAtLeast(0))
+    }
+    val first = remember { FocusRequester() }
+    LaunchedEffect(category) { runCatching { first.requestFocus() } }
+    Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(
+            Modifier.fillMaxWidth(0.9f).clip(RoundedCornerShape(com.novaiptv.player.ui.theme.Radius.Card)).background(Nova.Surface)
+                .glass(RoundedCornerShape(com.novaiptv.player.ui.theme.Radius.Card)).padding(24.dp),
+        ) {
+            Text("Bibliothèque d'avatars", style = MaterialTheme.typography.headlineMedium, color = Nova.Foreground)
+            Text("${categories.sumOf { it.ids.size }} personnages", style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground)
+            Spacer(Modifier.height(12.dp))
+            // Opens scrolled to the category of the current avatar.
+            val chips = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (category - 1).coerceAtLeast(0))
+            LazyRow(state = chips, horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 4.dp, horizontal = 2.dp)) {
+                items(categories.indices.toList()) { i ->
+                    com.novaiptv.player.ui.components.Chip(categories[i].title, i == category) { category = i }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            val ids = categories[category].ids
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Size the avatars so a whole category (8–9) fits on one line.
+            val cell = ((maxWidth - 14.dp * 8) / 9).coerceAtMost(104.dp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally)) {
+                ids.forEachIndexed { i, id ->
+                    val icon = com.novaiptv.player.data.AvatarLibrary.icon(id)
+                    val selected = icon == current
+                    FocusSurface({ onPick(icon) }, (if (i == 0) Modifier.focusRequester(first) else Modifier).size(cell), CircleShape,
+                        color = Color.Transparent, outlined = false, contentDescription = "Avatar ${i + 1}") {
+                        ProfileAvatar(Profile("x", "", icon = icon), cell)
+                        if (selected) Box(Modifier.fillMaxSize().border(3.dp, Nova.Accent, CircleShape))
+                    }
+                }
+            }
+            }
+            Spacer(Modifier.height(18.dp))
+            PillButton("Fermer", null, onDismiss)
         }
     }
 }

@@ -85,7 +85,16 @@ fun avatarIcon(name: String?): ImageVector? = when (name) {
 fun ProfileAvatar(profile: Profile, size: Dp, modifier: Modifier = Modifier) {
     val (a, b) = Avatars.GRADIENTS[profile.color.mod(Avatars.GRADIENTS.size)]
     Box(modifier.size(size)) {
-        Box(
+        val picture = com.novaiptv.player.data.AvatarLibrary.drawable(profile.icon)
+        if (picture != null) {
+            // Illustrated avatar from the library.
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(picture), profile.name,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().clip(CircleShape).background(Nova.Surface)
+                    .border(2.dp, Color.White.copy(alpha = 0.22f), CircleShape),
+            )
+        } else Box(
             Modifier.fillMaxSize().clip(CircleShape)
                 .background(Brush.linearGradient(listOf(Color(a), Color(b))))
                 .border(2.dp, Color.White.copy(alpha = 0.25f), CircleShape),

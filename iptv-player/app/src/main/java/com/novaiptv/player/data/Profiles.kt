@@ -36,14 +36,14 @@ data class Profile(
         const val DEFAULT_ID = "default"
         const val GUEST_ID = "guest"
 
-        val GUEST = Profile(GUEST_ID, "Invité", color = 7, icon = "guest")
+        val GUEST = Profile(GUEST_ID, "Invité", color = 7, icon = "img:av2_6h")
 
         /** Profiles of a fresh install (design system: Alex, Léa, Léo, Emma — kids — plus the guest). Editable. */
         val DEFAULTS = listOf(
-            Profile(DEFAULT_ID, "Alex", color = 0, icon = "face"),
-            Profile("lea", "Léa", color = 1, icon = "music"),
-            Profile("leo", "Léo", color = 2),
-            Profile("emma", "Emma", color = 3, icon = "child", kids = true),
+            Profile(DEFAULT_ID, "Alex", color = 0, icon = "img:av1_1d"),
+            Profile("lea", "Léa", color = 1, icon = "img:av1_1b"),
+            Profile("leo", "Léo", color = 2, icon = "img:av1_1g"),
+            Profile("emma", "Emma", color = 3, icon = "img:av2_4d", kids = true),
         )
 
         fun new(name: String, color: Int, icon: String?, kids: Boolean) =
