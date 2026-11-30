@@ -50,7 +50,7 @@ import com.novaiptv.player.ui.theme.Radius
 
 /** True when at least one option of the player panel is switched on. */
 fun AppViewModel.hasPlayerOptions(): Boolean =
-    listOf(Feature.TRACKS, Feature.PICTURE_FORMAT, Feature.SPEED, Feature.SLEEP_TIMER, Feature.STREAM_INFO,
+    listOf(Feature.TRACKS, Feature.PICTURE_FORMAT, Feature.SPEED, Feature.SLEEP_TIMER, Feature.STREAM_INFO, Feature.NIGHT_MODE,
         Feature.EXTERNAL_PLAYER, Feature.PIP).any { on(it) }
 
 /**
@@ -116,6 +116,11 @@ fun PlayerOptionsDialog(vm: AppViewModel, channel: Channel, onPip: (() -> Unit)?
                 ChipRow(PlayerExtras.SPEEDS.map { "${it}×".replace(".0×", "×") to (it == current) }) { i ->
                     vm.playback.setSpeed(PlayerExtras.SPEEDS[i]); tick++
                 }
+            }
+            if (vm.on(Feature.NIGHT_MODE) && vm.playback.nightMode.supported) {
+                OptionTitle(tr("Night mode"))
+                val night = vm.playback.nightMode.enabled
+                ChipRow(listOf(tr("Off") to !night, tr("On") to night)) { i -> vm.playback.setNightMode(i == 1); tick++ }
             }
             if (vm.on(Feature.SLEEP_TIMER)) {
                 OptionTitle(tr("Sleep timer"))

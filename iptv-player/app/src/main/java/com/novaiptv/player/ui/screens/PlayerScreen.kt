@@ -75,6 +75,7 @@ import com.novaiptv.player.ui.components.rememberPlayerUiState
 import com.novaiptv.player.ui.theme.Nova
 import kotlinx.coroutines.delay
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Replay10
 import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Bedtime
@@ -246,6 +247,10 @@ fun PlayerScreen(vm: AppViewModel) {
                         androidx.compose.material3.Icon(Icons.Rounded.Bedtime, null, tint = Nova.Accent, modifier = Modifier.size(20.dp))
                         Text(" " + tr("{0} min", left), style = MaterialTheme.typography.labelLarge, color = Nova.Accent)
                         Spacer(Modifier.width(16.dp))
+                    }
+                    if (isLiveTv && vm.on(Feature.MULTIVIEW)) {
+                        CircleIconButton(Icons.Rounded.GridView, tr("Multiview"), { vm.openMultiview(ch0) }, size = 48.dp)
+                        Spacer(Modifier.width(12.dp))
                     }
                     if (!casting && ch0 != null && vm.hasPlayerOptions()) {
                         CircleIconButton(Icons.Rounded.Tune, tr("Options"), { showOptions = true }, size = 48.dp)

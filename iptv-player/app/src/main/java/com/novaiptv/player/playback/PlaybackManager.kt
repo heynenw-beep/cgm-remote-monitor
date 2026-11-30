@@ -71,6 +71,7 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     if (isPlaying) _error.value = null
                 }
+                override fun onAudioSessionIdChanged(audioSessionId: Int) { nightMode.apply(audioSessionId) }
             })
         }
     }
@@ -232,6 +233,11 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
     val castDeviceName: String?
         get() = castContext?.sessionManager?.currentCastSession?.castDevice?.friendlyName
 
+    /** Night mode (sound compression), from the player options. */
+    val nightMode = NightMode()
+
+    fun setNightMode(on: Boolean) = nightMode.set(on, exoPlayer.audioSessionId)
+
     /** Maximum video height (0 = automatic), from Settings → Quality. */
     var maxQuality: Int = 0
         private set
@@ -358,6 +364,15 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
         _casting.value = target === castPlayer
         syncSession()
         channel?.let { play(it, position) }
+    }
+
+    /** Media source with the channel's user agent / referrer over the app-wide OkHttp client (DNS setting). */
+    fun mediaSource(channel: Channel, url: String = urlOf(channel), mimeType: String? = mimeFor(url)): androidx.media3.exoplayer.source.MediaSource {
+        val http = OkHttpDataSource.Factory(com.novaiptv.player.data.Net.callFactory)
+            .setUserAgent(channel.userAgent ?: com.novaiptv.player.data.Http.PLAYER_USER_AGENT)
+        channel.referrer?.let { http.setDefaultRequestProperties(mapOf("Referer" to it)) }
+        val factory = DefaultMediaSourceFactory(DefaultDataSource.Factory(context, http))
+        return factory.createMediaSource(MediaItem.Builder().setUri(url).setMimeType(mimeType).build())
     }
 
     private fun startLocal(channel: Channel, mimeType: String?, startPositionMs: Long) {

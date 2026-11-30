@@ -65,6 +65,7 @@ sealed interface Route {
     data object ManageProfiles : Route
     /** Replay (catch-up) of one channel, by channel key. */
     data class Replay(val channelKey: String) : Route
+    data object Multiview : Route
 }
 
 class Library(
@@ -300,6 +301,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun hasEpgOverride(channel: Channel): Boolean = overridesCache?.containsKey(channel.key) == true
+
+    /** Multiview: channels of the 2 or 4 tiles (null = empty tile). */
+    val multiview = MutableStateFlow<List<Channel?>>(listOf(null, null, null, null))
+    val multiviewLayout = MutableStateFlow(4)
+
+    fun openMultiview(start: Channel?) {
+        if (start != null && multiview.value.none { it?.key == start.key }) {
+            multiview.update { tiles -> tiles.toMutableList().also { it[it.indexOfFirst { t -> t == null }.coerceAtLeast(0)] = start } }
+        }
+        playback.stop()
+        navigate(Route.Multiview)
+    }
+
+    fun setMultiviewTile(index: Int, channel: Channel?) = multiview.update { it.toMutableList().also { l -> l[index] = channel } }
 
     fun resetFeatures() = viewModelScope.launch { repo.resetFeatures(); loadExtras(false) }
 
@@ -767,6 +782,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         channels.groupingBy { it.group }.eachCount().map { ChannelGroup(it.key, it.value) }
 
     // ---------- guide ----------
+
+    /** Programmes (on air or later) whose title matches [query], on the live channels this profile may watch. */
+    fun searchGuide(query: String): List<Pair<Channel, Programme>> {
+        val q = com.novaiptv.player.data.ProviderMerge.normName(query)
+        if (q.length < 3) return emptyList()
+        val now = System.currentTimeMillis()
+        val guide = epg.guide
+        return _library.value.live.asSequence().filter { !it.tvgId.isNullOrBlank() && allowed(it) }
+            .distinctBy { it.tvgId!!.lowercase() }
+            .flatMap { c -> guide[c.tvgId!!.lowercase()].orEmpty().asSequence().filter { it.stop > now }.map { c to it } }
+            .filter { (_, p) -> com.novaiptv.player.data.ProviderMerge.normName(p.title).contains(q) }
+            .sortedBy { it.second.start }.take(100).toList()
+    }
 
     fun nowOn(channel: Channel?): Programme? =
         channel?.takeIf { on(com.novaiptv.player.data.Feature.EPG) }?.let { epg.now(it.tvgId) }

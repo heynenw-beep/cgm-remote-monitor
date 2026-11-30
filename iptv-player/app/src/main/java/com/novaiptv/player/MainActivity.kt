@@ -86,6 +86,7 @@ class MainActivity : AppCompatActivity() {
                                 Route.Settings -> SettingsScreen(vm)
                                 Route.Recordings -> RecordingsScreen(vm)
                                 is Route.Replay -> ReplayScreen(vm, route)
+                                Route.Multiview -> com.novaiptv.player.ui.screens.MultiviewScreen(vm)
                                 Route.Profiles -> com.novaiptv.player.ui.screens.ProfilesScreen(vm)
                                 Route.Loading -> androidx.compose.foundation.layout.Box(
                                     Modifier.fillMaxSize().background(com.novaiptv.player.ui.theme.Nova.Background),

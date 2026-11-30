@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.FiberManualRecord
 import androidx.compose.material.icons.rounded.EditCalendar
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.History
 import com.novaiptv.player.data.Feature
@@ -75,9 +76,11 @@ import com.novaiptv.player.ui.components.initials
 import com.novaiptv.player.ui.components.rememberNow
 import com.novaiptv.player.ui.components.rememberPlayerUiState
 import com.novaiptv.player.ui.theme.Nova
+import com.novaiptv.player.ui.components.formatDate
 
 private const val ALL = "\u0000all"
 private const val FAV = "\u0000fav"
+private const val GUIDE = "\u0000guide"
 
 /** Live TV / Radio / Favorites / Search: groups | channel list | live preview with guide. */
 @Composable
@@ -102,6 +105,10 @@ fun ChannelsScreen(vm: AppViewModel, route: Route.Channels) {
     }
     val groups = remember(all) { vm.groupsOf(all) }
     var group by rememberSaveable(route) { mutableStateOf(ALL) }
+    // Search also looks at programme titles in the TV guide (live TV only).
+    val guideHits = remember(query, library, vm.epgVersion.value) {
+        if (section == Section.LIVE && query.trim().length >= 3 && vm.on(Feature.EPG)) vm.searchGuide(query) else emptyList()
+    }
     val channels = remember(all, group, favorites) {
         when (group) {
             ALL -> all
@@ -144,12 +151,16 @@ fun ChannelsScreen(vm: AppViewModel, route: Route.Channels) {
                                 all.size, group == ALL, icon = Icons.Rounded.Apps,
                             ) { group = ALL }
                         }
+                        if (guideHits.isNotEmpty()) item(key = GUIDE) {
+                            GroupRow(tr("In the TV guide"), guideHits.size, group == GUIDE, icon = Icons.Rounded.EditCalendar) { group = GUIDE }
+                        }
                         items(groups, key = { it.name }) { g -> GroupRow(g.name, g.count, group == g.name) { group = g.name } }
                     }
 
                     // ---- Channels ----
                     Box(Modifier.weight(1f).fillMaxHeight()) {
                         when {
+                            group == GUIDE && guideHits.isNotEmpty() -> GuideResults(vm, guideHits)
                             library.loading && all.isEmpty() -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Nova.Accent)
                             channels.isEmpty() -> EmptyState(section, query, Modifier.align(Alignment.Center))
                             else -> LazyColumn(
@@ -181,6 +192,32 @@ fun ChannelsScreen(vm: AppViewModel, route: Route.Channels) {
                         modifier = Modifier.weight(if (compact) 0.85f else 0.95f).fillMaxHeight(),
                         onFullscreen = { nowPlaying?.let { vm.openPlayer(it, channels) } },
                     )
+                }
+            }
+        }
+    }
+}
+
+/** Programmes of the guide whose title matches the search: on air → play, later → remind / record. */
+@Composable
+private fun GuideResults(vm: AppViewModel, hits: List<Pair<Channel, com.novaiptv.player.data.Programme>>) {
+    val now = System.currentTimeMillis()
+    LazyColumn(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(hits.size) { i ->
+            val (channel, p) = hits[i]
+            val onAir = now in p.start until p.stop
+            FocusSurface({
+                if (onAir || (!vm.on(Feature.REMINDERS) && !vm.on(Feature.RECORDINGS))) vm.openPlayer(channel, listOf(channel))
+                else vm.askProgramme(channel, p)
+            }, Modifier.fillMaxWidth(), RoundedCornerShape(12.dp), color = Nova.Card, focusScale = Nova.FOCUS_SCALE, contentDescription = p.title) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ChannelLogo(channel, Modifier.size(56.dp, 36.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(p.title, style = MaterialTheme.typography.titleMedium, color = Nova.Foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${channel.name} · " + (if (onAir) tr("On air") else formatDate(java.util.Date(p.start)) + " " + formatTime(p.start)),
+                            style = MaterialTheme.typography.bodyMedium, color = if (onAir) Nova.Accent else Nova.MutedForeground, maxLines = 1)
+                    }
                 }
             }
         }
@@ -402,6 +439,9 @@ private fun PreviewPanel(
             )
             if (channel.type == ContentType.LIVE && vm.on(Feature.RECORDINGS)) {
                 CircleIconButton(Icons.Rounded.FiberManualRecord, tr("Record"), { vm.askRecord(channel) }, tint = Nova.Live)
+            }
+            if (channel.type == ContentType.LIVE && vm.on(Feature.MULTIVIEW)) {
+                CircleIconButton(Icons.Rounded.GridView, tr("Multiview"), { vm.openMultiview(channel) })
             }
             if (channel.type == ContentType.LIVE && vm.on(Feature.EPG)) {
                 var matching by remember { mutableStateOf(false) }

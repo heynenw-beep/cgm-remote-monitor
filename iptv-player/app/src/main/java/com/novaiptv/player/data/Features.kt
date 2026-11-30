@@ -35,10 +35,12 @@ enum class Feature(
 
     // ---- Off by default (optional) ----
     RADIO("Radio", "Radio section.", "Sections", false),
+    MULTIVIEW("Multiview", "Watch 2 or 4 channels at once (your provider must allow several connections).", "TV", false),
     RECORDINGS("Recordings", "Record live TV now or schedule recordings from the TV guide.", "TV", false),
     SLEEP_TIMER("Sleep timer", "Stops playback after 15, 30, 60 or 90 minutes.", "Playback", false),
     STILL_WATCHING("Are you still watching?", "After 3 hours without touching the remote, pauses until you confirm.", "Playback", false),
     SPEED("Playback speed", "0.5× to 2× for movies and episodes.", "Playback", false),
+    NIGHT_MODE("Night mode", "Evens out the sound: dialogue louder, explosions quieter (Android 9+).", "Playback", false),
     STREAM_INFO("Stream info", "Resolution, codecs and bitrate in the player.", "Playback", false),
     PIP("Picture-in-picture", "The video keeps playing in a small window when you leave the app (phones and tablets).", "Playback", false),
     EXTERNAL_PLAYER("External player", "Open a stream in VLC, MX Player or another installed player.", "Playback", false),
