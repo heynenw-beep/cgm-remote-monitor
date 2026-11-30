@@ -1,7 +1,9 @@
 {
-  "_comment": "Shared UI text catalog (Android, iOS, tvOS, web). Key = source text used in the code; fr/en = translation (missing = same as key).",
   "  (fastest)": {
     "fr": "  (le plus rapide)"
+  },
+  " ({0} unavailable)": {
+    "fr": " ({0} indisponibles)"
   },
   " · TV guide": {
     "fr": " · Guide TV"
@@ -12,9 +14,6 @@
   "+ Watchlist": {
     "fr": "+ Ma liste"
   },
-  "A black screen with sound when casting means the Chromecast can't decode the video (often H.265/HEVC, ": {
-    "fr": "Un écran noir avec le son au cast signifie que le Chromecast ne sait pas décoder la vidéo (souvent H.265/HEVC, "
-  },
   "10-bit or DivX files).": {
     "fr": "10 bits ou DivX)."
   },
@@ -23,6 +22,12 @@
   },
   "4 chiffres pour verrouiller ce profil": {
     "en": "4 digits to lock this profile"
+  },
+  "A black screen with sound when casting means the Chromecast can't decode the video (often H.265/HEVC, ": {
+    "fr": "Un écran noir avec le son au cast signifie que le Chromecast ne sait pas décoder la vidéo (souvent H.265/HEVC, "
+  },
+  "About & privacy": {
+    "fr": "À propos & confidentialité"
   },
   "Accéder": {
     "en": "Open"
@@ -84,6 +89,9 @@
   "Auto: yes for Chromecast Ultra, Chromecast with Google TV and TVs with Chromecast built in; no for other Chromecasts.": {
     "fr": "Auto : oui pour Chromecast Ultra, Chromecast avec Google TV et les TV avec Chromecast intégré ; non pour les autres Chromecast."
   },
+  "Automatic (device language)": {
+    "fr": "Automatique (langue de l'appareil)"
+  },
   "Back": {
     "fr": "Retour"
   },
@@ -122,6 +130,12 @@
   },
   "Cast to TV": {
     "fr": "Caster sur la TV"
+  },
+  "Cast: {0}": {
+    "fr": "Acteurs : {0}"
+  },
+  "Casting to “{0}”: possible problem": {
+    "fr": "Cast sur « {0} » : problème possible"
   },
   "Change these checks in Settings → Chromecast.": {
     "fr": "Modifiez ces vérifications dans Réglages → Chromecast."
@@ -207,6 +221,12 @@
   "Dernières séries regardées": {
     "en": "Last watched shows"
   },
+  "Director: {0}": {
+    "fr": "Réalisateur : {0}"
+  },
+  "Downloading logos… {0} / {1}": {
+    "fr": "Téléchargement des logos… {0} / {1}"
+  },
   "Downloads all channel logos in the background for instant display.": {
     "fr": "Télécharge tous les logos en arrière-plan pour un affichage instantané."
   },
@@ -246,6 +266,9 @@
   "FAVORIS / RÉCENTS": {
     "en": "FAVORITES / RECENT"
   },
+  "FILMS": {
+    "en": "MOVIES"
+  },
   "FR / EN / ES… chips in each section.": {
     "fr": "Boutons FR / EN / ES… dans chaque section."
   },
@@ -276,6 +299,9 @@
   "Fermer": {
     "en": "Close"
   },
+  "Files are saved in {0}. Your provider may allow only one connection: ": {
+    "fr": "Les fichiers sont enregistrés dans {0}. Votre fournisseur n'autorise peut-être qu'une connexion : "
+  },
   "Films favoris": {
     "en": "Favorite movies"
   },
@@ -294,11 +320,17 @@
   "Interrupted (device restarted)": {
     "fr": "Interrompu (appareil redémarré)"
   },
+  "Invité": {
+    "en": "Guest"
+  },
   "Language": {
     "fr": "Langue"
   },
   "Language filter": {
     "fr": "Filtre de langue"
+  },
+  "Language of the app": {
+    "fr": "Langue de l'application"
   },
   "Live TV": {
     "fr": "TV en direct"
@@ -378,6 +410,9 @@
   "Movies": {
     "fr": "Films"
   },
+  "Movies & series": {
+    "fr": "Films & séries"
+  },
   "Movies section.": {
     "fr": "Section Films."
   },
@@ -396,6 +431,9 @@
   "Network (DNS)": {
     "fr": "Réseau (DNS)"
   },
+  "Network: your provider, the iptv-org logo directory, the DNS you choose and Google Cast when casting.": {
+    "fr": "Réseau : votre fournisseur, l'annuaire de logos iptv-org, le DNS choisi et Google Cast lors d'un cast."
+  },
   "Next channel": {
     "fr": "Chaîne suivante"
   },
@@ -408,6 +446,12 @@
   "No TV guide for this day.": {
     "fr": "Pas de guide TV pour ce jour."
   },
+  "No TV show matches “{0}”": {
+    "fr": "Aucune série ne correspond à « {0} »"
+  },
+  "No account, no ads, no analytics: no personal data is collected.": {
+    "fr": "Ni compte, ni publicité, ni statistiques : aucune donnée personnelle n'est collectée."
+  },
   "No answer from the provider": {
     "fr": "Pas de réponse du fournisseur"
   },
@@ -417,6 +461,9 @@
   "No favorites yet": {
     "fr": "Pas encore de favoris"
   },
+  "No movie matches “{0}” in the selected languages.": {
+    "fr": "Aucun film ne correspond à « {0} » dans les langues choisies."
+  },
   "No playlist yet.": {
     "fr": "Aucune playlist pour l'instant."
   },
@@ -425,6 +472,9 @@
   },
   "No results": {
     "fr": "Aucun résultat"
+  },
+  "No results for “{0}”": {
+    "fr": "Aucun résultat pour « {0} »"
   },
   "No series in the selected languages.": {
     "fr": "Aucune série dans les langues choisies."
@@ -456,14 +506,23 @@
   "Nouveau profil": {
     "en": "New profile"
   },
+  "Nova IPTV is a player: it does not provide, host or sell any channel, film or series.": {
+    "fr": "Nova IPTV est un lecteur : il ne fournit, n'héberge ni ne vend aucune chaîne, film ou série."
+  },
   "Now Playing": {
     "fr": "En cours de lecture"
   },
   "Only add playlists you have the right to watch. Nova IPTV is a player: it does not provide any channels.": {
     "fr": "N'ajoutez que des playlists que vous avez le droit de regarder. Nova IPTV est un lecteur : il ne fournit aucune chaîne."
   },
+  "Only {0} is searched. Check the language filter too.": {
+    "fr": "La recherche se limite à {0}. Vérifiez aussi le filtre de langue."
+  },
   "Open file": {
     "fr": "Ouvrir un fichier"
+  },
+  "Open-source components: AndroidX Media3, OkHttp, Coil (Apache 2.0), Inter font (SIL OFL), iptv-org data.": {
+    "fr": "Composants open source : AndroidX Media3, OkHttp, Coil (Apache 2.0), police Inter (SIL OFL), données iptv-org."
   },
   "Other versions of this film": {
     "fr": "Autres versions de ce film"
@@ -495,6 +554,9 @@
   "Playing now": {
     "fr": "En cours"
   },
+  "Playlists, profiles, favorites, history and recordings stay on this device.": {
+    "fr": "Playlists, profils, favoris, historique et enregistrements restent sur cet appareil."
+  },
   "Plays the selected channel in the preview panel (otherwise opens full screen).": {
     "fr": "Lance la chaîne choisie dans l'aperçu (sinon en plein écran)."
   },
@@ -518,6 +580,9 @@
   },
   "Profil enfant": {
     "en": "Kids profile"
+  },
+  "Profil {0}": {
+    "en": "{0}'s profile"
   },
   "Profile": {
     "fr": "Profil"
@@ -564,6 +629,9 @@
   "Record live TV now or schedule recordings from the TV guide.": {
     "fr": "Enregistrer la TV maintenant ou programmer depuis le guide TV."
   },
+  "Record {0}": {
+    "fr": "Enregistrer {0}"
+  },
   "Recorded": {
     "fr": "Enregistrés"
   },
@@ -575,6 +643,9 @@
   },
   "Recording scheduled": {
     "fr": "Enregistrement programmé"
+  },
+  "Recording: {0}": {
+    "fr": "Enregistrement : {0}"
   },
   "Recordings": {
     "fr": "Enregistrements"
@@ -591,11 +662,20 @@
   "Remove from favorites": {
     "fr": "Retirer des favoris"
   },
+  "Replay · {0}": {
+    "fr": "Replay · {0}"
+  },
   "Replay: past programmes": {
     "fr": "Replay : programmes passés"
   },
   "Reprendre": {
     "en": "Resume"
+  },
+  "Results ({0})": {
+    "fr": "Résultats ({0})"
+  },
+  "Results: {0}": {
+    "fr": "Résultats : {0}"
   },
   "Retirer": {
     "en": "Remove"
@@ -618,6 +698,9 @@
   "Réglages": {
     "en": "Settings"
   },
+  "Saison {0}": {
+    "en": "Season {0}"
+  },
   "Save DNS address": {
     "fr": "Enregistrer l'adresse DNS"
   },
@@ -632,6 +715,12 @@
   },
   "Search": {
     "fr": "Rechercher"
+  },
+  "Search in {0}": {
+    "fr": "Rechercher dans {0}"
+  },
+  "Sections": {
+    "fr": "Sections"
   },
   "Series": {
     "fr": "Séries"
@@ -705,6 +794,9 @@
   "This server does not look like an Xtream Codes panel": {
     "fr": "Ce serveur ne semble pas être un panel Xtream Codes"
   },
+  "This video won't play correctly on “{0}”": {
+    "fr": "Cette vidéo ne passera pas correctement sur « {0} »"
+  },
   "Today": {
     "fr": "Aujourd'hui"
   },
@@ -744,14 +836,11 @@
   "Uses another DNS for this app only (encrypted DNS-over-HTTPS). It helps when your internet box's DNS is slow, ": {
     "fr": "Utilise un autre DNS pour cette app uniquement (DNS-over-HTTPS chiffré). Utile quand le DNS de votre box est lent, "
   },
-  "unreliable or doesn't find your provider's server. It does not increase your connection speed: use the ": {
-    "fr": "peu fiable ou ne trouve pas le serveur de votre fournisseur. Il n'augmente pas le débit de votre connexion : utilisez le "
-  },
-  "test to compare on your own provider. A Chromecast keeps its own DNS.": {
-    "fr": "test pour comparer sur votre fournisseur. Un Chromecast garde son propre DNS."
-  },
   "Valider": {
     "en": "Confirm"
+  },
+  "Version {0}": {
+    "fr": "Version {0}"
   },
   "Video is 4K H.264. This Chromecast only plays up to 1080p.": {
     "fr": "Vidéo en 4K H.264 : ce Chromecast ne lit que jusqu'au 1080p."
@@ -767,6 +856,9 @@
   },
   "Video is HEVC 10-bit / HDR: it needs a 4K HDR Chromecast and TV.": {
     "fr": "Vidéo en HEVC 10 bits / HDR : il faut un Chromecast et une TV 4K HDR."
+  },
+  "Video is {0}, which Chromecast can't decode: sound only, black screen.": {
+    "fr": "Vidéo en {0}, que le Chromecast ne sait pas décoder : son seul, écran noir."
   },
   "Voice search": {
     "fr": "Recherche vocale"
@@ -804,11 +896,18 @@
   "Your playlists don't contain series.": {
     "fr": "Vos playlists ne contiennent pas de séries."
   },
+  "_comment": "Shared UI text catalog (Android, iOS, tvOS, web). Key = source text used in the code; fr/en = translation (missing = same as key).",
   "a disabled feature is hidden and does no background work.": {
     "fr": "une fonction désactivée est masquée et ne travaille plus en arrière-plan."
   },
+  "first data {0} ms": {
+    "fr": "premières données {0} ms"
+  },
   "if your provider converts the video; otherwise nothing plays.": {
     "fr": "si votre fournisseur convertit la vidéo ; sinon rien ne se lance."
+  },
+  "test to compare on your own provider. A Chromecast keeps its own DNS.": {
+    "fr": "test pour comparer sur votre fournisseur. Un Chromecast garde son propre DNS."
   },
   "the server sent a web page instead of a playlist: ": {
     "fr": "le serveur a envoyé une page web au lieu d'une playlist : "
@@ -816,11 +915,38 @@
   "the server sent an empty answer (it may block this app or have the M3U export disabled)": {
     "fr": "le serveur a envoyé une réponse vide (il bloque peut-être cette app ou l'export M3U est désactivé)"
   },
+  "unreliable or doesn't find your provider's server. It does not increase your connection speed: use the ": {
+    "fr": "peu fiable ou ne trouve pas le serveur de votre fournisseur. Il n'augmente pas le débit de votre connexion : utilisez le "
+  },
   "watching another channel while recording can stop one of them.": {
     "fr": "regarder une autre chaîne pendant un enregistrement peut couper l'un des deux."
   },
   "your TV": {
     "fr": "votre TV"
+  },
+  "{0} channels": {
+    "fr": "{0} chaînes"
+  },
+  "{0} entries · updated {1}": {
+    "fr": "{0} entrées · mise à jour {1}"
+  },
+  "{0} episodes": {
+    "fr": "{0} épisodes"
+  },
+  "{0} favoris · {1} récents": {
+    "en": "{0} favorites · {1} recent"
+  },
+  "{0} left": {
+    "fr": "{0} restantes"
+  },
+  "{0} of {1} logos saved for offline use": {
+    "fr": "{0} logos sur {1} enregistrés pour le hors-ligne"
+  },
+  "{0} personnages": {
+    "en": "{0} characters"
+  },
+  "{0}% vu": {
+    "en": "{0}% watched"
   },
   "Épisodes": {
     "en": "Episodes"
@@ -830,125 +956,5 @@
   },
   "“Try HLS version” asks your provider for a converted stream; it only works if the provider supports it.": {
     "fr": "« Essayer la version HLS » demande un flux converti au fournisseur ; cela ne marche que s'il le propose."
-  },
-  "Movies & series": {
-    "fr": "Films & séries"
-  },
-  "Sections": {
-    "fr": "Sections"
-  },
-  "Language of the app": {
-    "fr": "Langue de l'application"
-  },
-  "Automatic (device language)": {
-    "fr": "Automatique (langue de l'appareil)"
-  },
-  "This video won't play correctly on “{0}”": {
-    "fr": "Cette vidéo ne passera pas correctement sur « {0} »"
-  },
-  "Casting to “{0}”: possible problem": {
-    "fr": "Cast sur « {0} » : problème possible"
-  },
-  "Search in {0}": {
-    "fr": "Rechercher dans {0}"
-  },
-  "{0} channels": {
-    "fr": "{0} chaînes"
-  },
-  "No results for “{0}”": {
-    "fr": "Aucun résultat pour « {0} »"
-  },
-  "Only {0} is searched. Check the language filter too.": {
-    "fr": "La recherche se limite à {0}. Vérifiez aussi le filtre de langue."
-  },
-  "Record {0}": {
-    "fr": "Enregistrer {0}"
-  },
-  "{0}% vu": {
-    "en": "{0}% watched"
-  },
-  "{0} favoris · {1} récents": {
-    "en": "{0} favorites · {1} recent"
-  },
-  "No movie matches “{0}” in the selected languages.": {
-    "fr": "Aucun film ne correspond à « {0} » dans les langues choisies."
-  },
-  "Results: {0}": {
-    "fr": "Résultats : {0}"
-  },
-  "Director: {0}": {
-    "fr": "Réalisateur : {0}"
-  },
-  "Cast: {0}": {
-    "fr": "Acteurs : {0}"
-  },
-  "{0} left": {
-    "fr": "{0} restantes"
-  },
-  "Profil {0}": {
-    "en": "{0}'s profile"
-  },
-  "{0} personnages": {
-    "en": "{0} characters"
-  },
-  "Files are saved in {0}. Your provider may allow only one connection: ": {
-    "fr": "Les fichiers sont enregistrés dans {0}. Votre fournisseur n'autorise peut-être qu'une connexion : "
-  },
-  "Replay · {0}": {
-    "fr": "Replay · {0}"
-  },
-  "No TV show matches “{0}”": {
-    "fr": "Aucune série ne correspond à « {0} »"
-  },
-  "Results ({0})": {
-    "fr": "Résultats ({0})"
-  },
-  "{0} episodes": {
-    "fr": "{0} épisodes"
-  },
-  "Saison {0}": {
-    "en": "Season {0}"
-  },
-  "Downloading logos… {0} / {1}": {
-    "fr": "Téléchargement des logos… {0} / {1}"
-  },
-  "{0} of {1} logos saved for offline use": {
-    "fr": "{0} logos sur {1} enregistrés pour le hors-ligne"
-  },
-  " ({0} unavailable)": {
-    "fr": " ({0} indisponibles)"
-  },
-  "{0} entries · updated {1}": {
-    "fr": "{0} entrées · mise à jour {1}"
-  },
-  "first data {0} ms": {
-    "fr": "premières données {0} ms"
-  },
-  "Video is {0}, which Chromecast can't decode: sound only, black screen.": {
-    "fr": "Vidéo en {0}, que le Chromecast ne sait pas décoder : son seul, écran noir."
-  },
-  "Recording: {0}": {
-    "fr": "Enregistrement : {0}"
-  },
-  "About & privacy": {
-    "fr": "À propos & confidentialité"
-  },
-  "Version {0}": {
-    "fr": "Version {0}"
-  },
-  "Nova IPTV is a player: it does not provide, host or sell any channel, film or series.": {
-    "fr": "Nova IPTV est un lecteur : il ne fournit, n'héberge ni ne vend aucune chaîne, film ou série."
-  },
-  "No account, no ads, no analytics: no personal data is collected.": {
-    "fr": "Ni compte, ni publicité, ni statistiques : aucune donnée personnelle n'est collectée."
-  },
-  "Playlists, profiles, favorites, history and recordings stay on this device.": {
-    "fr": "Playlists, profils, favoris, historique et enregistrements restent sur cet appareil."
-  },
-  "Network: your provider, the iptv-org logo directory, the DNS you choose and Google Cast when casting.": {
-    "fr": "Réseau : votre fournisseur, l'annuaire de logos iptv-org, le DNS choisi et Google Cast lors d'un cast."
-  },
-  "Open-source components: AndroidX Media3, OkHttp, Coil (Apache 2.0), Inter font (SIL OFL), iptv-org data.": {
-    "fr": "Composants open source : AndroidX Media3, OkHttp, Coil (Apache 2.0), police Inter (SIL OFL), données iptv-org."
   }
 }

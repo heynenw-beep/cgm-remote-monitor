@@ -31,7 +31,7 @@ Blocking:
 Strongly recommended (TV quality review):
 - [x] **MediaSession** — done (media keys, Assistant, now playing, radio keeps playing in background).
 - [x] Start-up `runBlocking` removed.
-- [x] **French / English UI** — shared catalog `i18n/catalog.json`, device language or Settings → Language; a test checks every text is in the catalog.
+- [x] **UI in 14 languages** (fr en es pt de it nl pl tr ru ar zh hi ja, Arabic right-to-left) — `i18n/`, device language or Settings → Language; tests check every text and placeholder.
 - [ ] Rights for the 93 avatars and the Inter font (OFL ok); a few avatars look like famous characters — keep them out of the store screenshots or replace them.
 - [ ] Crash reporting and a test on 2–3 real devices (TV box, Chromecast with Google TV, phone).
 

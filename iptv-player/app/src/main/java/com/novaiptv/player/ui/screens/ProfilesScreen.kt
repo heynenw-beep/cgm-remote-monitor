@@ -105,7 +105,7 @@ private fun rememberProfileOpener(vm: AppViewModel, then: (Profile) -> Unit = vm
     var asking by remember { mutableStateOf<Profile?>(null) }
     var wrong by remember { mutableStateOf(false) }
     asking?.let { p ->
-        PinDialog(tr("Profil {0}", p.name), tr("Entrez le code à 4 chiffres"), wrong,
+        PinDialog(tr("Profil {0}", p.label), tr("Entrez le code à 4 chiffres"), wrong,
             onPin = { pin -> if (p.checkPin(pin)) { asking = null; wrong = false; then(p) } else wrong = !wrong },
             onDismiss = { asking = null })
     }
@@ -173,13 +173,13 @@ private fun ProfileCard(p: Profile, modifier: Modifier = Modifier, width: Dp = 1
     Box(
         modifier.scale(scale).focusGlow(focused, shape).size(width, width * 1.06f)
             .glass(shape, if (focused) 1.6f else 1f)
-            .clickable(interaction, indication = null, role = Role.Button, onClickLabel = p.name, onClick = onClick),
+            .clickable(interaction, indication = null, role = Role.Button, onClickLabel = p.label, onClick = onClick),
     ) {
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
             ProfileAvatar(p, width * 0.52f)
             Spacer(Modifier.height(width * 0.03f))
             Spacer(Modifier.height(width * 0.08f))
-            Text(p.name, style = MaterialTheme.typography.titleLarge, color = if (focused) Nova.Foreground else Nova.Foreground.copy(alpha = 0.85f),
+            Text(p.label, style = MaterialTheme.typography.titleLarge, color = if (focused) Nova.Foreground else Nova.Foreground.copy(alpha = 0.85f),
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (p.kids) Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) { KidsBadge() }
@@ -432,7 +432,7 @@ fun ProfileButton(vm: AppViewModel, compact: Boolean = false, size: Dp = 44.dp) 
             ProfileAvatar(active, size - 8.dp)
             if (!compact) {
                 Spacer(Modifier.width(10.dp))
-                Text(active.name, style = MaterialTheme.typography.titleMedium, color = Nova.Foreground, maxLines = 1)
+                Text(active.label, style = MaterialTheme.typography.titleMedium, color = Nova.Foreground, maxLines = 1)
                 Spacer(Modifier.width(6.dp))
                 Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Nova.MutedForeground, modifier = Modifier.size(20.dp))
             }
@@ -464,7 +464,7 @@ private fun ProfileMenu(vm: AppViewModel, active: Profile, onClose: () -> Unit) 
                     { if (isActive) onClose() else switchTo(p) },
                     (if (isActive) Modifier.focusRequester(first) else Modifier).fillMaxWidth(), RoundedCornerShape(14.dp),
                     color = if (isActive) Nova.Accent.copy(alpha = 0.10f) else Color.Transparent,
-                    focusedColor = Color.White.copy(alpha = 0.10f), focusScale = Nova.FOCUS_SCALE, contentDescription = p.name,
+                    focusedColor = Color.White.copy(alpha = 0.10f), focusScale = Nova.FOCUS_SCALE, contentDescription = p.label,
                 ) {
                     Row(
                         Modifier.then(if (isActive) Modifier.border(1.dp, Nova.Accent.copy(alpha = 0.7f), RoundedCornerShape(14.dp)) else Modifier)
@@ -473,7 +473,7 @@ private fun ProfileMenu(vm: AppViewModel, active: Profile, onClose: () -> Unit) 
                     ) {
                         ProfileAvatar(p, 36.dp)
                         Spacer(Modifier.width(12.dp))
-                        Text(p.name, style = MaterialTheme.typography.titleMedium, color = Nova.Foreground, modifier = Modifier.weight(1f),
+                        Text(p.label, style = MaterialTheme.typography.titleMedium, color = Nova.Foreground, modifier = Modifier.weight(1f),
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (p.kids) KidsBadge()
                         if (isActive) {

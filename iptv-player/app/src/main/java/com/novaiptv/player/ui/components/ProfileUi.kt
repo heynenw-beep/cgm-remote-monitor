@@ -91,7 +91,7 @@ fun ProfileAvatar(profile: Profile, size: Dp, modifier: Modifier = Modifier) {
         if (picture != null) {
             // Illustrated avatar from the library.
             androidx.compose.foundation.Image(
-                androidx.compose.ui.res.painterResource(picture), profile.name,
+                androidx.compose.ui.res.painterResource(picture), profile.label,
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().clip(CircleShape).background(Nova.Surface)
                     .border(2.dp, Color.White.copy(alpha = 0.22f), CircleShape),

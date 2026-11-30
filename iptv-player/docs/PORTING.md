@@ -7,7 +7,7 @@ other platforms reuse it as is. Port only once the Android version is validated.
 
 | What | File | Use on other platforms |
 |---|---|---|
-| UI texts FR / EN | `i18n/catalog.json` — key = source text, `{0}`, `{1}` placeholders | iOS/tvOS: generate `Localizable.xcstrings`; web TVs: load the JSON directly |
+| UI texts (14 languages) | `i18n/catalog.json` (FR/EN) + `i18n/<lang>.json` (es pt de it nl pl tr ru ar zh hi ja; Arabic = RTL) — key = source text, `{0}`, `{1}` placeholders | iOS/tvOS: generate `Localizable.xcstrings`; web TVs: load the JSON directly |
 | Design tokens | `design/tokens.json` | SwiftUI `Color`/`CGFloat` constants; CSS variables for Tizen / webOS |
 | Avatars | `app/src/main/res/drawable-nodpi/av*.webp` (93, 256 px, transparent circles) + categories in `data/AvatarLibrary.kt` | Asset catalog (iOS 14+ reads WebP) / web `<img>` |
 | Font | `app/src/main/res/font/inter_*.ttf` (SIL OFL) | Bundle the same files |

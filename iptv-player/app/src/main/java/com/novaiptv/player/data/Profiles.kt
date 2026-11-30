@@ -22,6 +22,9 @@ data class Profile(
     /** SHA-256 of salt + PIN, null = no PIN. */
     val pinHash: String? = null,
 ) {
+    /** Name shown on screen: the guest profile is translated, others are the user's own name. */
+    val label: String get() = if (id == GUEST_ID) com.novaiptv.player.i18n.tr("Invité") else name
+
     val isGuest get() = id == GUEST_ID
     val hasPin get() = pinHash != null
 

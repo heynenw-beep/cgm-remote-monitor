@@ -127,7 +127,7 @@ fun HomeScreen(vm: AppViewModel) {
                     }
                     // ---- Movies ----
                     if (Feature.MOVIES !in disabled) HomeColumn(
-                        Modifier.weight(1f), "FILMS", Icons.Outlined.Movie, tileH,
+                        Modifier.weight(1f), tr("FILMS"), Icons.Outlined.Movie, tileH,
                         heading = if (recentFirst) tr("RÉCEMMENT REGARDÉS") else tr("FAVORIS / RÉCENTS"),
                         caption = caption(movies.favorites, movies.recents, tr("Films favoris"), tr("Derniers films")),
                         onOpen = { vm.navigateTop(if (noPlaylist) Route.Settings else Route.Movies) },
