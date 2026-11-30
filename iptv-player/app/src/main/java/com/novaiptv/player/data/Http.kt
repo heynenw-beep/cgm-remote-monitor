@@ -1,5 +1,7 @@
 package com.novaiptv.player.data
 
+import com.novaiptv.player.i18n.tr
+
 import java.io.BufferedInputStream
 import java.io.InputStream
 import java.util.zip.GZIPInputStream
@@ -39,7 +41,7 @@ object Http {
             response.close()
             throw HttpStatusException(response.code)
         }
-        val body = response.body ?: throw java.io.IOException("Empty response")
+        val body = response.body ?: throw java.io.IOException(tr("Empty response"))
         val length = body.contentLength()
         return if (progress == null) body.byteStream() else CountingInputStream(body.byteStream(), length, progress)
     }
@@ -57,7 +59,7 @@ object Http {
 class HttpStatusException(val code: Int) : java.io.IOException(
     when (code) {
         401, 403 -> "The server refused access (HTTP $code). Check your username / password or subscription."
-        404 -> "Not found on the server (HTTP 404). Check the link."
+        404 -> tr("Not found on the server (HTTP 404). Check the link.")
         else -> "Server answered HTTP $code"
     },
 )

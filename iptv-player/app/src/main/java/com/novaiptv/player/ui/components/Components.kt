@@ -1,5 +1,7 @@
 package com.novaiptv.player.ui.components
 
+import com.novaiptv.player.i18n.tr
+
 import android.view.ContextThemeWrapper
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -111,7 +113,7 @@ fun CircleIconButton(
     }
 }
 
-/** Pill button: primary = cyan filled ("Watch Now"), secondary = grey ("+ Watchlist"). */
+/** Pill button: primary = cyan filled (tr("Watch Now")), secondary = grey (tr("+ Watchlist")). */
 @Composable
 fun PillButton(
     label: String,
@@ -137,7 +139,7 @@ fun PillButton(
     }
 }
 
-/** Filter chip: active = cyan outline + tint ("Tous" actif), default = glass pill. */
+/** Filter chip: active = cyan outline + tint (tr("Tous") actif), default = glass pill. */
 @Composable
 fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
     FocusSurface(
@@ -290,7 +292,7 @@ fun CastButton(modifier: Modifier = Modifier, size: Dp = 48.dp) {
             factory = { ctx ->
                 MediaRouteButton(ContextThemeWrapper(ctx, androidx.appcompat.R.style.Theme_AppCompat)).also {
                     runCatching { CastButtonFactory.setUpMediaRouteButton(ctx.applicationContext, it) }
-                    it.contentDescription = "Cast to TV"
+                    it.contentDescription = tr("Cast to TV")
                 }
             },
             modifier = Modifier.size(size * 0.8f),

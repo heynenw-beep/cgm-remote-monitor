@@ -1,5 +1,7 @@
 package com.novaiptv.player.ui.screens
 
+import com.novaiptv.player.i18n.tr
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -79,10 +81,10 @@ fun RecordingsScreen(vm: AppViewModel) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 40.dp, vertical = 30.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
-                Text("Recordings", style = MaterialTheme.typography.headlineMedium, color = Nova.Foreground)
+                Text(tr("Recordings"), style = MaterialTheme.typography.headlineMedium, color = Nova.Foreground)
                 Text(
-                    "Files are saved in ${vm.recordingsFolder.path}. Your provider may allow only one connection: " +
-                        "watching another channel while recording can stop one of them.",
+                    tr("Files are saved in {0}. Your provider may allow only one connection: ", vm.recordingsFolder.path) +
+                        tr("watching another channel while recording can stop one of them."),
                     style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground,
                 )
                 if (scheduled.isNotEmpty() && !vm.canScheduleExactAlarms() && Build.VERSION.SDK_INT >= 31) {
@@ -93,7 +95,7 @@ fun RecordingsScreen(vm: AppViewModel) {
                     ) {
                         Text("Allow “Alarms & reminders” so scheduled recordings start on time.",
                             style = MaterialTheme.typography.bodyMedium, color = Nova.Foreground, modifier = Modifier.weight(1f))
-                        PillButton("Allow", Icons.Rounded.AccessAlarm, {
+                        PillButton(tr("Allow"), Icons.Rounded.AccessAlarm, {
                             runCatching {
                                 context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")))
                             }
@@ -102,14 +104,14 @@ fun RecordingsScreen(vm: AppViewModel) {
                 }
             }
             if (items.isEmpty()) item {
-                Text("No recordings yet. Use the record button in the player or in the TV guide.",
+                Text(tr("No recordings yet. Use the record button in the player or in the TV guide."),
                     style = MaterialTheme.typography.bodyLarge, color = Nova.MutedForeground, modifier = Modifier.padding(top = 20.dp))
             }
-            if (running.isNotEmpty()) item { SectionTitle("Recording now") }
+            if (running.isNotEmpty()) item { SectionTitle(tr("Recording now")) }
             items(running, key = { it.id }) { RecordingRow(vm, it) }
-            if (scheduled.isNotEmpty()) item { SectionTitle("Scheduled") }
+            if (scheduled.isNotEmpty()) item { SectionTitle(tr("Scheduled")) }
             items(scheduled, key = { it.id }) { RecordingRow(vm, it) }
-            if (done.isNotEmpty()) item { SectionTitle("Recorded") }
+            if (done.isNotEmpty()) item { SectionTitle(tr("Recorded")) }
             items(done, key = { it.id }) { RecordingRow(vm, it) }
         }
     }
@@ -143,21 +145,21 @@ private fun RecordingRow(vm: AppViewModel, r: Recording) {
                 style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             r.error?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = Nova.Live, maxLines = 2) }
-            if (r.status == RecordingStatus.CANCELLED) Text("Cancelled", style = MaterialTheme.typography.labelMedium, color = Nova.Subtle)
+            if (r.status == RecordingStatus.CANCELLED) Text(tr("Cancelled"), style = MaterialTheme.typography.labelMedium, color = Nova.Subtle)
         }
         Spacer(Modifier.width(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (r.file?.exists() == true) CircleIconButton(Icons.Rounded.PlayArrow, "Play", { vm.playRecording(r) }, size = 44.dp)
+            if (r.file?.exists() == true) CircleIconButton(Icons.Rounded.PlayArrow, tr("Play"), { vm.playRecording(r) }, size = 44.dp)
             if (r.status == RecordingStatus.RECORDING || r.status == RecordingStatus.SCHEDULED) {
-                CircleIconButton(Icons.Rounded.Stop, if (r.status == RecordingStatus.RECORDING) "Stop" else "Cancel",
+                CircleIconButton(Icons.Rounded.Stop, if (r.status == RecordingStatus.RECORDING) "Stop" else tr("Cancel"),
                     { vm.stopRecording(r.id) }, size = 44.dp, tint = Nova.Live)
             }
-            CircleIconButton(Icons.Rounded.Delete, "Delete", { vm.deleteRecording(r.id) }, size = 44.dp, color = Nova.CardHigh)
+            CircleIconButton(Icons.Rounded.Delete, tr("Delete"), { vm.deleteRecording(r.id) }, size = 44.dp, color = Nova.CardHigh)
         }
     }
 }
 
-/** "Record" choices for a live channel: until the end of the programme, a duration, or until stopped. */
+/** tr("Record") choices for a live channel: until the end of the programme, a duration, or until stopped. */
 @Composable
 fun RecordDialog(vm: AppViewModel) {
     val channel: Channel = vm.recordTarget.collectAsState().value ?: return
@@ -181,7 +183,7 @@ fun RecordDialog(vm: AppViewModel) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.FiberManualRecord, null, tint = Nova.Live, modifier = Modifier.size(22.dp).clip(CircleShape))
                 Spacer(Modifier.width(10.dp))
-                Text("Record ${channel.name}", style = MaterialTheme.typography.titleLarge, color = Nova.Foreground,
+                Text(tr("Record {0}", channel.name), style = MaterialTheme.typography.titleLarge, color = Nova.Foreground,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (programme != null) {
@@ -190,13 +192,13 @@ fun RecordDialog(vm: AppViewModel) {
                     Modifier.focusRequester(first), primary = true)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf(30 to "30 min", 60 to "1 h", 120 to "2 h").forEachIndexed { i, (m, label) ->
+                listOf(30 to tr("30 min"), 60 to "1 h", 120 to "2 h").forEachIndexed { i, (m, label) ->
                     PillButton(label, null, { vm.recordNow(channel, m, untilProgrammeEnd = false) },
                         if (programme == null && i == 0) Modifier.focusRequester(first) else Modifier)
                 }
             }
-            PillButton("Until I stop it (6 h max)", Icons.Rounded.Stop, { vm.recordNow(channel, null, untilProgrammeEnd = false) })
-            PillButton("Cancel", null, { vm.askRecord(null) })
+            PillButton(tr("Until I stop it (6 h max)"), Icons.Rounded.Stop, { vm.recordNow(channel, null, untilProgrammeEnd = false) })
+            PillButton(tr("Cancel"), null, { vm.askRecord(null) })
         }
     }
 }

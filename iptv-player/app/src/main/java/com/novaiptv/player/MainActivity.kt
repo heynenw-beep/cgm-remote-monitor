@@ -1,5 +1,7 @@
 package com.novaiptv.player
 
+import com.novaiptv.player.i18n.tr
+
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
@@ -20,6 +22,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.novaiptv.player.ui.AppViewModel
 import com.novaiptv.player.ui.Route
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -73,6 +76,9 @@ class MainActivity : AppCompatActivity() {
                                 Route.Recordings -> RecordingsScreen(vm)
                                 is Route.Replay -> ReplayScreen(vm, route)
                                 Route.Profiles -> com.novaiptv.player.ui.screens.ProfilesScreen(vm)
+                                Route.Loading -> androidx.compose.foundation.layout.Box(
+                                    Modifier.fillMaxSize().background(com.novaiptv.player.ui.theme.Nova.Background),
+                                )
                                 Route.ManageProfiles -> com.novaiptv.player.ui.screens.ManageProfilesScreen(vm)
                             }
                         }
@@ -111,11 +117,11 @@ class MainActivity : AppCompatActivity() {
         voiceCallback = onResult
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_PROMPT, "Say a channel name")
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, tr("Say a channel name"))
         try {
             voiceSearch.launch(intent)
         } catch (e: ActivityNotFoundException) {
-            Toast.makeText(this, "Voice search is not available on this device", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr("Voice search is not available on this device"), Toast.LENGTH_SHORT).show()
         }
     }
 

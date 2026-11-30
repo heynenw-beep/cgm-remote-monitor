@@ -1,5 +1,7 @@
 package com.novaiptv.player.ui.screens
 
+import com.novaiptv.player.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,13 +63,13 @@ import com.novaiptv.player.ui.theme.Nova
 val LocalVoiceSearch = compositionLocalOf<((String) -> Unit) -> Unit> { {} }
 
 enum class RailItem(val label: String, val icon: ImageVector, val route: Route) {
-    HOME("Home", Icons.Outlined.Home, Route.Home),
-    LIVE("Live TV", Icons.Outlined.LiveTv, Route.Channels(Section.LIVE)),
-    MOVIES("Movies", Icons.Outlined.Movie, Route.Movies),
-    SERIES("TV Shows", Icons.Outlined.Tv, Route.Series),
+    HOME(tr("Home"), Icons.Outlined.Home, Route.Home),
+    LIVE(tr("Live TV"), Icons.Outlined.LiveTv, Route.Channels(Section.LIVE)),
+    MOVIES(tr("Movies"), Icons.Outlined.Movie, Route.Movies),
+    SERIES(tr("TV Shows"), Icons.Outlined.Tv, Route.Series),
     RADIO("Radio", Icons.Outlined.Radio, Route.Channels(Section.RADIO)),
-    RECORDINGS("Recordings", Icons.Outlined.VideoLibrary, Route.Recordings),
-    SETTINGS("Settings", Icons.Outlined.Settings, Route.Settings),
+    RECORDINGS(tr("Recordings"), Icons.Outlined.VideoLibrary, Route.Recordings),
+    SETTINGS(tr("Settings"), Icons.Outlined.Settings, Route.Settings),
 }
 
 /** Left navigation rail + page content, on the layered dark background. */
@@ -127,7 +129,7 @@ fun TopBar(
     vm: AppViewModel,
     query: String = "",
     onQueryChange: ((String) -> Unit)? = null,
-    placeholder: String = "Search",
+    placeholder: String = tr("Search"),
     modifier: Modifier = Modifier,
 ) {
     val voice = LocalVoiceSearch.current
@@ -139,8 +141,8 @@ fun TopBar(
         ) {
             if (vm.on(com.novaiptv.player.data.Feature.VOICE_SEARCH)) {
                 FocusSurface({ voice { onQueryChange(it) } }, Modifier.size(44.dp), CircleShape,
-                    color = Nova.CardHigh, contentDescription = "Voice search") {
-                    Icon(Icons.Rounded.Mic, "Voice search", tint = Nova.Foreground, modifier = Modifier.align(Alignment.Center).size(20.dp))
+                    color = Nova.CardHigh, contentDescription = tr("Voice search")) {
+                    Icon(Icons.Rounded.Mic, tr("Voice search"), tint = Nova.Foreground, modifier = Modifier.align(Alignment.Center).size(20.dp))
                 }
             } else Spacer(Modifier.width(8.dp))
             BasicTextField(
@@ -158,8 +160,8 @@ fun TopBar(
                 },
             )
             if (query.isNotEmpty()) FocusSurface({ onQueryChange("") }, Modifier.size(44.dp), CircleShape,
-                color = Nova.Card, contentDescription = "Clear search") {
-                Icon(Icons.Rounded.Close, "Clear search", tint = Nova.MutedForeground, modifier = Modifier.align(Alignment.Center).size(18.dp))
+                color = Nova.Card, contentDescription = tr("Clear search")) {
+                Icon(Icons.Rounded.Close, tr("Clear search"), tint = Nova.MutedForeground, modifier = Modifier.align(Alignment.Center).size(18.dp))
             }
         }
         Spacer(Modifier.weight(1f))
@@ -176,7 +178,7 @@ fun TopBar(
 @Composable
 fun Avatar(size: Dp = 44.dp) {
     Box(Modifier.size(size).clip(CircleShape).background(Nova.Live), contentAlignment = Alignment.Center) {
-        Icon(Icons.Rounded.Person, contentDescription = "Profile", tint = Color.White, modifier = Modifier.size(size * 0.55f))
+        Icon(Icons.Rounded.Person, contentDescription = tr("Profile"), tint = Color.White, modifier = Modifier.size(size * 0.55f))
     }
 }
 
@@ -217,9 +219,9 @@ fun LanguageBar(vm: AppViewModel, available: List<String>, modifier: Modifier = 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         item {
-            Icon(Icons.Rounded.Language, "Language", tint = Nova.MutedForeground, modifier = Modifier.size(20.dp))
+            Icon(Icons.Rounded.Language, tr("Language"), tint = Nova.MutedForeground, modifier = Modifier.size(20.dp))
         }
-        item { com.novaiptv.player.ui.components.Chip("Tous", selected.isEmpty()) { vm.toggleLanguage(null) } }
+        item { com.novaiptv.player.ui.components.Chip(tr("Tous"), selected.isEmpty()) { vm.toggleLanguage(null) } }
         // Keep selected languages visible even when the current list has none of them.
         val codes = (available + selected.filter { it !in available }).distinct()
         items(codes.size) { i ->

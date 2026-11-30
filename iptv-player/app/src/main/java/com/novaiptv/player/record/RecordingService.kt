@@ -1,5 +1,7 @@
 package com.novaiptv.player.record
 
+import com.novaiptv.player.i18n.tr
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -48,7 +50,7 @@ class RecordingService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startInForeground(notification("Preparing recording…", null))
+        startInForeground(notification(tr("Preparing recording…"), null))
         val id = intent?.getStringExtra(EXTRA_ID)
         when (intent?.action) {
             ACTION_START -> id?.let(::start)
@@ -81,7 +83,7 @@ class RecordingService : Service() {
                     it.copy(
                         status = if (size > 0) RecordingStatus.DONE else RecordingStatus.FAILED,
                         bytes = size, endMs = minOf(it.endMs, System.currentTimeMillis()),
-                        error = if (size > 0) null else (error ?: "Nothing was received from the provider"),
+                        error = if (size > 0) null else (error ?: tr("Nothing was received from the provider")),
                     )
                 }
                 jobs.remove(id)
@@ -194,7 +196,7 @@ class RecordingService : Service() {
         manager.update(rec.id) { it.copy(bytes = size) }
         val left = ((rec.endMs - System.currentTimeMillis()) / 60_000).coerceAtLeast(0)
         val text = "%s · %.0f MB · %d min left".format(rec.channelName, size / 1_048_576f, left)
-        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification("Recording: ${rec.title}", text, rec.id))
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(tr("Recording: {0}", rec.title), text, rec.id))
     }
 
     private fun stopIfIdle() {
@@ -213,7 +215,7 @@ class RecordingService : Service() {
     private fun notification(title: String, text: String?, stopId: String? = null): Notification {
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Recordings", NotificationManager.IMPORTANCE_LOW))
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, tr("Recordings"), NotificationManager.IMPORTANCE_LOW))
         }
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL)

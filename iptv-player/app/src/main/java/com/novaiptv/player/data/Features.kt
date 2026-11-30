@@ -1,10 +1,12 @@
 package com.novaiptv.player.data
 
+import com.novaiptv.player.i18n.tr
+
 /**
  * Optional features. All are on by default; each can be switched off in Settings → Features to make
  * the app lighter: a disabled feature is hidden and does no background work.
  */
-enum class Feature(val title: String, val description: String, val section: String) {
+enum class Feature(private val titleKey: String, private val descriptionKey: String, private val sectionKey: String) {
     MOVIES("Movies", "Movies section.", "Sections"),
     SERIES("TV Shows", "TV shows section.", "Sections"),
     RADIO("Radio", "Radio section.", "Sections"),
@@ -22,5 +24,9 @@ enum class Feature(val title: String, val description: String, val section: Stri
     CHROMECAST("Chromecast", "Cast button and compatibility check.", "Playback"),
     VOICE_SEARCH("Voice search", "Microphone button in the search fields.", "Playback"),
     BUFFER_GAUGE("Buffer gauge", "Shows how much video is loaded ahead.", "Playback"),
-    LOADING_PANEL("Loading gauges", "Progress panel for playlists, guide and logo downloads.", "Playback"),
+    LOADING_PANEL("Loading gauges", "Progress panel for playlists, guide and logo downloads.", "Playback");
+
+    val title: String get() = tr(titleKey)
+    val description: String get() = tr(descriptionKey)
+    val section: String get() = tr(sectionKey)
 }

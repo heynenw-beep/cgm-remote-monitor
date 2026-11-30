@@ -102,6 +102,12 @@ It is only a player: it ships no channels and no provider list.
   logo caching (count and %).
 - Runs on phones, tablets and Android TV (leanback launcher + banner), Android 7.0+.
 
+## Release status
+
+v1.2.0 is the reference version for the ports: Android 16 (API 36), store signing + AAB, MediaSession (media keys,
+Assistant, background radio), French / English UI from `i18n/catalog.json`, About & privacy screen.
+See `docs/STORE_READINESS.md` (store checklist) and `docs/PORTING.md` (iOS, tvOS, Samsung, LG, Fire TV).
+
 ## Install
 
 Download `app-release.apk` (from the GitHub Actions artifact **nova-iptv-apk**, or build it) and sideload it:

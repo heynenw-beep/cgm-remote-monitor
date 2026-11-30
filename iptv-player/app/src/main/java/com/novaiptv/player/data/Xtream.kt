@@ -1,5 +1,7 @@
 package com.novaiptv.player.data
 
+import com.novaiptv.player.i18n.tr
+
 import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
@@ -58,12 +60,12 @@ class XtreamClient(private val login: XtreamLogin) {
             try {
                 val body = Http.readText(url, ua).trim()
                 if (body.startsWith("{") || body.startsWith("[")) return body
-                last = IllegalStateException("Unexpected answer from the provider")
+                last = IllegalStateException(tr("Unexpected answer from the provider"))
             } catch (e: HttpStatusException) {
                 last = e
             }
         }
-        throw last ?: IllegalStateException("No answer from the provider")
+        throw last ?: IllegalStateException(tr("No answer from the provider"))
     }
 
     private fun array(action: String): JSONArray {
@@ -83,15 +85,15 @@ class XtreamClient(private val login: XtreamLogin) {
     fun checkAccount(): String? {
         val root = JSONObject(get(login.api()))
         val info = root.optJSONObject("user_info")
-            ?: throw IllegalStateException("This server does not look like an Xtream Codes panel")
-        if (info.optString("auth") == "0") throw IllegalStateException("Login refused by the provider: check username and password")
+            ?: throw IllegalStateException(tr("This server does not look like an Xtream Codes panel"))
+        if (info.optString("auth") == "0") throw IllegalStateException(tr("Login refused by the provider: check username and password"))
         val status = info.optString("status")
-        if (status.isNotBlank() && !status.equals("Active", true)) throw IllegalStateException("Provider account status: $status")
+        if (status.isNotBlank() && !status.equals(tr("Active"), true)) throw IllegalStateException("Provider account status: $status")
         return root.optJSONObject("server_info")?.optString("timezone")?.takeIf { it.isNotBlank() }
     }
 
     fun loadLibrary(progress: Progress? = null): List<Channel> {
-        val steps = listOf("Login", "Live categories", "Live channels", "Movie categories", "Movies", "Series categories", "Series")
+        val steps = listOf(tr("Login"), tr("Live categories"), tr("Live channels"), tr("Movie categories"), tr("Movies"), tr("Series categories"), tr("Series"))
         var step = 0
         fun next() { progress?.invoke(step.toFloat() / steps.size, steps.getOrElse(step) { "" }); step++ }
         next()
@@ -123,7 +125,7 @@ class XtreamClient(private val login: XtreamLogin) {
                 name = o.optString("name").trim(),
                 url = login.movieUrl(id, o.optString("container_extension")),
                 logo = o.optString("stream_icon").takeIf { it.startsWith("http") },
-                group = vodCats[o.optString("category_id")] ?: "Movies",
+                group = vodCats[o.optString("category_id")] ?: tr("Movies"),
                 tvgId = null,
                 type = ContentType.MOVIE,
             )
@@ -137,7 +139,7 @@ class XtreamClient(private val login: XtreamLogin) {
                 name = o.optString("name").trim(),
                 url = login.api("get_series_info", "&series_id=$id"),
                 logo = o.optString("cover").takeIf { it.startsWith("http") },
-                group = seriesCats[o.optString("category_id")] ?: "Series",
+                group = seriesCats[o.optString("category_id")] ?: tr("Series"),
                 tvgId = null,
                 type = ContentType.SERIES,
             )

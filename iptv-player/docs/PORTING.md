@@ -1,0 +1,88 @@
+# Porting guide — iOS, iPadOS, tvOS, Samsung Tizen, LG webOS, Fire TV
+
+The Android app is the **reference version**. Everything that is not platform code is kept in neutral files so the
+other platforms reuse it as is. Port only once the Android version is validated.
+
+## 1. Shared resources (copy as is)
+
+| What | File | Use on other platforms |
+|---|---|---|
+| UI texts FR / EN | `i18n/catalog.json` — key = source text, `{0}`, `{1}` placeholders | iOS/tvOS: generate `Localizable.xcstrings`; web TVs: load the JSON directly |
+| Design tokens | `design/tokens.json` | SwiftUI `Color`/`CGFloat` constants; CSS variables for Tizen / webOS |
+| Avatars | `app/src/main/res/drawable-nodpi/av*.webp` (93, 256 px, transparent circles) + categories in `data/AvatarLibrary.kt` | Asset catalog (iOS 14+ reads WebP) / web `<img>` |
+| Font | `app/src/main/res/font/inter_*.ttf` (SIL OFL) | Bundle the same files |
+| Logo index | `app/src/main/assets/logo_index.tsv.gz` (+ `tools/build_logo_index.py`) | Same lookup rules (§3) |
+| Test fixtures | `app/src/test/...` (M3U samples, fake Xtream panel, catch-up URLs) | Port the same cases as unit tests |
+| Store texts | `docs/PRIVACY.md`, `docs/STORE_READINESS.md` | Same privacy policy on every store |
+
+## 2. Recommended architecture
+
+- **Shared core in Kotlin Multiplatform** (`shared/`): everything under `data/` + playback rules. Android-only pieces to
+  replace: OkHttp → Ktor client, `org.json` / `android.util.JsonReader` → kotlinx.serialization, `android.util.Xml` →
+  xmlutil (XMLTV), DataStore Preferences → DataStore KMP (same keys, §4), `java.text.Normalizer` → expect/actual.
+- **iPhone / iPad UI**: Compose Multiplatform (stable on iOS) reusing `ui/` screens; tvOS: **SwiftUI** on the shared core
+  (no official Compose tvOS).
+- **Samsung Tizen / LG webOS**: one TypeScript web app (two packagings) re-implementing `data/` rules with the same
+  fixtures, styled from `tokens.json`, texts from `catalog.json`.
+
+## 3. Functional rules (identical on every platform)
+
+- **M3U**: `#EXTM3U url-tvg|x-tvg-url`, `#EXTINF` attributes `tvg-id`, `tvg-name`, `tvg-logo`, `group-title`,
+  `catchup`, `catchup-days`, `catchup-source`, `#EXTGRP`, `#EXTVLCOPT:http-user-agent|http-referrer`; commas inside
+  quotes; BOM / CRLF. Classification: radio → series (`/series/`, group words) → movies (`/movie/`, group words, file
+  extensions) → live (`data/M3uParser.kt`).
+- **Xtream Codes**: try `get.php` with user agents in this order: VLC, okhttp, browser, app; if empty / not M3U, use
+  `player_api.php` (`get_live_categories`, `get_live_streams`, `get_vod_*`, `get_series*`, `get_series_info`,
+  `get_vod_info`, `xmltv.php`). Live `…/live/u/p/id.ts`, movie `…/movie/u/p/id.ext`, episode `…/series/u/p/id.ext`.
+  Error messages never contain credentials (`redactCredentials`).
+- **Replay**: Xtream `…/timeshift/u/p/{minutes}/{yyyy-MM-dd:HH-mm in provider time zone}/{id}.ts`; M3U templates
+  `{utc} {lutc} {start} {end} {duration} {offset} {Y}{m}{d}{H}{M}{S} ${…} {utc:fmt}`, types `default`, `append`, `shift`,
+  `flussonic` (`data/Catchup.kt`). Guide keeps 7 days back for replay channels.
+- **Languages**: category / name prefixes (`FR|`, `[IT]`, `UK:`…), full words anywhere (`VOSTFR`, `ITALIA`…), 2–3
+  letter codes only when written in capitals (`data/Languages.kt`).
+- **Films**: same title + year = one film; versions labelled `language · quality · codec`; default version = preferred
+  language, then quality, then non-HEVC (`data/Movies.kt`). Series grouped by `SxxEyy` / `NxNN` (`data/Series.kt`).
+- **Profiles**: up to 6 + guest; per profile: `favorites`, `history` (100), `progress`, `last_played`, `languages`,
+  `home_recent_first`; default profile keeps unprefixed keys, others `p_<id>_<name>`; guest wiped when selected; PIN =
+  SHA-256(`nova:<id>:<pin>`); kids filter regexes (`data/Profiles.kt`).
+- **Home**: 3 tiles; 5 items per tile = favorites + recent (or reverse), filled with suggestions.
+- **Chromecast compatibility**: rules of `playback/CastCompat.kt` (HEVC needs Ultra / Google TV / TV, H.264 10-bit and
+  DivX/MPEG-2 never, DTS → no sound, AC3 → TV dependent); live `.ts` sent as `.m3u8`.
+- **Buffer**: start buffer 0–60 s, keep ≥ 15 s ahead.
+- **Features**: same switch list (`data/Features.kt`); a platform that can't do a feature hides it (§5).
+
+## 4. Data compatibility
+
+Same storage keys and JSON formats on every platform (playlists JSON, `profiles`, `history`, `progress`, `recordings.json`)
+so a future backup / transfer between devices can use one format.
+
+## 5. Per-platform work
+
+| Feature | Android / Android TV / Fire TV | iPhone / iPad | Apple TV | Samsung Tizen / LG webOS |
+|---|---|---|---|---|
+| Player | Media3 ExoPlayer (done) | AVPlayer; **MKV / raw TS / AVI need VLCKit** | AVPlayer / TVVLCKit | Samsung AVPlay / LG HTML5 + hls.js (formats limited by the TV) |
+| Cast | Google Cast (done) | **AirPlay** (AVRoutePickerView, native) + Google Cast iOS SDK | AirPlay receiver is the TV itself | — |
+| Compatibility check before cast | done | port `CastCompat` for Cast; AirPlay to Apple TV accepts HEVC | — | — |
+| Mirror screen | Android cast settings | Control Center (no API to open it: show a hint) | — | — |
+| Background audio (radio) | MediaSession service (done) | `AVAudioSession` playback category + background mode | — | — |
+| Media keys / now playing | MediaSession (done) | `MPNowPlayingInfoCenter`, `MPRemoteCommandCenter` | same | remote key events (`tizen.tvinputdevice`, webOS keycodes) |
+| Recordings | foreground service (done) | **limited**: iOS stops background downloads; only while the app is open, or via a server | not possible (no user storage) | **not possible** (no file storage) → hide |
+| Replay | done | same URLs | same | same |
+| DNS-over-HTTPS | app-level OkHttp (done) | **not possible for AVPlayer** (system DNS); possible for playlist / API requests | same | not possible → hide |
+| Voice search | RecognizerIntent | `SFSpeechRecognizer` | Siri dictation in text fields | TV voice (Samsung Bixby / LG ThinQ) or hide |
+| Logos pre-download | Coil disk cache | `URLCache` / Nuke / Kingfisher | same | Cache API / IndexedDB (limited) |
+| File picker for M3U | SAF (done) | `UIDocumentPicker` | not available (URL only) | URL only |
+| Profiles, PIN, kids | done | same rules | same | same |
+| Exact-time scheduling | exact alarms | not possible in background | — | — |
+| Remote navigation | D-pad focus (done) | touch + keyboard | Focus engine (`.focusable`, `.focusEffect`) | spatial navigation (arrow keys) |
+
+## 6. Store-specific points
+
+- **Apple**: guideline 5.2.3 — no content, user-supplied playlists only, demo playlist with legal streams for review,
+  privacy nutrition labels ("Data not collected"), `NSLocalNetworkUsageDescription` for Cast discovery,
+  `NSMicrophoneUsageDescription` + `NSSpeechRecognitionUsageDescription` for voice search.
+- **Samsung / LG TV**: their QA checklists (all remote media keys work, back key behaviour, 1920×1080 screenshots);
+  ask their developer support about IPTV players before submitting.
+- **Amazon Fire TV**: no Google Play services → Cast hidden (already handled); Amazon remote keys; Amazon Appstore
+  listing.
+- **Google Play / Galaxy Store**: see `STORE_READINESS.md`.

@@ -22,14 +22,24 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit + screenshot tests
         run: ./gradlew testDebugUnitTest
-      - name: Build APKs
-        run: ./gradlew assembleRelease assembleDebug
+      - name: Upload key (optional, from repository secrets)
+        env:
+          KEYSTORE_B64: ${{ secrets.NOVA_KEYSTORE_B64 }}
+        if: ${{ env.KEYSTORE_B64 != '' }}
+        run: echo "$KEYSTORE_B64" | base64 -d > upload.jks && echo "NOVA_KEYSTORE_FILE=upload.jks" >> "$GITHUB_ENV"
+      - name: Build APKs and store bundle (AAB)
+        env:
+          NOVA_KEYSTORE_PASSWORD: ${{ secrets.NOVA_KEYSTORE_PASSWORD }}
+          NOVA_KEY_ALIAS: ${{ secrets.NOVA_KEY_ALIAS }}
+          NOVA_KEY_PASSWORD: ${{ secrets.NOVA_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease assembleDebug bundleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: nova-iptv-apk
           path: |
             iptv-player/app/build/outputs/apk/release/app-release.apk
             iptv-player/app/build/outputs/apk/debug/app-debug.apk
+            iptv-player/app/build/outputs/bundle/release/app-release.aab
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots

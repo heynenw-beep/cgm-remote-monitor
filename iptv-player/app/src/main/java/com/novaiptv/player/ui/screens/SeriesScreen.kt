@@ -1,5 +1,7 @@
 package com.novaiptv.player.ui.screens
 
+import com.novaiptv.player.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -96,12 +98,12 @@ fun SeriesScreen(vm: AppViewModel) {
                 Box(Modifier.fillMaxSize().heroScrim())
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 36.dp, top = 22.dp, bottom = 24.dp)) {
-                TopBar(vm, query, { query = it }, "Rechercher une série", Modifier.padding(end = 36.dp))
+                TopBar(vm, query, { query = it }, tr("Rechercher une série"), Modifier.padding(end = 36.dp))
                 LanguageBar(vm, available, Modifier.padding(top = 6.dp))
                 VSpace(10.dp)
                 if (query.isNotBlank()) {
                     // Search only looks at TV shows.
-                    SectionTitle(if (results.isEmpty()) "No TV show matches “$query”" else "Results (${results.size})")
+                    SectionTitle(if (results.isEmpty()) tr("No TV show matches “{0}”", query) else tr("Results ({0})", results.size))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(end = 36.dp, top = 8.dp, bottom = 8.dp)) {
                         items(results, key = { it.name }) { s ->
                             ShowCard(s, (screenH * 0.34f).coerceIn(150.dp, 210.dp)) { showName = s.name; query = "" }
@@ -110,8 +112,8 @@ fun SeriesScreen(vm: AppViewModel) {
                     return@Column
                 }
                 if (show == null) {
-                    Text("TV Shows", style = MaterialTheme.typography.displayMedium, color = Nova.Foreground)
-                    Text(if (library.shows.isEmpty()) "Your playlists don't contain series." else "No series in the selected languages.", style = MaterialTheme.typography.bodyLarge, color = Nova.MutedForeground)
+                    Text(tr("TV Shows"), style = MaterialTheme.typography.displayMedium, color = Nova.Foreground)
+                    Text(if (library.shows.isEmpty()) tr("Your playlists don't contain series.") else tr("No series in the selected languages."), style = MaterialTheme.typography.bodyLarge, color = Nova.MutedForeground)
                     return@Column
                 }
                 Text(showInfo?.genre ?: show.group, style = MaterialTheme.typography.labelLarge, color = Nova.Accent)
@@ -120,12 +122,12 @@ fun SeriesScreen(vm: AppViewModel) {
                     maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(0.6f),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (episodesPending) Tag("Loading episodes…")
-                    else if (show.episodes.isEmpty()) Tag("No episodes available")
+                    if (episodesPending) Tag(tr("Loading episodes…"))
+                    else if (show.episodes.isEmpty()) Tag(tr("No episodes available"))
                     show.episodes.firstNotNullOfOrNull { it.channel.quality }?.let { Tag(it) }
                     if (show.episodes.isNotEmpty()) {
                         Tag("${show.seasons.size} Season${if (show.seasons.size > 1) "s" else ""}")
-                        Tag("${show.episodes.size} Episodes")
+                        Tag(tr("{0} episodes", show.episodes.size))
                     }
                 }
                 // Details from the provider, only when it offers them.
@@ -137,7 +139,7 @@ fun SeriesScreen(vm: AppViewModel) {
                             overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(0.6f).padding(top = 4.dp))
                     }
                     inf.cast?.let {
-                        Text("Cast: $it", style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground, maxLines = 1,
+                        Text(tr("Cast: {0}", it), style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground, maxLines = 1,
                             overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(0.6f))
                     }
                 }
@@ -146,13 +148,13 @@ fun SeriesScreen(vm: AppViewModel) {
                 if (target != null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val started = progress[target.channel.key]?.inProgress == true
                     PillButton(
-                        "${if (started) "Reprendre" else "Regarder"} S${target.season} E${target.number}",
+                        "${if (started) tr("Reprendre") else tr("Regarder")} S${target.season} E${target.number}",
                         Icons.Rounded.PlayArrow, { vm.play(target.channel) }, Modifier.focusRequester(primary), primary = true,
                     )
-                    PillButton("Épisodes", null, { runCatching { episodesFocus.requestFocus() } })
+                    PillButton(tr("Épisodes"), null, { runCatching { episodesFocus.requestFocus() } })
                     if (vm.on(com.novaiptv.player.data.Feature.FAVORITES)) {
                         val fav = vm.isFavoriteShow(show, favorites)
-                        PillButton(if (fav) "Dans mes favoris" else "Favori",
+                        PillButton(if (fav) tr("Dans mes favoris") else tr("Favori"),
                             if (fav) androidx.compose.material.icons.Icons.Rounded.Star else androidx.compose.material.icons.Icons.Rounded.StarBorder,
                             { vm.toggleFavoriteShow(show) })
                     }
@@ -160,7 +162,7 @@ fun SeriesScreen(vm: AppViewModel) {
                 VSpace(22.dp)
                 if (show.seasons.size > 1) {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
-                        items(show.seasons) { s -> Chip("Saison $s", s == season) { season = s } }
+                        items(show.seasons) { s -> Chip(tr("Saison {0}", s), s == season) { season = s } }
                     }
                     VSpace(10.dp)
                 }
@@ -173,7 +175,7 @@ fun SeriesScreen(vm: AppViewModel) {
                 }
                 VSpace(22.dp)
                 if (recentShows.isNotEmpty()) {
-                    SectionTitle("Récemment regardées")
+                    SectionTitle(tr("Récemment regardées"))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(end = 36.dp, top = 8.dp, bottom = 8.dp)) {
                         items(recentShows, key = { "recent-" + it.name }) { s ->
                             ShowCard(s, (screenH * 0.32f).coerceIn(140.dp, 200.dp)) { showName = s.name }
@@ -181,7 +183,7 @@ fun SeriesScreen(vm: AppViewModel) {
                     }
                     VSpace(18.dp)
                 }
-                SectionTitle("Toutes les séries")
+                SectionTitle(tr("Toutes les séries"))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(end = 36.dp, top = 8.dp, bottom = 8.dp)) {
                     items(shows, key = { it.name }) { s ->
                         ShowCard(s, (screenH * 0.32f).coerceIn(140.dp, 200.dp)) { showName = s.name }
@@ -216,7 +218,7 @@ private fun EpisodeCard(ep: Episode, show: Show, progress: WatchProgress?, heigh
                 )
                 progress?.let {
                     Text(
-                        if (it.inProgress) "${formatShort(it.remaining)} left" else formatShort(it.duration),
+                        if (it.inProgress) tr("{0} left", formatShort(it.remaining)) else formatShort(it.duration),
                         style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground,
                     )
                 }

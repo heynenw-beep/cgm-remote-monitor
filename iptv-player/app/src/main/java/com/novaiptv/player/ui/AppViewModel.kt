@@ -1,5 +1,7 @@
 package com.novaiptv.player.ui
 
+import com.novaiptv.player.i18n.tr
+
 import android.app.Application
 import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.AndroidViewModel
@@ -40,8 +42,10 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
 /** Lists shown with the channel layout (groups | channels | live preview). */
-enum class Section(val title: String) {
-    LIVE("Live TV"), RADIO("Radio"), FAVORITES("Favorites")
+enum class Section(private val titleKey: String) {
+    LIVE("Live TV"), RADIO("Radio"), FAVORITES("Favorites");
+
+    val title: String get() = com.novaiptv.player.i18n.tr(titleKey)
 }
 
 /** Typed routes (no string routes). */
@@ -53,8 +57,10 @@ sealed interface Route {
     data object Player : Route
     data object Settings : Route
     data object Recordings : Route
-    /** "Who's watching?" (also the first screen at start-up). */
+    /** tr("Who's watching?") (also the first screen at start-up). */
     data object Profiles : Route
+    /** First frame while settings are read (no blocking of the main thread). */
+    data object Loading : Route
     data object ManageProfiles : Route
     /** Replay (catch-up) of one channel, by channel key. */
     data class Replay(val channelKey: String) : Route
@@ -91,7 +97,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val playback = nova.playback
     private val epg = nova.epg
 
-    val backStack = mutableStateListOf<Route>(Route.Home)
+    val backStack = mutableStateListOf<Route>(Route.Loading)
 
     // ---------- profiles ----------
 
@@ -362,7 +368,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val target = lib.live.firstOrNull()?.url ?: lib.movies.firstOrNull()?.url
                 ?: playlists.value.firstOrNull { it.source.startsWith("http") }?.source
             if (target == null) {
-                _dnsTest.value = listOf(DnsTestResult(com.novaiptv.player.data.DnsChoice.SYSTEM, error = "Add a playlist first"))
+                _dnsTest.value = listOf(DnsTestResult(com.novaiptv.player.data.DnsChoice.SYSTEM, error = tr("Add a playlist first")))
                 return@launch
             }
             kotlinx.coroutines.withContext(Dispatchers.Main) { playback.stop() }
@@ -374,7 +380,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _dnsTest.value = emptyList()
             try {
                 choices.forEachIndexed { i, c ->
-                    task("dnstest", "Testing DNS", i.toFloat() / choices.size, c.label)
+                    task("dnstest", tr("Testing DNS"), i.toFloat() / choices.size, c.label)
                     _dnsTest.update { it + measure(c, custom, host, target) }
                 }
             } finally {
@@ -418,12 +424,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
-        // Start on "Who's watching?" when asked, or when the current profile is locked by a PIN.
-        kotlinx.coroutines.runBlocking {
+        // Start on tr("Who's watching?") when asked, or when the current profile is locked by a PIN (read off the main thread).
+        viewModelScope.launch {
             val ask = repo.askProfileOnStart.first()
             val id = repo.activeProfileId.first()
             val locked = repo.profiles.first().firstOrNull { it.id == id }?.hasPin == true
-            if (ask || locked) { backStack.clear(); backStack.add(Route.Profiles) }
+            if (backStack.lastOrNull() == Route.Loading) {
+                backStack.clear()
+                backStack.add(if (ask || locked) Route.Profiles else Route.Home)
+            }
         }
         // Apply the saved DNS to every network call of the app.
         viewModelScope.launch { repo.dns.collect { (c, url) -> com.novaiptv.player.data.Net.configure(c, url) } }
@@ -463,7 +472,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         for (p in lists) {
             val cached = if (forceRefresh) null else runCatching { repo.cached(p) }.getOrNull()
             val id = "playlist-${p.id}"
-            if (cached == null) task(id, "Playlist “${p.name}”", 0f, "Connecting…")
+            if (cached == null) task(id, "Playlist “${p.name}”", 0f, tr("Connecting…"))
             val channels = cached ?: runCatching {
                 repo.refresh(p) { f, d -> task(id, "Playlist “${p.name}”", f, d) }
             }.also { endTask(id) }
@@ -491,11 +500,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val lib = _library.value
                 val urls = playlists.value.flatMap { it.epgUrl?.split(',').orEmpty() }.map { it.trim() }.filter { it.isNotEmpty() }
                 if (!on(com.novaiptv.player.data.Feature.EPG)) return@launch
-                if (urls.isNotEmpty()) task("epg", "TV guide", null, "Checking…")
+                if (urls.isNotEmpty()) task("epg", tr("TV guide"), null, tr("Checking…"))
                 try {
                     epg.load(
                         urls, lib.channels.mapNotNull { it.tvgId }.toSet(), force,
-                        progress = { f, d -> task("epg", "TV guide", f, d) },
+                        progress = { f, d -> task("epg", tr("TV guide"), f, d) },
                         replayIds = if (on(com.novaiptv.player.data.Feature.REPLAY)) lib.live.filter { it.hasReplay }.mapNotNull { it.tvgId }.toSet() else emptySet(),
                     )
                 } finally {
@@ -514,7 +523,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val targets = _library.value.let { it.live + it.radio }.filter { it.logos.isNotEmpty() }.distinctBy { it.logos }
         _logoCache.value = LogoCacheStatus(0, targets.size)
         if (targets.isEmpty()) return@coroutineScope
-        task("logos", "Caching channel logos", 0f, "0 / ${targets.size}")
+        task("logos", tr("Caching channel logos"), 0f, "0 / ${targets.size}")
         val gate = Semaphore(6)
         val failed = AtomicInteger()
         try {
@@ -530,7 +539,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         if (!ok) failed.incrementAndGet()
                         val st = _logoCache.updateAndGet { it.copy(done = it.done + 1, failed = failed.get()) }
                         if (st.done % 10 == 0 || st.done == st.total) {
-                            task("logos", "Caching channel logos", st.done.toFloat() / st.total, "${st.done} / ${st.total}")
+                            task("logos", tr("Caching channel logos"), st.done.toFloat() / st.total, "${st.done} / ${st.total}")
                         }
                     }
                 }
@@ -583,7 +592,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun bestVersion(t: com.novaiptv.player.data.MovieTitle, selected: Set<String> = languages.value) =
         t.best(preferredLanguages(selected))
 
-    /** One title per film (merged versions), or one per entry when "Merge duplicate films" is off. */
+    /** One title per film (merged versions), or one per entry when tr("Merge duplicate films") is off. */
     private fun allTitles(): List<com.novaiptv.player.data.MovieTitle> {
         val lib = _library.value
         if (on(com.novaiptv.player.data.Feature.MERGE_VERSIONS)) return lib.movieTitles
@@ -762,7 +771,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val recorder = nova.recordings
     val recordings = recorder.items
 
-    /** Channel for which the "Record" choice dialog is open. */
+    /** Channel for which the tr("Record") choice dialog is open. */
     private val _recordTarget = MutableStateFlow<Channel?>(null)
     val recordTarget: StateFlow<Channel?> = _recordTarget.asStateFlow()
 

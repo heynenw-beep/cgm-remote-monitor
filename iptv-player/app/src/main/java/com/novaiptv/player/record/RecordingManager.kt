@@ -1,5 +1,7 @@
 package com.novaiptv.player.record
 
+import com.novaiptv.player.i18n.tr
+
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
@@ -127,7 +129,7 @@ class RecordingManager(private val context: Context) {
                 r.status == RecordingStatus.RECORDING && r.endMs > now -> startService(r.id)
                 r.status == RecordingStatus.RECORDING || r.status == RecordingStatus.SCHEDULED ->
                     update(r.id) { it.copy(status = if (it.bytes > 0) RecordingStatus.DONE else RecordingStatus.FAILED,
-                        error = it.error ?: "Interrupted (device restarted)") }
+                        error = it.error ?: tr("Interrupted (device restarted)")) }
             }
         }
     }

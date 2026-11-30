@@ -47,6 +47,7 @@ class ScreenshotTest {
 
     @Before fun setUp() {
         val app = ApplicationProvider.getApplicationContext<NovaApp>()
+        com.novaiptv.player.i18n.I18n.setChoice(app, "fr")   // screenshots in French
         vm = AppViewModel(app)
         vm.showLibraryForPreview(sampleLibrary(app.cacheDir))
     }
@@ -99,7 +100,7 @@ class ScreenshotTest {
     @Test fun settingsChromecast() {
         compose.setContent { NovaTheme { SettingsScreen(vm) } }
         compose.waitForIdle()
-        compose.onNodeWithText("Cast live channels as HLS").performScrollTo()
+        compose.onNodeWithText(com.novaiptv.player.i18n.tr("Cast live channels as HLS")).performScrollTo()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/8_settings_chromecast.png")
     }
@@ -107,7 +108,7 @@ class ScreenshotTest {
     @Test fun settingsDns() {
         compose.setContent { NovaTheme { SettingsScreen(vm) } }
         compose.waitForIdle()
-        compose.onNodeWithText("Test DNS speed").performScrollTo()
+        compose.onNodeWithText(com.novaiptv.player.i18n.tr("Test DNS speed")).performScrollTo()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/9_settings_dns.png")
     }
@@ -115,7 +116,7 @@ class ScreenshotTest {
     @Test fun settingsFeatures() {
         compose.setContent { NovaTheme { SettingsScreen(vm) } }
         compose.waitForIdle()
-        compose.onNodeWithText("Missing logos lookup").performScrollTo()
+        compose.onNodeWithText(com.novaiptv.player.i18n.tr("Missing logos lookup")).performScrollTo()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/10_settings_features.png")
     }
@@ -159,7 +160,7 @@ class ScreenshotTest {
         sampleProfiles()
         compose.setContent { NovaTheme { HomeScreen(vm) } }
         compose.waitForIdle()
-        compose.onNodeWithText("Alex").performClick()
+        compose.onNodeWithText(com.novaiptv.player.i18n.tr("Alex")).performClick()
         repeat(20) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(30); compose.mainClock.advanceTimeBy(100) }
         compose.waitForIdle()
         com.github.takahirom.roborazzi.captureScreenRoboImage("build/outputs/roborazzi/15_profile_menu.png")
@@ -174,7 +175,7 @@ class ScreenshotTest {
     @Test fun settingsBufferAndCache() {
         compose.setContent { NovaTheme { SettingsScreen(vm) } }
         compose.waitForIdle()
-        compose.onNodeWithText("Clear logo & poster cache").performScrollTo()
+        compose.onNodeWithText(com.novaiptv.player.i18n.tr("Clear logo & poster cache")).performScrollTo()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/6_settings_buffer_cache.png")
     }

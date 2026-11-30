@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -6,14 +8,30 @@ plugins {
 
 android {
     namespace = "com.novaiptv.player"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.novaiptv.player"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 14
-        versionName = "1.1.3"
+        targetSdk = 36
+        versionCode = 15
+        versionName = "1.2.0"
+    }
+
+    // Store signing: keystore.properties (local, never committed) or NOVA_* environment variables (CI secrets).
+    // Without them, release builds fall back to the debug key so they still install for testing.
+    val storeProps = Properties().apply {
+        rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    }
+    fun secret(name: String, env: String): String? = storeProps.getProperty(name) ?: System.getenv(env)
+    val uploadStore = secret("storeFile", "NOVA_KEYSTORE_FILE")?.let { rootProject.file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        if (uploadStore != null) create("upload") {
+            storeFile = uploadStore
+            storePassword = secret("storePassword", "NOVA_KEYSTORE_PASSWORD")
+            keyAlias = secret("keyAlias", "NOVA_KEY_ALIAS")
+            keyPassword = secret("keyPassword", "NOVA_KEY_PASSWORD")
+        }
     }
 
     buildTypes {
@@ -21,8 +39,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signed with the debug key so the APK installs directly. Use your own keystore for distribution.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {
@@ -31,6 +48,8 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+    // Shared FR / EN text catalog (also used by the other platforms).
+    sourceSets["main"].assets.srcDir(rootProject.file("i18n"))
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -63,6 +82,7 @@ dependencies {
     implementation("androidx.media3:media3-ui:$media3")
     implementation("androidx.media3:media3-cast:$media3")
     implementation("androidx.media3:media3-datasource-okhttp:$media3")
+    implementation("androidx.media3:media3-session:$media3")
     // One OkHttp client for the whole app, with a selectable DNS (DNS-over-HTTPS).
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:4.12.0")

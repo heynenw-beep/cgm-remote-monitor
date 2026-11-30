@@ -1,5 +1,7 @@
 package com.novaiptv.player.playback
 
+import com.novaiptv.player.i18n.tr
+
 import android.media.MediaCodecInfo.CodecProfileLevel
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -52,31 +54,31 @@ object CastCompat {
 
     fun issues(tracks: MediaTracks?, model: String?, hasScreen: Boolean, settings: CastSettings): List<CastIssue> {
         val out = ArrayList<CastIssue>()
-        if (!hasScreen) out += CastIssue("“${model ?: "This device"}” is an audio-only device: there is no picture.", true)
+        if (!hasScreen) out += CastIssue("“${model ?: tr("This device")}” is an audio-only device: there is no picture.", true)
         if (tracks == null) return out
         val hevcOk = deviceSupportsHevc(model, settings)
         val v = tracks.videoMime?.lowercase()
         when {
             v == null -> Unit
             v == MimeTypes.VIDEO_H265 && !hevcOk -> out += CastIssue(
-                "Video is H.265 / HEVC. This Chromecast can't decode it: you would get sound with a black screen. " +
-                    "(Chromecast Ultra / Google TV can: set “Chromecast supports HEVC” to Yes in Settings if yours does.)", true)
+                tr("Video is H.265 / HEVC. This Chromecast can't decode it: you would get sound with a black screen. ") +
+                    tr("(Chromecast Ultra / Google TV can: set “Chromecast supports HEVC” to Yes in Settings if yours does.)"), true)
             v == MimeTypes.VIDEO_H265 && tracks.tenBit -> out += CastIssue(
-                "Video is HEVC 10-bit / HDR: it needs a 4K HDR Chromecast and TV.", false)
+                tr("Video is HEVC 10-bit / HDR: it needs a 4K HDR Chromecast and TV."), false)
             v == MimeTypes.VIDEO_H264 && (tracks.tenBit || tracks.videoProfile == CodecProfileLevel.AVCProfileHigh10) -> out += CastIssue(
-                "Video is H.264 10-bit (Hi10P). No Chromecast can decode it: sound only, black screen.", true)
+                tr("Video is H.264 10-bit (Hi10P). No Chromecast can decode it: sound only, black screen."), true)
             v == MimeTypes.VIDEO_H264 && (tracks.height ?: 0) > 1088 && !hevcOk -> out += CastIssue(
-                "Video is 4K H.264. This Chromecast only plays up to 1080p.", true)
-            v == MimeTypes.VIDEO_AV1 && !hevcOk -> out += CastIssue("Video is AV1, which this Chromecast can't decode.", true)
+                tr("Video is 4K H.264. This Chromecast only plays up to 1080p."), true)
+            v == MimeTypes.VIDEO_AV1 && !hevcOk -> out += CastIssue(tr("Video is AV1, which this Chromecast can't decode."), true)
             v in UNSUPPORTED_VIDEO -> out += CastIssue(
-                "Video is ${UNSUPPORTED_VIDEO[v]}, which Chromecast can't decode: sound only, black screen.", true)
+                tr("Video is {0}, which Chromecast can't decode: sound only, black screen.", UNSUPPORTED_VIDEO[v]), true)
         }
         tracks.audioMimes.map { it.lowercase() }.distinct().forEach { a ->
             when (a) {
                 MimeTypes.AUDIO_DTS, MimeTypes.AUDIO_DTS_HD, MimeTypes.AUDIO_DTS_EXPRESS, MimeTypes.AUDIO_TRUEHD ->
-                    out += CastIssue("Audio is DTS / TrueHD: Chromecast plays the picture without sound.", false)
+                    out += CastIssue(tr("Audio is DTS / TrueHD: Chromecast plays the picture without sound."), false)
                 MimeTypes.AUDIO_AC3, MimeTypes.AUDIO_E_AC3, MimeTypes.AUDIO_E_AC3_JOC ->
-                    out += CastIssue("Audio is Dolby Digital: you get sound only if your TV or soundbar supports it.", false)
+                    out += CastIssue(tr("Audio is Dolby Digital: you get sound only if your TV or soundbar supports it."), false)
             }
         }
         return out

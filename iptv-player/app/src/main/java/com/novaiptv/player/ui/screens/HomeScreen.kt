@@ -1,5 +1,7 @@
 package com.novaiptv.player.ui.screens
 
+import com.novaiptv.player.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -100,10 +102,10 @@ fun HomeScreen(vm: AppViewModel) {
                     val tileH = (screenH * 0.36f).coerceIn(130.dp, 230.dp)
                     // ---- Live TV ----
                     HomeColumn(
-                        Modifier.weight(1f), "DIRECT TV", Icons.Outlined.LiveTv, tileH,
+                        Modifier.weight(1f), tr("DIRECT TV"), Icons.Outlined.LiveTv, tileH,
                         tileModifier = Modifier.focusRequester(firstTile),
-                        heading = if (recentFirst) "RÉCENTS / FAVORIS" else "MES FAVORIS / RÉCENTS",
-                        caption = caption(tv.favorites, tv.recents, "TV favoris", "Dernières chaînes regardées"),
+                        heading = if (recentFirst) tr("RÉCENTS / FAVORIS") else tr("MES FAVORIS / RÉCENTS"),
+                        caption = caption(tv.favorites, tv.recents, tr("TV favoris"), tr("Dernières chaînes regardées")),
                         onOpen = { vm.navigateTop(if (noPlaylist) Route.Settings else Route.Channels(Section.LIVE)) },
                         count = tv.items.size,
                     ) { i, w ->
@@ -112,39 +114,39 @@ fun HomeScreen(vm: AppViewModel) {
                     }
                     // ---- TV shows ----
                     if (Feature.SERIES !in disabled) HomeColumn(
-                        Modifier.weight(1f), "SÉRIES TV", Icons.Outlined.ViewCarousel, tileH,
-                        heading = if (recentFirst) "REPRISES / FAVORIS" else "FAVORIS / REPRISES",
-                        caption = caption(shows.favorites, shows.recents, "Séries favorites", "Dernières séries"),
+                        Modifier.weight(1f), tr("SÉRIES TV"), Icons.Outlined.ViewCarousel, tileH,
+                        heading = if (recentFirst) tr("REPRISES / FAVORIS") else tr("FAVORIS / REPRISES"),
+                        caption = caption(shows.favorites, shows.recents, tr("Séries favorites"), tr("Dernières séries")),
                         onOpen = { vm.navigateTop(if (noPlaylist) Route.Settings else Route.Series) },
                         count = shows.items.size,
                     ) { i, w ->
                         val s = shows.items[i]
                         val p = s.episodes.mapNotNull { progress[it.channel.key] }.maxByOrNull { it.updated }
-                        PosterItem(s.name, s.poster, w, p?.fraction, if (p?.inProgress == true) "Reprendre" else null,
+                        PosterItem(s.name, s.poster, w, p?.fraction, if (p?.inProgress == true) tr("Reprendre") else null,
                             vm.isFavoriteShow(s, favorites)) { vm.openShow(s) }
                     }
                     // ---- Movies ----
                     if (Feature.MOVIES !in disabled) HomeColumn(
                         Modifier.weight(1f), "FILMS", Icons.Outlined.Movie, tileH,
-                        heading = if (recentFirst) "RÉCEMMENT REGARDÉS" else "FAVORIS / RÉCENTS",
-                        caption = caption(movies.favorites, movies.recents, "Films favoris", "Derniers films"),
+                        heading = if (recentFirst) tr("RÉCEMMENT REGARDÉS") else tr("FAVORIS / RÉCENTS"),
+                        caption = caption(movies.favorites, movies.recents, tr("Films favoris"), tr("Derniers films")),
                         onOpen = { vm.navigateTop(if (noPlaylist) Route.Settings else Route.Movies) },
                         count = movies.items.size,
                     ) { i, w ->
                         val t: MovieTitle = movies.items[i]
                         val p = t.versions.mapNotNull { progress[it.key] }.maxByOrNull { it.updated }
                         PosterItem(t.title, t.poster, w, p?.fraction,
-                            when { p == null -> null; p.inProgress -> "${(p.fraction * 100).toInt()}% vu"; else -> "Vu" },
+                            when { p == null -> null; p.inProgress -> tr("{0}% vu", (p.fraction * 100).toInt()); else -> tr("Vu") },
                             t.versions.any { it.key in favorites }) { vm.playTitle(t) }
                     }
                 }
                 if (noPlaylist) {
                     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically) {
-                        Text("Ajoutez la playlist M3U de votre fournisseur pour commencer.",
+                        Text(tr("Ajoutez la playlist M3U de votre fournisseur pour commencer."),
                             style = MaterialTheme.typography.bodyLarge, color = Nova.MutedForeground)
                         Spacer(Modifier.width(16.dp))
-                        PillButton("Ajouter une playlist", Icons.Rounded.Add, { vm.navigateTop(Route.Settings) }, primary = true)
+                        PillButton(tr("Ajouter une playlist"), Icons.Rounded.Add, { vm.navigateTop(Route.Settings) }, primary = true)
                     }
                 } else {
                     PriorityToggle(recentFirst, vm.on(Feature.FAVORITES)) { vm.setHomeRecentFirst(it) }
@@ -154,17 +156,17 @@ fun HomeScreen(vm: AppViewModel) {
         if (library.loading) Row(Modifier.align(Alignment.BottomStart).padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(Modifier.size(14.dp), color = Nova.MutedForeground, strokeWidth = 2.dp)
             Spacer(Modifier.width(8.dp))
-            Text("Mise à jour des playlists…", style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground)
+            Text(tr("Mise à jour des playlists…"), style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground)
         }
     }
 }
 
-/** Caption under a row, e.g. "3 favoris · 2 récents", "Dernières séries regardées", "Suggestions". */
+/** Caption under a row, e.g. "3 favoris · 2 récents", tr("Dernières séries regardées"), tr("Suggestions"). */
 private fun caption(favs: Int, recents: Int, favLabel: String, recentLabel: String): String = when {
-    favs > 0 && recents > 0 -> "$favs favoris · $recents récents"
+    favs > 0 && recents > 0 -> tr("{0} favoris · {1} récents", favs, recents)
     favs > 0 -> favLabel
     recents > 0 -> recentLabel
-    else -> "Suggestions"
+    else -> tr("Suggestions")
 }
 
 @Composable
@@ -177,15 +179,15 @@ private fun HomeHeader(vm: AppViewModel) {
             Spacer(Modifier.width(12.dp))
         }
         if (vm.on(Feature.FAVORITES)) {
-            CircleIconButton(Icons.Rounded.Star, "Favoris", { vm.navigateTop(Route.Channels(Section.FAVORITES)) }, size = 44.dp, tint = Nova.Star)
+            CircleIconButton(Icons.Rounded.Star, tr("Favoris"), { vm.navigateTop(Route.Channels(Section.FAVORITES)) }, size = 44.dp, tint = Nova.Star)
             Spacer(Modifier.width(12.dp))
         }
         if (vm.on(Feature.RECORDINGS)) {
-            CircleIconButton(Icons.Outlined.VideoLibrary, "Enregistrements", { vm.navigateTop(Route.Recordings) }, size = 44.dp)
+            CircleIconButton(Icons.Outlined.VideoLibrary, tr("Enregistrements"), { vm.navigateTop(Route.Recordings) }, size = 44.dp)
             Spacer(Modifier.width(12.dp))
         }
         if (!vm.isKidsProfile) {
-            CircleIconButton(Icons.Outlined.Settings, "Réglages", { vm.navigateTop(Route.Settings) }, size = 44.dp)
+            CircleIconButton(Icons.Outlined.Settings, tr("Réglages"), { vm.navigateTop(Route.Settings) }, size = 44.dp)
         }
         Spacer(Modifier.width(18.dp))
         Text(formatTime(now), style = MaterialTheme.typography.titleLarge, color = Nova.Foreground)
@@ -226,7 +228,7 @@ private fun HomeColumn(
                     Spacer(Modifier.height(10.dp))
                     Text(title, style = MaterialTheme.typography.displayMedium.copy(fontSize = 34.sp, fontWeight = FontWeight.Bold),
                         color = Nova.Foreground, textAlign = TextAlign.Center, maxLines = 1)
-                    Text("Accéder", style = MaterialTheme.typography.bodyLarge, color = Nova.MutedForeground)
+                    Text(tr("Accéder"), style = MaterialTheme.typography.bodyLarge, color = Nova.MutedForeground)
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -285,16 +287,16 @@ private fun PriorityToggle(recentFirst: Boolean, favoritesEnabled: Boolean, onCh
     if (!favoritesEnabled) return
     Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp), horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically) {
-        Text("Favoris en priorité", style = MaterialTheme.typography.titleMedium,
+        Text(tr("Favoris en priorité"), style = MaterialTheme.typography.titleMedium,
             color = if (!recentFirst) Nova.Foreground else Nova.MutedForeground)
         Spacer(Modifier.width(16.dp))
         FocusSurface({ onChange(!recentFirst) }, shape = RoundedCornerShape(50), color = Color.Transparent,
-            focusedColor = Nova.Card, focusScale = Nova.FOCUS_SCALE, contentDescription = "Priorité de l'accueil") {
+            focusedColor = Nova.Card, focusScale = Nova.FOCUS_SCALE, contentDescription = tr("Priorité de l'accueil")) {
             // Mode selector (not on / off): the track stays accent in both positions.
             NovaSwitch(recentFirst, Modifier.padding(4.dp), alwaysActive = true)
         }
         Spacer(Modifier.width(16.dp))
-        Text("Récents en priorité", style = MaterialTheme.typography.titleMedium,
+        Text(tr("Récents en priorité"), style = MaterialTheme.typography.titleMedium,
             color = if (recentFirst) Nova.Foreground else Nova.MutedForeground)
     }
 }

@@ -86,7 +86,7 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
         val position = if (channel?.isVod == true) old.currentPosition.coerceAtLeast(0) else 0L
         val restart = wasActive && channel != null && old.playbackState != Player.STATE_IDLE
         exoPlayer = buildExoPlayer(s)
-        if (wasActive) _player.value = exoPlayer
+        if (wasActive) { _player.value = exoPlayer; syncSession() }
         old.release()
         if (restart) play(channel!!, position)
     }
@@ -100,6 +100,33 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
 
     /** True when the device can cast (Google Play services available). */
     val castSupported: Boolean get() = castPlayer != null
+
+    /** System media session (media keys, Assistant, "now playing", background radio). */
+    val session: androidx.media3.session.MediaSession by lazy {
+        androidx.media3.session.MediaSession.Builder(context, _player.value)
+            .setSessionActivity(
+                android.app.PendingIntent.getActivity(
+                    context, 0,
+                    android.content.Intent(context, com.novaiptv.player.MainActivity::class.java),
+                    android.app.PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
+            .build()
+    }
+
+    private fun syncSession() {
+        if (sessionStarted) runCatching { session.player = _player.value }
+    }
+
+    private var sessionStarted = false
+
+    /** Starts the media service the first time something plays (the app is in the foreground then). */
+    private fun ensureService() {
+        if (sessionStarted) return
+        sessionStarted = true
+        session
+        runCatching { context.startService(android.content.Intent(context, PlaybackService::class.java)) }
+    }
 
     private val _player = MutableStateFlow<Player>(
         if (castPlayer?.isCastSessionAvailable == true) castPlayer else exoPlayer,
@@ -203,6 +230,7 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
         get() = castContext?.sessionManager?.currentCastSession?.castDevice?.friendlyName
 
     fun play(channel: Channel, startPositionMs: Long = 0) {
+        ensureService()
         _nowPlaying.value = channel
         _error.value = null
         triedHlsFallback = false
@@ -227,12 +255,13 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
         _nowPlaying.value = null
     }
 
-    /** Called when the app goes to background. Casting keeps playing on the TV. */
+    /** Called when the app goes to background. Casting and radio keep playing; video pauses. */
     fun onBackground() {
-        if (_player.value === exoPlayer) exoPlayer.pause()
+        if (_player.value === exoPlayer && _nowPlaying.value?.type != ContentType.RADIO) exoPlayer.pause()
     }
 
     fun release() {
+        if (sessionStarted) runCatching { session.release() }
         castPlayer?.setSessionAvailabilityListener(null)
         castPlayer?.release()
         exoPlayer.release()
@@ -259,6 +288,7 @@ class PlaybackManager(private val context: Context) : SessionAvailabilityListene
         previous.clearMediaItems()
         _player.value = target
         _casting.value = target === castPlayer
+        syncSession()
         channel?.let { play(it, position) }
     }
 

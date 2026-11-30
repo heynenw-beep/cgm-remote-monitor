@@ -1,6 +1,6 @@
 # Store readiness and multi-platform plan
 
-Status of Nova IPTV v1.1.x against what the stores and platforms require (checked November 2026).
+Status of Nova IPTV v1.2.0 against what the stores and platforms require (checked November 2026).
 
 ## 1. Where the current app can go as is
 
@@ -18,9 +18,9 @@ Status of Nova IPTV v1.1.x against what the stores and platforms require (checke
 ## 2. Missing for Google Play / Galaxy Store / Fire TV (Android)
 
 Blocking:
-- [ ] **Target API 36 (Android 16)**: new apps and updates on Google Play must target API 36 since 31 Aug 2026 (app is at 35).
-- [ ] **Release signing with your own upload key** + **Android App Bundle (.aab)** (APK is signed with the debug key today).
-- [ ] **Privacy policy** (public URL) + **Data safety form** (data stored: playlists, history, profiles — all on device; network: provider, iptv-org, guide).
+- [x] **Target API 36 (Android 16)** — done (AGP 8.11, compile/target SDK 36).
+- [x] **Upload-key signing + Android App Bundle (.aab)** — build ready (`keystore.properties` or CI secrets `NOVA_KEYSTORE_*`); **you must create the key** (`keystore.properties.example`).
+- [~] **Privacy policy** written (`docs/PRIVACY.md`, summary in Settings) — **publish it at a public URL** and add the contact e-mail; then fill the **Data safety form** (data stored: playlists, history, profiles — all on device; network: provider, iptv-org, guide).
 - [ ] **Content rating questionnaire** (IARC).
 - [ ] **Restricted permissions**:
   - `SCHEDULE_EXACT_ALARM`: Play only allows it for apps whose core function needs exact alarms; scheduled recordings may be refused → declare and justify, or switch to inexact alarms + "start 2 min early".
@@ -29,9 +29,9 @@ Blocking:
 - [ ] **IP / piracy policy**: the app must stay a pure player (no channels supplied, no links to providers, disclaimer — present in Settings). Store screenshots must not show real TV brands or films.
 
 Strongly recommended (TV quality review):
-- [ ] **MediaSession** (play/pause from the remote, "Now playing" card, Google Assistant).
-- [ ] Remove the start-up `runBlocking` (risk of ANR on slow boxes).
-- [ ] **One language per locale**: the UI mixes French and English → move every text to `strings.xml` (FR + EN).
+- [x] **MediaSession** — done (media keys, Assistant, now playing, radio keeps playing in background).
+- [x] Start-up `runBlocking` removed.
+- [x] **French / English UI** — shared catalog `i18n/catalog.json`, device language or Settings → Language; a test checks every text is in the catalog.
 - [ ] Rights for the 93 avatars and the Inter font (OFL ok); a few avatars look like famous characters — keep them out of the store screenshots or replace them.
 - [ ] Crash reporting and a test on 2–3 real devices (TV box, Chromecast with Google TV, phone).
 
@@ -60,3 +60,14 @@ App Store risk: guideline **5.2.3** ("unauthorized access to third-party audio o
 2. Kotlin Multiplatform core + iPhone/iPad (Compose) with AirPlay + Chromecast.
 3. Apple TV (SwiftUI on the shared core).
 4. Samsung Tizen + LG webOS web app.
+
+## 6. Still to do by you (needs your accounts / decisions)
+
+- Create the upload key (`keytool …`, see `keystore.properties.example`) and keep it safe (losing it blocks updates).
+- Google Play developer account, Samsung Galaxy Store seller account, Amazon developer account.
+- Final app name + publisher e-mail, privacy policy at a public URL (e.g. GitHub Pages).
+- Store graphics (icon 512, feature graphic 1024×500, phone + TV screenshots without real brands).
+- Content rating questionnaire, Data safety form, foreground-service and exact-alarm declarations.
+- Test on 2–3 real devices (TV box, Chromecast with Google TV, phone).
+
+See `PORTING.md` for the iOS / tvOS / Tizen / webOS plan.

@@ -1,5 +1,7 @@
 package com.novaiptv.player.data
 
+import com.novaiptv.player.i18n.tr
+
 import android.content.Context
 import android.net.Uri
 import androidx.datastore.preferences.core.edit
@@ -50,7 +52,7 @@ class PlaylistRepository(private val context: Context) {
 
     val activeProfileId: Flow<String> = context.store.data.map { it.pid() }
 
-    /** Show "Who's watching?" when the app starts. */
+    /** Show tr("Who's watching?") when the app starts. */
     val askProfileOnStart: Flow<Boolean> = context.store.data.map { it[askProfileKey] ?: true }
 
     suspend fun setAskProfileOnStart(value: Boolean) {
@@ -264,7 +266,7 @@ class PlaylistRepository(private val context: Context) {
         var epg: String? = text?.let { M3uParser.headerEpgUrls(it).joinToString(",").ifBlank { null } }
         if (text == null || problem != null) {
             val login = XtreamLogin.fromUrl(playlist.source)
-                ?: throw IllegalStateException(problem ?: "Not a valid M3U playlist")
+                ?: throw IllegalStateException(problem ?: tr("Not a valid M3U playlist"))
             val channels = try {
                 XtreamClient(login).loadLibrary(progress?.let { p -> { f: Float?, d: String -> p(f?.times(0.9f), "Provider API: $d") } })
             } catch (e: Exception) {
@@ -273,17 +275,17 @@ class PlaylistRepository(private val context: Context) {
                         .joinToString("\n").redactCredentials(),
                 )
             }
-            if (channels.isEmpty()) throw IllegalStateException("The provider returned an empty channel list")
+            if (channels.isEmpty()) throw IllegalStateException(tr("The provider returned an empty channel list"))
             epg = login.xmltvUrl
             text = M3uWriter.write(channels, epg)
         }
 
-        progress?.invoke(0.95f, "Reading playlist…")
+        progress?.invoke(0.95f, tr("Reading playlist…"))
         cacheFile(playlist.id).writeText(text)
         val channels = M3uParser.parse(text)
         // Does the provider offer details for movies / series? If not, nothing is shown.
         val hasInfo = if (channels.any { it.isVod }) {
-            progress?.invoke(0.97f, "Checking movie & series info…")
+            progress?.invoke(0.97f, tr("Checking movie & series info…"))
             runCatching { XtreamClient.providerHasInfo(channels) }.getOrDefault(false)
         } else false
         save(current().map {
@@ -304,8 +306,8 @@ class PlaylistRepository(private val context: Context) {
     private fun describe(body: String): String {
         val t = body.trim()
         return when {
-            t.isEmpty() -> "the server sent an empty answer (it may block this app or have the M3U export disabled)"
-            t.startsWith("<") -> "the server sent a web page instead of a playlist: " +
+            t.isEmpty() -> tr("the server sent an empty answer (it may block this app or have the M3U export disabled)")
+            t.startsWith("<") -> tr("the server sent a web page instead of a playlist: ") +
                 t.replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim().take(80)
             t.startsWith("{") || t.startsWith("[") -> "the server sent JSON instead of a playlist: ${t.take(80)}"
             else -> "the server sent ${t.length} characters that are not a playlist: ${t.take(60)}"
@@ -359,7 +361,7 @@ class PlaylistRepository(private val context: Context) {
 
     private fun guessName(source: String): String =
         Uri.parse(source).lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.')
-            ?.takeIf { it.isNotBlank() } ?: "My playlist"
+            ?.takeIf { it.isNotBlank() } ?: tr("My playlist")
 
     private fun encode(list: List<Playlist>): String = JSONArray().apply {
         list.forEach {

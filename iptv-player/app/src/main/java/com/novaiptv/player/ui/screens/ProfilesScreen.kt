@@ -1,5 +1,7 @@
 package com.novaiptv.player.ui.screens
 
+import com.novaiptv.player.i18n.tr
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -103,14 +105,14 @@ private fun rememberProfileOpener(vm: AppViewModel, then: (Profile) -> Unit = vm
     var asking by remember { mutableStateOf<Profile?>(null) }
     var wrong by remember { mutableStateOf(false) }
     asking?.let { p ->
-        PinDialog("Profil ${p.name}", "Entrez le code à 4 chiffres", wrong,
+        PinDialog(tr("Profil {0}", p.name), tr("Entrez le code à 4 chiffres"), wrong,
             onPin = { pin -> if (p.checkPin(pin)) { asking = null; wrong = false; then(p) } else wrong = !wrong },
             onDismiss = { asking = null })
     }
     return { p -> if (p.hasPin) { wrong = false; asking = p } else then(p) }
 }
 
-/** "Qui regarde ?" — first screen at start-up and when switching profile. */
+/** tr("Qui regarde ?") — first screen at start-up and when switching profile. */
 @Composable
 fun ProfilesScreen(vm: AppViewModel) {
     val profiles by vm.profiles.collectAsState()
@@ -123,9 +125,9 @@ fun ProfilesScreen(vm: AppViewModel) {
         Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             ProfilesHeader(vm, showSettings = !active.kids)
             Spacer(Modifier.weight(0.6f))
-            Text("Qui regarde ?", style = MaterialTheme.typography.displayMedium.copy(fontSize = 52.sp), color = Nova.Foreground)
+            Text(tr("Qui regarde ?"), style = MaterialTheme.typography.displayMedium.copy(fontSize = 52.sp), color = Nova.Foreground)
             Spacer(Modifier.height(6.dp))
-            Text("Favoris, historiques et reprises personnalisés par utilisateur",
+            Text(tr("Favoris, historiques et reprises personnalisés par utilisateur"),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Normal), color = Nova.MutedForeground)
             Spacer(Modifier.height(36.dp))
             // Cards shrink to fit every profile on one line (up to 6 profiles + guest).
@@ -139,7 +141,7 @@ fun ProfilesScreen(vm: AppViewModel) {
                 }
             }
             Spacer(Modifier.weight(1f))
-            if (!active.kids) GlassPill("Gérer les profils", Icons.Outlined.Settings) { vm.navigate(Route.ManageProfiles) }
+            if (!active.kids) GlassPill(tr("Gérer les profils"), Icons.Outlined.Settings) { vm.navigate(Route.ManageProfiles) }
             Spacer(Modifier.height(10.dp))
         }
     }
@@ -154,14 +156,14 @@ private fun ProfilesHeader(vm: AppViewModel, showSettings: Boolean) {
         if (showSettings) {
             Spacer(Modifier.width(16.dp))
             FocusSurface({ vm.navigate(Route.Settings) }, Modifier.size(44.dp), CircleShape, color = Color.Transparent,
-                focusedColor = Nova.Card, contentDescription = "Réglages") {
-                Icon(Icons.Outlined.Settings, "Réglages", tint = Nova.Foreground, modifier = Modifier.align(Alignment.Center).size(24.dp))
+                focusedColor = Nova.Card, contentDescription = tr("Réglages")) {
+                Icon(Icons.Outlined.Settings, tr("Réglages"), tint = Nova.Foreground, modifier = Modifier.align(Alignment.Center).size(24.dp))
             }
         }
     }
 }
 
-/** Big glass card: avatar, name, "Enfant" badge; cyan glow when focused. */
+/** Big glass card: avatar, name, tr("Enfant") badge; cyan glow when focused. */
 @Composable
 private fun ProfileCard(p: Profile, modifier: Modifier = Modifier, width: Dp = 176.dp, badge: @Composable () -> Unit = {}, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
@@ -220,8 +222,8 @@ fun ManageProfilesScreen(vm: AppViewModel) {
         Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             ProfilesHeader(vm, showSettings = false)
             Spacer(Modifier.weight(0.5f))
-            Text("Gérer les profils", style = MaterialTheme.typography.displayMedium, color = Nova.Foreground)
-            Text("Choisissez un profil à modifier", style = MaterialTheme.typography.titleMedium, color = Nova.MutedForeground)
+            Text(tr("Gérer les profils"), style = MaterialTheme.typography.displayMedium, color = Nova.Foreground)
+            Text(tr("Choisissez un profil à modifier"), style = MaterialTheme.typography.titleMedium, color = Nova.MutedForeground)
             Spacer(Modifier.height(28.dp))
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val n = editable.size + if (editable.size < 6) 1 else 0
@@ -230,7 +232,7 @@ fun ManageProfilesScreen(vm: AppViewModel) {
                     editable.forEach { p ->
                         ProfileCard(p, width = w, badge = {
                             Box(Modifier.size(30.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Rounded.Edit, "Modifier", tint = Nova.Foreground, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Rounded.Edit, tr("Modifier"), tint = Nova.Foreground, modifier = Modifier.size(16.dp))
                             }
                         }) { openEditor(p) }
                     }
@@ -244,15 +246,15 @@ fun ManageProfilesScreen(vm: AppViewModel) {
             }
             Spacer(Modifier.height(18.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Demander qui regarde au démarrage", style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
+                Text(tr("Demander qui regarde au démarrage"), style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
                 Spacer(Modifier.width(14.dp))
                 FocusSurface({ vm.setAskProfileOnStart(!ask) }, shape = RoundedCornerShape(50), color = Color.Transparent,
-                    focusedColor = Nova.Card, contentDescription = "Demander au démarrage") {
+                    focusedColor = Nova.Card, contentDescription = tr("Demander au démarrage")) {
                     NovaSwitch(ask, Modifier.padding(4.dp))
                 }
             }
             Spacer(Modifier.weight(1f))
-            GlassPill("Terminé", Icons.Rounded.Check) { vm.back() }
+            GlassPill(tr("Terminé"), Icons.Rounded.Check) { vm.back() }
             Spacer(Modifier.height(10.dp))
         }
     }
@@ -273,7 +275,7 @@ private fun AddCard(width: Dp, onClick: () -> Unit) {
     val shape = RoundedCornerShape(com.novaiptv.player.ui.theme.Radius.Profile)
     Box(
         Modifier.scale(if (focused) Nova.FOCUS_SCALE else 1f).focusGlow(focused, shape).size(width, width * 1.06f).glass(shape, 0.6f)
-            .clickable(interaction, indication = null, role = Role.Button, onClickLabel = "Ajouter un profil", onClick = onClick),
+            .clickable(interaction, indication = null, role = Role.Button, onClickLabel = tr("Ajouter un profil"), onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -281,7 +283,7 @@ private fun AddCard(width: Dp, onClick: () -> Unit) {
                 Icon(Icons.Rounded.Add, null, tint = Nova.Foreground, modifier = Modifier.size(44.dp))
             }
             Spacer(Modifier.height(14.dp))
-            Text("Ajouter", style = MaterialTheme.typography.titleLarge, color = Nova.MutedForeground)
+            Text(tr("Ajouter"), style = MaterialTheme.typography.titleLarge, color = Nova.MutedForeground)
         }
     }
 }
@@ -312,17 +314,17 @@ private fun ProfileEditor(
                 ProfileAvatar(p.copy(name = p.name.ifBlank { "?" }), 72.dp)
                 Spacer(Modifier.width(18.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(if (isNew) "Nouveau profil" else "Modifier le profil", style = MaterialTheme.typography.titleLarge, color = Nova.Foreground)
+                    Text(if (isNew) tr("Nouveau profil") else tr("Modifier le profil"), style = MaterialTheme.typography.titleLarge, color = Nova.Foreground)
                     OutlinedTextField(
                         p.name, { p = p.copy(name = it.take(16)) }, singleLine = true,
-                        placeholder = { Text("Prénom") }, modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
+                        placeholder = { Text(tr("Prénom")) }, modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Nova.Accent, unfocusedBorderColor = Nova.Subtle, cursorColor = Nova.Accent),
                     )
                 }
             }
             Spacer(Modifier.height(16.dp))
-            Text("Couleur", style = MaterialTheme.typography.labelLarge, color = Nova.MutedForeground)
+            Text(tr("Couleur"), style = MaterialTheme.typography.labelLarge, color = Nova.MutedForeground)
             Spacer(Modifier.height(6.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(4.dp)) {
                 items(Avatars.GRADIENTS.indices.toList()) { i ->
@@ -336,13 +338,13 @@ private fun ProfileEditor(
             }
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Personnage", style = MaterialTheme.typography.labelLarge, color = Nova.MutedForeground, modifier = Modifier.weight(1f))
-                PillButton("Aléatoire", Icons.Rounded.Casino, { p = p.copy(icon = com.novaiptv.player.data.AvatarLibrary.random(p.icon)) })
+                Text(tr("Personnage"), style = MaterialTheme.typography.labelLarge, color = Nova.MutedForeground, modifier = Modifier.weight(1f))
+                PillButton(tr("Aléatoire"), Icons.Rounded.Casino, { p = p.copy(icon = com.novaiptv.player.data.AvatarLibrary.random(p.icon)) })
                 Spacer(Modifier.width(8.dp))
-                PillButton("Choisir un avatar", Icons.Rounded.Edit, { pickingAvatar = true })
+                PillButton(tr("Choisir un avatar"), Icons.Rounded.Edit, { pickingAvatar = true })
             }
             Spacer(Modifier.height(12.dp))
-            Text("Ou une icône sur la couleur choisie", style = MaterialTheme.typography.labelLarge, color = Nova.MutedForeground)
+            Text(tr("Ou une icône sur la couleur choisie"), style = MaterialTheme.typography.labelLarge, color = Nova.MutedForeground)
             Spacer(Modifier.height(6.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(4.dp)) {
                 items(Avatars.ICONS) { name ->
@@ -358,28 +360,28 @@ private fun ProfileEditor(
                 }
             }
             Spacer(Modifier.height(14.dp))
-            EditorToggle("Profil enfant", "Masque les contenus pour adultes (+18, XXX…)", p.kids) { p = p.copy(kids = it, kidsOnly = it && p.kidsOnly) }
+            EditorToggle(tr("Profil enfant"), tr("Masque les contenus pour adultes (+18, XXX…)"), p.kids) { p = p.copy(kids = it, kidsOnly = it && p.kidsOnly) }
             if (p.kids) {
                 Spacer(Modifier.height(8.dp))
-                EditorToggle("Uniquement jeunesse", "Ne montre que les catégories enfants / famille / dessins animés", p.kidsOnly) { p = p.copy(kidsOnly = it) }
+                EditorToggle(tr("Uniquement jeunesse"), tr("Ne montre que les catégories enfants / famille / dessins animés"), p.kidsOnly) { p = p.copy(kidsOnly = it) }
             }
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (p.hasPin) Icons.Rounded.Lock else Icons.Rounded.LockOpen, null, tint = Nova.MutedForeground)
                 Spacer(Modifier.width(10.dp))
-                Text(if (p.hasPin) "Code PIN activé" else "Pas de code PIN", style = MaterialTheme.typography.bodyLarge,
+                Text(if (p.hasPin) tr("Code PIN activé") else tr("Pas de code PIN"), style = MaterialTheme.typography.bodyLarge,
                     color = Nova.Foreground, modifier = Modifier.weight(1f))
-                PillButton(if (p.hasPin) "Changer" else "Définir un code", null, { settingPin = true })
+                PillButton(if (p.hasPin) tr("Changer") else tr("Définir un code"), null, { settingPin = true })
                 if (p.hasPin) {
                     Spacer(Modifier.width(8.dp))
-                    PillButton("Retirer", null, { p = p.withPin(null) })
+                    PillButton(tr("Retirer"), null, { p = p.withPin(null) })
                 }
             }
             Spacer(Modifier.height(20.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton("Enregistrer", Icons.Rounded.Check, { if (p.name.isNotBlank()) onSave(p.copy(name = p.name.trim())) }, primary = true)
-                PillButton("Annuler", null, onDismiss)
-                if (canDelete) PillButton("Supprimer", Icons.Rounded.Delete, onDelete)
+                PillButton(tr("Enregistrer"), Icons.Rounded.Check, { if (p.name.isNotBlank()) onSave(p.copy(name = p.name.trim())) }, primary = true)
+                PillButton(tr("Annuler"), null, onDismiss)
+                if (canDelete) PillButton(tr("Supprimer"), Icons.Rounded.Delete, onDelete)
             }
         }
     }
@@ -389,7 +391,7 @@ private fun ProfileEditor(
         onDismiss = { pickingAvatar = false },
         onRandom = { p = p.copy(icon = it) },
     )
-    if (settingPin) PinDialog("Nouveau code PIN", "4 chiffres pour verrouiller ce profil", false,
+    if (settingPin) PinDialog(tr("Nouveau code PIN"), tr("4 chiffres pour verrouiller ce profil"), false,
         onPin = { pin -> p = p.withPin(pin); settingPin = false }, onDismiss = { settingPin = false })
 }
 
@@ -410,7 +412,7 @@ private fun EditorToggle(title: String, subtitle: String, checked: Boolean, onCh
 // ---------------------------------------------------------------- header pill + floating menu
 
 /**
- * Active-profile pill (avatar + name + chevron) opening a floating "Qui regarde ?" menu to switch
+ * Active-profile pill (avatar + name + chevron) opening a floating tr("Qui regarde ?") menu to switch
  * profile in one click. [compact] shows only the avatar.
  */
 @Composable
@@ -423,7 +425,7 @@ fun ProfileButton(vm: AppViewModel, compact: Boolean = false, size: Dp = 44.dp) 
     Box {
         Row(
             Modifier.scale(if (focused) Nova.FOCUS_SCALE else 1f).focusGlow(focused || open, shape).glass(shape, if (focused) 1.6f else 1f)
-                .clickable(interaction, indication = null, role = Role.Button, onClickLabel = "Changer de profil") { open = true }
+                .clickable(interaction, indication = null, role = Role.Button, onClickLabel = tr("Changer de profil")) { open = true }
                 .padding(start = 4.dp, end = if (compact) 4.dp else 14.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -454,7 +456,7 @@ private fun ProfileMenu(vm: AppViewModel, active: Profile, onClose: () -> Unit) 
                 .glass(RoundedCornerShape(com.novaiptv.player.ui.theme.Radius.Card)).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text("QUI REGARDE ?", style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.5.sp),
+            Text(tr("QUI REGARDE ?"), style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.5.sp),
                 color = Nova.MutedForeground, modifier = Modifier.padding(start = 10.dp, top = 4.dp, bottom = 6.dp))
             profiles.forEach { p ->
                 val isActive = p.id == active.id
@@ -476,7 +478,7 @@ private fun ProfileMenu(vm: AppViewModel, active: Profile, onClose: () -> Unit) 
                         if (p.kids) KidsBadge()
                         if (isActive) {
                             Spacer(Modifier.width(8.dp))
-                            Icon(Icons.Rounded.Check, "Profil actif", tint = Nova.Accent, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Rounded.Check, tr("Profil actif"), tint = Nova.Accent, modifier = Modifier.size(20.dp))
                         }
                     }
                 }
@@ -484,9 +486,9 @@ private fun ProfileMenu(vm: AppViewModel, active: Profile, onClose: () -> Unit) 
             Box(Modifier.fillMaxWidth().padding(vertical = 6.dp).height(1.dp).background(Color.White.copy(alpha = 0.1f)))
             FocusSurface({ onClose(); vm.navigate(Route.Profiles) }, Modifier.fillMaxWidth(), RoundedCornerShape(12.dp),
                 color = Color.Transparent, focusedColor = Color.White.copy(alpha = 0.10f), focusScale = Nova.FOCUS_SCALE,
-                contentDescription = "Changer / Gérer les profils") {
+                contentDescription = tr("Changer / Gérer les profils")) {
                 Row(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Changer / Gérer les profils", style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground,
+                    Text(tr("Changer / Gérer les profils"), style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground,
                         modifier = Modifier.weight(1f))
                     Icon(Icons.Outlined.Settings, null, tint = Nova.MutedForeground, modifier = Modifier.size(18.dp))
                 }
@@ -519,10 +521,10 @@ internal fun AvatarPicker(current: String?, onPick: (String) -> Unit, onDismiss:
                     Spacer(Modifier.width(16.dp))
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("Bibliothèque d'avatars", style = MaterialTheme.typography.headlineMedium, color = Nova.Foreground)
-                    Text("${categories.sumOf { it.ids.size }} personnages", style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground)
+                    Text(tr("Bibliothèque d'avatars"), style = MaterialTheme.typography.headlineMedium, color = Nova.Foreground)
+                    Text(tr("{0} personnages", categories.sumOf { it.ids.size }), style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground)
                 }
-                PillButton("Aléatoire", Icons.Rounded.Casino, { onRandom(com.novaiptv.player.data.AvatarLibrary.random(current)) }, primary = true)
+                PillButton(tr("Aléatoire"), Icons.Rounded.Casino, { onRandom(com.novaiptv.player.data.AvatarLibrary.random(current)) }, primary = true)
             }
             Spacer(Modifier.height(12.dp))
             // Opens scrolled to the category of the current avatar.
@@ -551,8 +553,8 @@ internal fun AvatarPicker(current: String?, onPick: (String) -> Unit, onDismiss:
             }
             Spacer(Modifier.height(18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (current != null) PillButton("Valider", Icons.Rounded.Check, { onPick(current) }, primary = true)
-                PillButton("Fermer", null, onDismiss)
+                if (current != null) PillButton(tr("Valider"), Icons.Rounded.Check, { onPick(current) }, primary = true)
+                PillButton(tr("Fermer"), null, onDismiss)
             }
         }
     }

@@ -14,6 +14,11 @@ import com.novaiptv.player.data.PlaylistRepository
 import com.novaiptv.player.playback.PlaybackManager
 
 class NovaApp : Application(), ImageLoaderFactory {
+    override fun onCreate() {
+        super.onCreate()
+        com.novaiptv.player.i18n.I18n.load(this)
+    }
+
     val repository by lazy { PlaylistRepository(this) }
     val playback by lazy { PlaybackManager(this) }
     val logos by lazy { LogoDirectory(this) }

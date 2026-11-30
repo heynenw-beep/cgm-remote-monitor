@@ -1,5 +1,7 @@
 package com.novaiptv.player.ui.screens
 
+import com.novaiptv.player.i18n.tr
+
 import android.view.KeyEvent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -147,7 +149,7 @@ fun PlayerScreen(vm: AppViewModel) {
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 channel?.let { ChannelLogo(it, Modifier.size(200.dp, 130.dp)) }
                 Spacer(Modifier.height(16.dp))
-                Text("Casting to ${vm.playback.castDeviceName ?: "your TV"}", style = MaterialTheme.typography.titleLarge, color = Nova.Foreground)
+                Text("Casting to ${vm.playback.castDeviceName ?: tr("your TV")}", style = MaterialTheme.typography.titleLarge, color = Nova.Foreground)
             }
         } else {
             if (channel?.type == ContentType.RADIO) {
@@ -177,7 +179,7 @@ fun PlayerScreen(vm: AppViewModel) {
                     ),
                 )
                 Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(28.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CircleIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", { vm.back() }, size = 48.dp)
+                    CircleIconButton(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back"), { vm.back() }, size = 48.dp)
                     Spacer(Modifier.weight(1f))
                     val context = androidx.compose.ui.platform.LocalContext.current
                     val ch0 = channel
@@ -185,21 +187,21 @@ fun PlayerScreen(vm: AppViewModel) {
                         !ch0.url.startsWith("file:")
                     if (isLiveTv && vm.on(Feature.REPLAY) && ch0!!.hasReplay) {
                         if (programme != null) {
-                            PillButton("Start over", Icons.Rounded.Replay, { vm.startOver(ch0); poke() })
+                            PillButton(tr("Start over"), Icons.Rounded.Replay, { vm.startOver(ch0); poke() })
                             Spacer(Modifier.width(12.dp))
                         }
-                        CircleIconButton(Icons.Rounded.History, "Replay: past programmes",
+                        CircleIconButton(Icons.Rounded.History, tr("Replay: past programmes"),
                             { vm.navigate(com.novaiptv.player.ui.Route.Replay(ch0.key)) }, size = 48.dp)
                         Spacer(Modifier.width(12.dp))
                     }
                     if (isLiveTv && vm.on(Feature.RECORDINGS)) {
                         val recording = vm.recordings.collectAsState().value.let { vm.isRecording(ch0!!) }
-                        CircleIconButton(Icons.Rounded.FiberManualRecord, if (recording) "Recording…" else "Record",
+                        CircleIconButton(Icons.Rounded.FiberManualRecord, if (recording) tr("Recording…") else tr("Record"),
                             { vm.askRecord(ch0) }, size = 48.dp, tint = Nova.Live,
                             color = if (recording) Nova.Live.copy(alpha = 0.3f) else Color.White.copy(alpha = 0.12f))
                         Spacer(Modifier.width(12.dp))
                     }
-                    CircleIconButton(androidx.compose.material.icons.Icons.Rounded.ScreenShare, "Mirror the screen to a TV",
+                    CircleIconButton(androidx.compose.material.icons.Icons.Rounded.ScreenShare, tr("Mirror the screen to a TV"),
                         { mirrorScreen(vm, context) }, size = 48.dp)
                     Spacer(Modifier.width(12.dp))
                     if (vm.playback.castSupported && vm.on(Feature.CHROMECAST)) CastButton(size = 48.dp)
@@ -210,7 +212,7 @@ fun PlayerScreen(vm: AppViewModel) {
                     if (ch != null) {
                         when {
                             ch.replayOf != null -> Tag("Replay", Nova.Accent, Nova.OnAccent)
-                            ch.url.startsWith("file:") -> Tag("Recording", Nova.CardHigh, Nova.Foreground)
+                            ch.url.startsWith("file:") -> Tag(tr("Recording"), Nova.CardHigh, Nova.Foreground)
                             !ch.isVod -> Tag("Live", Nova.Live)
                         }
                         Spacer(Modifier.height(8.dp))
@@ -241,21 +243,21 @@ fun PlayerScreen(vm: AppViewModel) {
                         }
                         Spacer(Modifier.weight(1f))
                         Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                            CircleIconButton(Icons.Rounded.SkipPrevious, "Previous channel", { vm.zap(-1); poke() }, size = 52.dp, color = Color.White.copy(alpha = 0.12f))
+                            CircleIconButton(Icons.Rounded.SkipPrevious, tr("Previous channel"), { vm.zap(-1); poke() }, size = 52.dp, color = Color.White.copy(alpha = 0.12f))
                             CircleIconButton(
                                 if (ui.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                if (ui.isPlaying) "Pause" else "Play",
+                                if (ui.isPlaying) "Pause" else tr("Play"),
                                 { vm.playback.togglePause(); poke() },
                                 modifier = Modifier.focusRequester(playFocus), size = 72.dp, color = Color.White.copy(alpha = 0.2f),
                             )
-                            CircleIconButton(Icons.Rounded.SkipNext, "Next channel", { vm.zap(1); poke() }, size = 52.dp, color = Color.White.copy(alpha = 0.12f))
+                            CircleIconButton(Icons.Rounded.SkipNext, tr("Next channel"), { vm.zap(1); poke() }, size = 52.dp, color = Color.White.copy(alpha = 0.12f))
                         }
                         Spacer(Modifier.weight(1f))
                         if (ch != null && vm.on(Feature.FAVORITES) && ch.replayOf == null) {
                             val fav = ch.key in favorites
                             CircleIconButton(
                                 if (fav) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                                if (fav) "Remove from favorites" else "Add to favorites",
+                                if (fav) tr("Remove from favorites") else tr("Add to favorites"),
                                 { vm.toggleFavorite(ch); poke() }, size = 52.dp, tint = Nova.Star, color = Color.White.copy(alpha = 0.12f),
                             )
                         }

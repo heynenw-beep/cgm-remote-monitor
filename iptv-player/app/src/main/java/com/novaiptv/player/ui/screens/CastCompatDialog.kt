@@ -1,5 +1,7 @@
 package com.novaiptv.player.ui.screens
 
+import com.novaiptv.player.i18n.tr
+
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -74,7 +76,7 @@ fun CastCompatDialog(vm: AppViewModel) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Cast, null, tint = Nova.Accent, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(10.dp))
-                    Text("Checking the video format for Chromecast…", style = MaterialTheme.typography.labelLarge, color = Nova.Foreground)
+                    Text(tr("Checking the video format for Chromecast…"), style = MaterialTheme.typography.labelLarge, color = Nova.Foreground)
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(ch.name, style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -98,7 +100,7 @@ fun CastCompatDialog(vm: AppViewModel) {
                 Icon(Icons.Rounded.Warning, null, tint = if (w.blocking) Nova.Live else Nova.Star, modifier = Modifier.size(26.dp))
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    if (w.blocking) "This video won't play correctly on “${w.device}”" else "Casting to “${w.device}”: possible problem",
+                    if (w.blocking) tr("This video won't play correctly on “{0}”", w.device) else tr("Casting to “{0}”: possible problem", w.device),
                     style = MaterialTheme.typography.titleLarge, color = Nova.Foreground,
                 )
             }
@@ -118,11 +120,11 @@ fun CastCompatDialog(vm: AppViewModel) {
             }
             if (others.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
-                Text("Other versions of this film", style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
+                Text(tr("Other versions of this film"), style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
                 Spacer(Modifier.height(8.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 4.dp, horizontal = 2.dp)) {
                     items(others, key = { it.key }) { v ->
-                        Chip("Cast " + Versions.label(v), false) {
+                        Chip(tr("Cast ") + Versions.label(v), false) {
                             vm.playback.resolveCastWarning(CastChoice.CANCEL)
                             vm.preview(v, vm.queue)   // goes through the format check again
                         }
@@ -132,22 +134,22 @@ fun CastCompatDialog(vm: AppViewModel) {
             Spacer(Modifier.height(16.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PillButton("Play on this device", Icons.Rounded.PhoneAndroid,
+                    PillButton(tr("Play on this device"), Icons.Rounded.PhoneAndroid,
                         { vm.playback.resolveCastWarning(CastChoice.PLAY_HERE) }, Modifier.focusRequester(first), primary = true)
-                    PillButton("Try HLS version", Icons.Rounded.Sync, { vm.playback.resolveCastWarning(CastChoice.TRY_HLS) })
+                    PillButton(tr("Try HLS version"), Icons.Rounded.Sync, { vm.playback.resolveCastWarning(CastChoice.TRY_HLS) })
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PillButton("Mirror the screen", Icons.Rounded.ScreenShare, { mirrorScreen(vm, context) })
-                    PillButton("Cast anyway", Icons.Rounded.Cast, { vm.playback.resolveCastWarning(CastChoice.CAST_ANYWAY) })
-                    PillButton("Cancel", null, { vm.playback.resolveCastWarning(CastChoice.CANCEL) })
+                    PillButton(tr("Mirror the screen"), Icons.Rounded.ScreenShare, { mirrorScreen(vm, context) })
+                    PillButton(tr("Cast anyway"), Icons.Rounded.Cast, { vm.playback.resolveCastWarning(CastChoice.CAST_ANYWAY) })
+                    PillButton(tr("Cancel"), null, { vm.playback.resolveCastWarning(CastChoice.CANCEL) })
                 }
             }
             Spacer(Modifier.height(12.dp))
             Text(
-                "“Mirror the screen” plays the film on this device and opens Android's screen casting: pick your " +
-                    "Chromecast there and the TV shows this device's screen. " +
+                tr("“Mirror the screen” plays the film on this device and opens Android's screen casting: pick your ") +
+                    tr("Chromecast there and the TV shows this device's screen. ") +
                     "“Try HLS version” asks your provider for a converted stream; it only works if the provider supports it. " +
-                    "Change these checks in Settings → Chromecast.",
+                    tr("Change these checks in Settings → Chromecast."),
                 style = MaterialTheme.typography.labelMedium, color = Nova.Subtle,
             )
         }
@@ -156,7 +158,7 @@ fun CastCompatDialog(vm: AppViewModel) {
 
 /**
  * Screen mirroring: stop casting, play the film full screen on this device, then open Android's
- * "Cast screen" settings so the user can mirror to the Chromecast. The device decodes the video,
+ * tr("Cast screen") settings so the user can mirror to the Chromecast. The device decodes the video,
  * so any format it can play works (picture quality is lower than real casting).
  */
 fun mirrorScreen(vm: AppViewModel, context: Context) {

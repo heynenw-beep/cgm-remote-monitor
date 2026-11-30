@@ -1,5 +1,7 @@
 package com.novaiptv.player.ui.components
 
+import com.novaiptv.player.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -114,15 +116,15 @@ fun ProfileAvatar(profile: Profile, size: Dp, modifier: Modifier = Modifier) {
             Modifier.align(Alignment.BottomEnd).size(size * 0.32f).clip(CircleShape).background(Nova.Background)
                 .border(1.5.dp, Color.White.copy(alpha = 0.3f), CircleShape),
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Rounded.Lock, "Locked", tint = Nova.Foreground, modifier = Modifier.size(size * 0.18f)) }
+        ) { Icon(Icons.Rounded.Lock, tr("Locked"), tint = Nova.Foreground, modifier = Modifier.size(size * 0.18f)) }
     }
 }
 
-/** "Enfant" badge. */
+/** tr("Enfant") badge. */
 @Composable
 fun KidsBadge() {
     Text(
-        "Enfant", style = MaterialTheme.typography.labelMedium, color = Nova.Kids,
+        tr("Enfant"), style = MaterialTheme.typography.labelMedium, color = Nova.Kids,
         modifier = Modifier.clip(RoundedCornerShape(50)).border(1.dp, Nova.Kids.copy(alpha = 0.8f), RoundedCornerShape(50))
             .background(Nova.Kids.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 3.dp),
     )
@@ -146,7 +148,7 @@ fun PinDialog(title: String, subtitle: String, error: Boolean, onPin: (String) -
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = Nova.Foreground)
-            Text(if (error) "Code incorrect, réessayez" else subtitle, style = MaterialTheme.typography.bodyMedium,
+            Text(if (error) tr("Code incorrect, réessayez") else subtitle, style = MaterialTheme.typography.bodyMedium,
                 color = if (error) Nova.Live else Nova.MutedForeground)
             Spacer(Modifier.height(18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -170,9 +172,9 @@ fun PinDialog(title: String, subtitle: String, error: Boolean, onPin: (String) -
                             },
                             (if (k == "1") Modifier.focusRequester(first) else Modifier).size(64.dp),
                             CircleShape, color = Color.White.copy(alpha = 0.08f), focusScale = Nova.FOCUS_SCALE,
-                            contentDescription = if (k == "⌫") "Effacer" else k,
+                            contentDescription = if (k == "⌫") tr("Effacer") else k,
                         ) {
-                            if (k == "⌫") Icon(Icons.AutoMirrored.Rounded.Backspace, "Effacer", tint = Nova.Foreground,
+                            if (k == "⌫") Icon(Icons.AutoMirrored.Rounded.Backspace, tr("Effacer"), tint = Nova.Foreground,
                                 modifier = Modifier.align(Alignment.Center).size(22.dp))
                             else Text(k, style = MaterialTheme.typography.headlineMedium, color = Nova.Foreground,
                                 modifier = Modifier.align(Alignment.Center))
@@ -180,7 +182,7 @@ fun PinDialog(title: String, subtitle: String, error: Boolean, onPin: (String) -
                     }
                 }
             }
-            PillButton("Annuler", null, onDismiss)
+            PillButton(tr("Annuler"), null, onDismiss)
         }
     }
 }

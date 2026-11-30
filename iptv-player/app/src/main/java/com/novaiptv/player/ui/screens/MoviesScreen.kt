@@ -1,5 +1,7 @@
 package com.novaiptv.player.ui.screens
 
+import com.novaiptv.player.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,7 +83,7 @@ fun MoviesScreen(vm: AppViewModel) {
     val groups = remember(inLanguage, languages) {
         inLanguage.flatMap { t -> t.versions.filter { vm.languageOk(it, languages) }.map { it.group } }.distinct()
     }
-    // "Recently watched" is the default view once something was watched.
+    // tr("Recently watched") is the default view once something was watched.
     val filter = chosen ?: if (recent.isNotEmpty()) RECENT else ALL
     val titles = remember(library, filter, favorites, progress, languages, query, recent) {
         fun lastWatched(t: MovieTitle) = t.versions.maxOfOrNull { progress[it.key]?.updated ?: 0 } ?: 0
@@ -112,16 +114,16 @@ fun MoviesScreen(vm: AppViewModel) {
                 Box(Modifier.fillMaxSize().heroScrim())
             }
             Column(Modifier.fillMaxSize().padding(start = 36.dp, top = 22.dp)) {
-                TopBar(vm, query, { query = it }, "Rechercher un film", Modifier.padding(end = 36.dp))
+                TopBar(vm, query, { query = it }, tr("Rechercher un film"), Modifier.padding(end = 36.dp))
                 LanguageBar(vm, available, Modifier.padding(top = 6.dp))
                 VSpace(8.dp)
                 if (hero == null) {
-                    Text(if (query.isNotBlank()) "No results" else "Movies", style = MaterialTheme.typography.displayMedium, color = Nova.Foreground)
+                    Text(if (query.isNotBlank()) tr("No results") else tr("Movies"), style = MaterialTheme.typography.displayMedium, color = Nova.Foreground)
                     Text(
                         when {
-                            library.movies.isEmpty() -> "Your playlists don't contain movies."
-                            query.isNotBlank() -> "No movie matches “$query” in the selected languages."
-                            else -> "Nothing in this list yet."
+                            library.movies.isEmpty() -> tr("Your playlists don't contain movies.")
+                            query.isNotBlank() -> tr("No movie matches “{0}” in the selected languages.", query)
+                            else -> tr("Nothing in this list yet.")
                         },
                         style = MaterialTheme.typography.bodyLarge, color = Nova.MutedForeground,
                     )
@@ -131,12 +133,12 @@ fun MoviesScreen(vm: AppViewModel) {
                 Spacer(Modifier.weight(1f))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(end = 36.dp, top = 6.dp, bottom = 6.dp)) {
                     if (query.isNotBlank()) {
-                        item { Chip("Results: ${titles.size}", true) { } }
+                        item { Chip(tr("Results: {0}", titles.size), true) { } }
                     } else {
-                        if (recent.isNotEmpty()) item { Chip("Récemment regardés", filter == RECENT) { chosen = RECENT } }
-                        item { Chip("Tous", filter == ALL) { chosen = ALL } }
-                        if (progress.values.any { it.inProgress }) item { Chip("En cours", filter == CONTINUE) { chosen = CONTINUE } }
-                        if (vm.on(com.novaiptv.player.data.Feature.FAVORITES)) item { Chip("Ma liste", filter == WATCHLIST) { chosen = WATCHLIST } }
+                        if (recent.isNotEmpty()) item { Chip(tr("Récemment regardés"), filter == RECENT) { chosen = RECENT } }
+                        item { Chip(tr("Tous"), filter == ALL) { chosen = ALL } }
+                        if (progress.values.any { it.inProgress }) item { Chip(tr("En cours"), filter == CONTINUE) { chosen = CONTINUE } }
+                        if (vm.on(com.novaiptv.player.data.Feature.FAVORITES)) item { Chip(tr("Ma liste"), filter == WATCHLIST) { chosen = WATCHLIST } }
                         items(groups) { g -> Chip(g, filter == g) { chosen = g } }
                     }
                 }
@@ -204,7 +206,7 @@ private fun MovieHero(
             VSpace(6.dp)
             Text(it, style = MaterialTheme.typography.bodyMedium, color = Nova.Foreground.copy(alpha = 0.9f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        val credits = listOfNotNull(info?.director?.let { "Director: $it" }, info?.cast?.let { "Cast: $it" }).joinToString("   ")
+        val credits = listOfNotNull(info?.director?.let { tr("Director: {0}", it) }, info?.cast?.let { tr("Cast: {0}", it) }).joinToString("   ")
         if (credits.isNotBlank()) {
             Text(credits, style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -222,14 +224,14 @@ private fun MovieHero(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ProgressLine(progress.fraction, Modifier.width(220.dp))
                 Spacer(Modifier.width(10.dp))
-                Text("${formatShort(progress.remaining)} left", style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground)
+                Text(tr("{0} left", formatShort(progress.remaining)), style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground)
             }
         }
         VSpace(12.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PillButton(if (progress?.inProgress == true) "Reprendre" else "Regarder", Icons.Rounded.PlayArrow, { vm.play(version) }, primary = true)
+            PillButton(if (progress?.inProgress == true) tr("Reprendre") else tr("Regarder"), Icons.Rounded.PlayArrow, { vm.play(version) }, primary = true)
             if (vm.on(com.novaiptv.player.data.Feature.FAVORITES)) PillButton(
-                if (inWatchlist) "Dans ma liste" else "Ma liste",
+                if (inWatchlist) tr("Dans ma liste") else tr("Ma liste"),
                 if (inWatchlist) Icons.Rounded.Check else Icons.Rounded.Add,
                 {
                     val inList = movie.versions.filter { it.key in favorites }

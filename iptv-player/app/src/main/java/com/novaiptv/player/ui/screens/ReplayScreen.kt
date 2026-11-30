@@ -1,5 +1,7 @@
 package com.novaiptv.player.ui.screens
 
+import com.novaiptv.player.i18n.tr
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -75,12 +77,12 @@ fun ReplayScreen(vm: AppViewModel, route: Route.Replay) {
     NovaScaffold(vm, RailItem.LIVE) {
         Column(Modifier.fillMaxSize().padding(horizontal = 36.dp, vertical = 26.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                CircleIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", { vm.back() })
+                CircleIconButton(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back"), { vm.back() })
                 Spacer(Modifier.width(16.dp))
                 ChannelLogo(channel, Modifier.height(48.dp).aspectRatio(1.4f))
                 Spacer(Modifier.width(14.dp))
                 Column {
-                    Text("Replay · ${channel.name}", style = MaterialTheme.typography.titleLarge, color = Nova.Foreground)
+                    Text(tr("Replay · {0}", channel.name), style = MaterialTheme.typography.titleLarge, color = Nova.Foreground)
                     Text("Available for the last $days day${if (days > 1) "s" else ""}",
                         style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground)
                 }
@@ -95,7 +97,7 @@ fun ReplayScreen(vm: AppViewModel, route: Route.Replay) {
             if (programmes.isEmpty()) {
                 // No guide for this day: go back a fixed amount of time.
                 Text(
-                    if (dayOffset == 0) "No TV guide for this channel. Go back in time:" else "No TV guide for this day.",
+                    if (dayOffset == 0) tr("No TV guide for this channel. Go back in time:") else tr("No TV guide for this day."),
                     style = MaterialTheme.typography.bodyLarge, color = Nova.MutedForeground,
                 )
                 if (dayOffset == 0) {
@@ -128,7 +130,7 @@ fun ReplayScreen(vm: AppViewModel, route: Route.Replay) {
                                     }
                                     if (live) ProgressLine(p.progress(now), Modifier.fillMaxWidth(0.5f).padding(top = 4.dp))
                                 }
-                                Icon(Icons.Rounded.Replay, if (live) "Watch from the start" else "Replay", tint = Nova.Accent)
+                                Icon(Icons.Rounded.Replay, if (live) tr("Watch from the start") else "Replay", tint = Nova.Accent)
                             }
                         }
                     }
@@ -139,8 +141,8 @@ fun ReplayScreen(vm: AppViewModel, route: Route.Replay) {
 }
 
 private fun dayLabel(offset: Int): String = when (offset) {
-    0 -> "Today"
-    1 -> "Yesterday"
+    0 -> tr("Today")
+    1 -> tr("Yesterday")
     else -> SimpleDateFormat("EEE d", Locale.getDefault()).format(
         Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -offset) }.time,
     )

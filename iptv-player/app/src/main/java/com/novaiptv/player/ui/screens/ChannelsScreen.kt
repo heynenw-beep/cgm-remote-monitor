@@ -1,5 +1,7 @@
 package com.novaiptv.player.ui.screens
 
+import com.novaiptv.player.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -118,7 +120,7 @@ fun ChannelsScreen(vm: AppViewModel, route: Route.Channels) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val compact = maxWidth < 800.dp
             Column(Modifier.fillMaxSize().padding(start = 28.dp, end = 28.dp, top = 22.dp)) {
-                TopBar(vm, query, { query = it; group = ALL }, "Search in ${section.title}", Modifier.padding(bottom = 6.dp))
+                TopBar(vm, query, { query = it; group = ALL }, tr("Search in {0}", section.title), Modifier.padding(bottom = 6.dp))
                 LanguageBar(vm, available, Modifier.padding(bottom = 10.dp))
                 Row(Modifier.weight(1f)) {
                     // ---- Groups ----
@@ -128,14 +130,14 @@ fun ChannelsScreen(vm: AppViewModel, route: Route.Channels) {
                         contentPadding = PaddingValues(bottom = 20.dp, end = 10.dp, top = 4.dp, start = 4.dp),
                     ) {
                         if (vm.on(Feature.FAVORITES)) item(key = FAV) {
-                            GroupRow("Favorites", all.count { it.key in favorites }, group == FAV, icon = Icons.Rounded.Star) { group = FAV }
+                            GroupRow(tr("Favorites"), all.count { it.key in favorites }, group == FAV, icon = Icons.Rounded.Star) { group = FAV }
                         }
                         item(key = ALL) {
                             GroupRow(
                                 when {
-                                    query.isNotBlank() -> "All Results"
-                                    route.section == Section.RADIO -> "All Stations"
-                                    else -> "All Channels"
+                                    query.isNotBlank() -> tr("All Results")
+                                    route.section == Section.RADIO -> tr("All Stations")
+                                    else -> tr("All Channels")
                                 },
                                 all.size, group == ALL, icon = Icons.Rounded.Apps,
                             ) { group = ALL }
@@ -209,7 +211,7 @@ private fun GroupRow(name: String, count: Int, selected: Boolean, icon: androidx
                     style = if (selected) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
                     color = if (selected || active) Nova.Foreground else Nova.MutedForeground,
                 )
-                if (selected) Text("$count Channels", style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground)
+                if (selected) Text(tr("{0} channels", count), style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground)
             }
         }
     }
@@ -244,7 +246,7 @@ private fun ChannelCard(
                     Text(channel.name, style = MaterialTheme.typography.titleMedium, color = Nova.Foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         when {
-                            playing -> "Playing now"
+                            playing -> tr("Playing now")
                             programme != null -> programme.title
                             else -> channel.group
                         },
@@ -259,7 +261,7 @@ private fun ChannelCard(
                     if (channel.type == ContentType.RADIO) Tag("RADIO")
                     if (channel.hasReplay && vm.on(Feature.REPLAY)) Tag("REPLAY")
                     Spacer(Modifier.weight(1f))
-                    if (favorite) Icon(Icons.Rounded.Star, "Favorite", tint = Nova.Star, modifier = Modifier.size(18.dp))
+                    if (favorite) Icon(Icons.Rounded.Star, tr("Favorite"), tint = Nova.Star, modifier = Modifier.size(18.dp))
                 }
                 if (programme != null) ProgressLine(programme.progress(System.currentTimeMillis()), Modifier.fillMaxWidth(0.75f))
             }
@@ -272,18 +274,18 @@ private fun EmptyState(section: Section, query: String, modifier: Modifier) {
     Column(modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             when {
-                query.isNotBlank() -> "No results for “$query”"
-                section == Section.FAVORITES -> "No favorites yet"
-                else -> "Nothing here"
+                query.isNotBlank() -> tr("No results for “{0}”", query)
+                section == Section.FAVORITES -> tr("No favorites yet")
+                else -> tr("Nothing here")
             },
             style = MaterialTheme.typography.titleLarge, color = Nova.Foreground,
         )
         VSpace(8.dp)
         Text(
             when {
-                query.isNotBlank() -> "Only ${section.title} is searched. Check the language filter too."
-                section == Section.FAVORITES -> "Use the star to add channels here."
-                else -> "Nothing matches the selected languages."
+                query.isNotBlank() -> tr("Only {0} is searched. Check the language filter too.", section.title)
+                section == Section.FAVORITES -> tr("Use the star to add channels here.")
+                else -> tr("Nothing matches the selected languages.")
             },
             style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground,
         )
@@ -327,7 +329,7 @@ private fun PreviewPanel(
         VSpace(14.dp)
         if (!channel.isVod && playing) Tag("Live", Nova.Live, Nova.Foreground)
         VSpace(4.dp)
-        Text(if (playing) "Now Playing" else "Press OK to preview", style = MaterialTheme.typography.labelLarge, color = Nova.MutedForeground)
+        Text(if (playing) tr("Now Playing") else tr("Press OK to preview"), style = MaterialTheme.typography.labelLarge, color = Nova.MutedForeground)
         Text(
             programme?.title ?: channel.name, style = MaterialTheme.typography.headlineMedium, color = Nova.Foreground,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -359,7 +361,7 @@ private fun PreviewPanel(
         val next = vm.upNext(channel)
         if (next.isNotEmpty()) {
             VSpace(12.dp)
-            Text("Up Next", style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
+            Text(tr("Up Next"), style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
             val canRecord = vm.on(Feature.RECORDINGS) && channel.type == ContentType.LIVE
             vm.recordings.collectAsState().value
             next.forEach { p ->
@@ -368,12 +370,12 @@ private fun PreviewPanel(
                     val scheduled = vm.isScheduled(channel, p)
                     FocusSurface({ if (!scheduled) vm.scheduleRecording(channel, p) }, Modifier.fillMaxWidth().padding(top = 2.dp),
                         RoundedCornerShape(8.dp), color = Color.Transparent, focusedColor = Nova.Card, focusScale = Nova.FOCUS_SCALE,
-                        contentDescription = "Record ${p.title}") {
+                        contentDescription = tr("Record {0}", p.title)) {
                         Row(Modifier.padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("${formatTime(p.start)} - ", style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground)
                             Text(p.title, style = MaterialTheme.typography.bodyMedium, color = Nova.Foreground, maxLines = 1,
                                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            Icon(Icons.Rounded.FiberManualRecord, if (scheduled) "Recording scheduled" else "Schedule recording",
+                            Icon(Icons.Rounded.FiberManualRecord, if (scheduled) tr("Recording scheduled") else tr("Schedule recording"),
                                 tint = if (scheduled) Nova.Live else Nova.Subtle, modifier = Modifier.size(14.dp))
                         }
                     }
@@ -385,14 +387,14 @@ private fun PreviewPanel(
         }
         Spacer(Modifier.weight(1f))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (playing) CircleIconButton(Icons.Rounded.Fullscreen, "Full screen", onFullscreen)
+            if (playing) CircleIconButton(Icons.Rounded.Fullscreen, tr("Full screen"), onFullscreen)
             if (vm.on(Feature.FAVORITES)) CircleIconButton(
                 if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                if (favorite) "Remove from favorites" else "Add to favorites",
+                if (favorite) tr("Remove from favorites") else tr("Add to favorites"),
                 { vm.toggleFavorite(channel) }, tint = Nova.Star,
             )
             if (channel.type == ContentType.LIVE && vm.on(Feature.RECORDINGS)) {
-                CircleIconButton(Icons.Rounded.FiberManualRecord, "Record", { vm.askRecord(channel) }, tint = Nova.Live)
+                CircleIconButton(Icons.Rounded.FiberManualRecord, tr("Record"), { vm.askRecord(channel) }, tint = Nova.Live)
             }
             if (channel.hasReplay && vm.on(Feature.REPLAY)) {
                 CircleIconButton(Icons.Rounded.History, "Replay", { vm.navigate(Route.Replay(channel.key)) }, tint = Nova.Accent)

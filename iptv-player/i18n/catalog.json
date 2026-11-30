@@ -1,0 +1,954 @@
+{
+  "_comment": "Shared UI text catalog (Android, iOS, tvOS, web). Key = source text used in the code; fr/en = translation (missing = same as key).",
+  "  (fastest)": {
+    "fr": "  (le plus rapide)"
+  },
+  " · TV guide": {
+    "fr": " · Guide TV"
+  },
+  "(Chromecast Ultra / Google TV can: set “Chromecast supports HEVC” to Yes in Settings if yours does.)": {
+    "fr": "(Les Chromecast Ultra / Google TV le peuvent : mettez « Mon Chromecast lit le HEVC » sur Oui dans les Réglages si c'est votre cas.)"
+  },
+  "+ Watchlist": {
+    "fr": "+ Ma liste"
+  },
+  "A black screen with sound when casting means the Chromecast can't decode the video (often H.265/HEVC, ": {
+    "fr": "Un écran noir avec le son au cast signifie que le Chromecast ne sait pas décoder la vidéo (souvent H.265/HEVC, "
+  },
+  "10-bit or DivX files).": {
+    "fr": "10 bits ou DivX)."
+  },
+  "30 min": {
+    "en": "30 min"
+  },
+  "4 chiffres pour verrouiller ce profil": {
+    "en": "4 digits to lock this profile"
+  },
+  "Accéder": {
+    "en": "Open"
+  },
+  "Active": {
+    "fr": "Actif"
+  },
+  "Add a playlist first": {
+    "fr": "Ajoutez d'abord une playlist"
+  },
+  "Add an M3U playlist": {
+    "fr": "Ajouter une playlist M3U"
+  },
+  "Add link": {
+    "fr": "Ajouter le lien"
+  },
+  "Add to favorites": {
+    "fr": "Ajouter aux favoris"
+  },
+  "Ajouter": {
+    "en": "Add"
+  },
+  "Ajouter un profil": {
+    "en": "Add a profile"
+  },
+  "Ajouter une playlist": {
+    "en": "Add a playlist"
+  },
+  "Ajoutez la playlist M3U de votre fournisseur pour commencer.": {
+    "en": "Add your provider's M3U playlist to get started."
+  },
+  "All Channels": {
+    "fr": "Toutes les chaînes"
+  },
+  "All Results": {
+    "fr": "Tous les résultats"
+  },
+  "All Stations": {
+    "fr": "Toutes les stations"
+  },
+  "Allow": {
+    "fr": "Autoriser"
+  },
+  "Aléatoire": {
+    "en": "Random"
+  },
+  "Annuler": {
+    "en": "Cancel"
+  },
+  "Asks the provider for a converted .m3u8 stream instead of the original file. Fixes black screens only ": {
+    "fr": "Demande au fournisseur un flux .m3u8 converti au lieu du fichier d'origine. Corrige l'écran noir seulement "
+  },
+  "Audio is DTS / TrueHD: Chromecast plays the picture without sound.": {
+    "fr": "Le son est en DTS / TrueHD : le Chromecast affiche l'image sans le son."
+  },
+  "Audio is Dolby Digital: you get sound only if your TV or soundbar supports it.": {
+    "fr": "Le son est en Dolby Digital : il ne passe que si votre TV ou barre de son le gère."
+  },
+  "Auto: yes for Chromecast Ultra, Chromecast with Google TV and TVs with Chromecast built in; no for other Chromecasts.": {
+    "fr": "Auto : oui pour Chromecast Ultra, Chromecast avec Google TV et les TV avec Chromecast intégré ; non pour les autres Chromecast."
+  },
+  "Back": {
+    "fr": "Retour"
+  },
+  "Bibliothèque d'avatars": {
+    "en": "Avatar library"
+  },
+  "Buffer gauge": {
+    "fr": "Jauge de buffer"
+  },
+  "Caching channel logos": {
+    "fr": "Mise en cache des logos"
+  },
+  "Cancel": {
+    "fr": "Annuler"
+  },
+  "Cancelled": {
+    "fr": "Annulé"
+  },
+  "Cast ": {
+    "fr": "Caster "
+  },
+  "Cast anyway": {
+    "fr": "Caster quand même"
+  },
+  "Cast button and compatibility check.": {
+    "fr": "Bouton Cast et vérification de compatibilité."
+  },
+  "Cast live channels as HLS": {
+    "fr": "Caster les chaînes en direct en HLS"
+  },
+  "Cast movies & series as HLS (experimental)": {
+    "fr": "Caster films et séries en HLS (expérimental)"
+  },
+  "Cast screen": {
+    "fr": "Caster l'écran"
+  },
+  "Cast to TV": {
+    "fr": "Caster sur la TV"
+  },
+  "Change these checks in Settings → Chromecast.": {
+    "fr": "Modifiez ces vérifications dans Réglages → Chromecast."
+  },
+  "Changer": {
+    "en": "Change"
+  },
+  "Changer / Gérer les profils": {
+    "en": "Switch / Manage profiles"
+  },
+  "Changer de profil": {
+    "en": "Switch profile"
+  },
+  "Channel logos": {
+    "fr": "Logos des chaînes"
+  },
+  "Check the video before casting": {
+    "fr": "Vérifier la vidéo avant de caster"
+  },
+  "Checking movie & series info…": {
+    "fr": "Vérification des fiches films et séries…"
+  },
+  "Checking the video format for Chromecast…": {
+    "fr": "Vérification du format vidéo pour le Chromecast…"
+  },
+  "Checking…": {
+    "fr": "Vérification…"
+  },
+  "Choisir un avatar": {
+    "en": "Choose an avatar"
+  },
+  "Choisissez un profil à modifier": {
+    "en": "Choose a profile to edit"
+  },
+  "Chromecast there and the TV shows this device's screen. ": {
+    "fr": "Chromecast et la TV affiche l'écran de cet appareil. "
+  },
+  "Clear logo & poster cache": {
+    "fr": "Vider le cache des logos et affiches"
+  },
+  "Clear search": {
+    "fr": "Effacer la recherche"
+  },
+  "Code PIN activé": {
+    "en": "PIN code on"
+  },
+  "Code incorrect, réessayez": {
+    "en": "Wrong code, try again"
+  },
+  "Connecting…": {
+    "fr": "Connexion…"
+  },
+  "Couleur": {
+    "en": "Colour"
+  },
+  "DIRECT TV": {
+    "en": "LIVE TV"
+  },
+  "Dans ma liste": {
+    "en": "In my list"
+  },
+  "Dans mes favoris": {
+    "en": "In my favorites"
+  },
+  "Delete": {
+    "fr": "Supprimer"
+  },
+  "Demander au démarrage": {
+    "en": "Ask at start-up"
+  },
+  "Demander qui regarde au démarrage": {
+    "en": "Ask who's watching at start-up"
+  },
+  "Derniers films": {
+    "en": "Latest movies"
+  },
+  "Dernières chaînes regardées": {
+    "en": "Last watched channels"
+  },
+  "Dernières séries": {
+    "en": "Latest shows"
+  },
+  "Dernières séries regardées": {
+    "en": "Last watched shows"
+  },
+  "Downloads all channel logos in the background for instant display.": {
+    "fr": "Télécharge tous les logos en arrière-plan pour un affichage instantané."
+  },
+  "Downloads the programme guide: now / next, progress bars, replay by programme.": {
+    "fr": "Télécharge le guide des programmes : en cours / à suivre, barres de progression, replay par programme."
+  },
+  "Définir un code": {
+    "en": "Set a code"
+  },
+  "Effacer": {
+    "en": "Delete"
+  },
+  "Empty response": {
+    "fr": "Réponse vide"
+  },
+  "En cours": {
+    "en": "In progress"
+  },
+  "Enfant": {
+    "en": "Kids"
+  },
+  "Enregistrements": {
+    "en": "Recordings"
+  },
+  "Enregistrer": {
+    "en": "Save"
+  },
+  "Entrez le code à 4 chiffres": {
+    "en": "Enter the 4-digit code"
+  },
+  "Everything is on. Switch off what you don't use to make the app lighter and faster: ": {
+    "fr": "Tout est activé. Désactivez ce que vous n'utilisez pas pour une app plus légère et plus rapide : "
+  },
+  "FAVORIS / REPRISES": {
+    "en": "FAVORITES / RESUME"
+  },
+  "FAVORIS / RÉCENTS": {
+    "en": "FAVORITES / RECENT"
+  },
+  "FR / EN / ES… chips in each section.": {
+    "fr": "Boutons FR / EN / ES… dans chaque section."
+  },
+  "Favori": {
+    "en": "Favorite"
+  },
+  "Favoris": {
+    "en": "Favorites"
+  },
+  "Favoris en priorité": {
+    "en": "Favorites first"
+  },
+  "Favoris, historiques et reprises personnalisés par utilisateur": {
+    "en": "Favorites, history and resume points for each viewer"
+  },
+  "Favorite": {
+    "fr": "Favori"
+  },
+  "Favorites": {
+    "fr": "Favoris"
+  },
+  "Favorites, watchlist and the star buttons.": {
+    "fr": "Favoris, ma liste et les boutons étoile."
+  },
+  "Features": {
+    "fr": "Fonctions"
+  },
+  "Fermer": {
+    "en": "Close"
+  },
+  "Films favoris": {
+    "en": "Favorite movies"
+  },
+  "Finds missing channel logos in the iptv-org directory.": {
+    "fr": "Trouve les logos manquants dans l'annuaire iptv-org."
+  },
+  "Full screen": {
+    "fr": "Plein écran"
+  },
+  "Gérer les profils": {
+    "en": "Manage profiles"
+  },
+  "Home": {
+    "fr": "Accueil"
+  },
+  "Interrupted (device restarted)": {
+    "fr": "Interrompu (appareil redémarré)"
+  },
+  "Language": {
+    "fr": "Langue"
+  },
+  "Language filter": {
+    "fr": "Filtre de langue"
+  },
+  "Live TV": {
+    "fr": "TV en direct"
+  },
+  "Live categories": {
+    "fr": "Catégories TV"
+  },
+  "Live channels": {
+    "fr": "Chaînes TV"
+  },
+  "Live preview": {
+    "fr": "Aperçu en direct"
+  },
+  "Loading episodes…": {
+    "fr": "Chargement des épisodes…"
+  },
+  "Loading gauges": {
+    "fr": "Jauges de chargement"
+  },
+  "Local file": {
+    "fr": "Fichier local"
+  },
+  "Locked": {
+    "fr": "Verrouillé"
+  },
+  "Login": {
+    "fr": "Connexion"
+  },
+  "Login refused by the provider: check username and password": {
+    "fr": "Connexion refusée par le fournisseur : vérifiez l'identifiant et le mot de passe"
+  },
+  "Logo pre-download": {
+    "fr": "Pré-téléchargement des logos"
+  },
+  "Logos are downloaded automatically after a playlist is loaded.": {
+    "fr": "Les logos sont téléchargés automatiquement après le chargement d'une playlist."
+  },
+  "MES FAVORIS / RÉCENTS": {
+    "en": "MY FAVORITES / RECENT"
+  },
+  "Ma liste": {
+    "en": "My list"
+  },
+  "Masque les contenus pour adultes (+18, XXX…)": {
+    "en": "Hides adult content (18+, XXX…)"
+  },
+  "Merge duplicate films": {
+    "fr": "Regrouper les films en double"
+  },
+  "Microphone button in the search fields.": {
+    "fr": "Bouton micro dans les champs de recherche."
+  },
+  "Mirror the screen": {
+    "fr": "Dupliquer l'écran"
+  },
+  "Mirror the screen to a TV": {
+    "fr": "Dupliquer l'écran sur une TV"
+  },
+  "Mise à jour des playlists…": {
+    "en": "Updating playlists…"
+  },
+  "Missing logos are looked up in the open iptv-org channel database.": {
+    "fr": "Les logos manquants sont cherchés dans la base ouverte de chaînes iptv-org."
+  },
+  "Missing logos lookup": {
+    "fr": "Recherche des logos manquants"
+  },
+  "Modifier": {
+    "en": "Edit"
+  },
+  "Modifier le profil": {
+    "en": "Edit profile"
+  },
+  "Movie categories": {
+    "fr": "Catégories films"
+  },
+  "Movies": {
+    "fr": "Films"
+  },
+  "Movies section.": {
+    "fr": "Section Films."
+  },
+  "My Chromecast plays H.265 / HEVC and 4K": {
+    "fr": "Mon Chromecast lit le H.265 / HEVC et la 4K"
+  },
+  "My playlist": {
+    "fr": "Ma playlist"
+  },
+  "Name (optional)": {
+    "fr": "Nom (facultatif)"
+  },
+  "Ne montre que les catégories enfants / famille / dessins animés": {
+    "en": "Shows only kids / family / cartoon categories"
+  },
+  "Network (DNS)": {
+    "fr": "Réseau (DNS)"
+  },
+  "Next channel": {
+    "fr": "Chaîne suivante"
+  },
+  "No": {
+    "fr": "Non"
+  },
+  "No TV guide for this channel. Go back in time:": {
+    "fr": "Pas de guide TV pour cette chaîne. Revenir en arrière :"
+  },
+  "No TV guide for this day.": {
+    "fr": "Pas de guide TV pour ce jour."
+  },
+  "No answer from the provider": {
+    "fr": "Pas de réponse du fournisseur"
+  },
+  "No episodes available": {
+    "fr": "Aucun épisode disponible"
+  },
+  "No favorites yet": {
+    "fr": "Pas encore de favoris"
+  },
+  "No playlist yet.": {
+    "fr": "Aucune playlist pour l'instant."
+  },
+  "No recordings yet. Use the record button in the player or in the TV guide.": {
+    "fr": "Aucun enregistrement. Utilisez le bouton Enregistrer dans le lecteur ou le guide TV."
+  },
+  "No results": {
+    "fr": "Aucun résultat"
+  },
+  "No series in the selected languages.": {
+    "fr": "Aucune série dans les langues choisies."
+  },
+  "Not a valid M3U playlist": {
+    "fr": "Ce n'est pas une playlist M3U valide"
+  },
+  "Not downloaded yet": {
+    "fr": "Pas encore téléchargée"
+  },
+  "Not found on the server (HTTP 404). Check the link.": {
+    "fr": "Introuvable sur le serveur (HTTP 404). Vérifiez le lien."
+  },
+  "Nothing here": {
+    "fr": "Rien ici"
+  },
+  "Nothing in this list yet.": {
+    "fr": "Cette liste est vide."
+  },
+  "Nothing matches the selected languages.": {
+    "fr": "Rien dans les langues choisies."
+  },
+  "Nothing was received from the provider": {
+    "fr": "Rien n'a été reçu du fournisseur"
+  },
+  "Nouveau code PIN": {
+    "en": "New PIN code"
+  },
+  "Nouveau profil": {
+    "en": "New profile"
+  },
+  "Now Playing": {
+    "fr": "En cours de lecture"
+  },
+  "Only add playlists you have the right to watch. Nova IPTV is a player: it does not provide any channels.": {
+    "fr": "N'ajoutez que des playlists que vous avez le droit de regarder. Nova IPTV est un lecteur : il ne fournit aucune chaîne."
+  },
+  "Open file": {
+    "fr": "Ouvrir un fichier"
+  },
+  "Other versions of this film": {
+    "fr": "Autres versions de ce film"
+  },
+  "Ou une icône sur la couleur choisie": {
+    "en": "Or an icon on the chosen colour"
+  },
+  "Pas de code PIN": {
+    "en": "No PIN code"
+  },
+  "Paste the M3U / M3U8 link from your IPTV provider, or open a playlist file stored on this device.": {
+    "fr": "Collez le lien M3U / M3U8 de votre fournisseur IPTV, ou ouvrez un fichier playlist de cet appareil."
+  },
+  "Personnage": {
+    "en": "Character"
+  },
+  "Play": {
+    "fr": "Lecture"
+  },
+  "Play on this device": {
+    "fr": "Lire sur cet appareil"
+  },
+  "Playback": {
+    "fr": "Lecture"
+  },
+  "Playback buffer": {
+    "fr": "Buffer de lecture"
+  },
+  "Playing now": {
+    "fr": "En cours"
+  },
+  "Plays the selected channel in the preview panel (otherwise opens full screen).": {
+    "fr": "Lance la chaîne choisie dans l'aperçu (sinon en plein écran)."
+  },
+  "Plot, cast, rating and backdrops from the provider.": {
+    "fr": "Résumé, acteurs, note et images du fournisseur."
+  },
+  "Preparing recording…": {
+    "fr": "Préparation de l'enregistrement…"
+  },
+  "Press OK to preview": {
+    "fr": "Appuyez sur OK pour l'aperçu"
+  },
+  "Previous channel": {
+    "fr": "Chaîne précédente"
+  },
+  "Priorité de l'accueil": {
+    "en": "Home order"
+  },
+  "Profil actif": {
+    "en": "Active profile"
+  },
+  "Profil enfant": {
+    "en": "Kids profile"
+  },
+  "Profile": {
+    "fr": "Profil"
+  },
+  "Progress panel for playlists, guide and logo downloads.": {
+    "fr": "Panneau de progression des playlists, du guide et des logos."
+  },
+  "Prénom": {
+    "en": "First name"
+  },
+  "QUI REGARDE ?": {
+    "en": "WHO'S WATCHING?"
+  },
+  "Qui regarde ?": {
+    "en": "Who's watching?"
+  },
+  "REPRISES / FAVORIS": {
+    "en": "RESUME / FAVORITES"
+  },
+  "Radio section.": {
+    "fr": "Section Radio."
+  },
+  "Re-download logos": {
+    "fr": "Retélécharger les logos"
+  },
+  "Reading playlist…": {
+    "fr": "Lecture de la playlist…"
+  },
+  "Reads the file format and warns you, with options, if it won't play on your Chromecast.": {
+    "fr": "Lit le format du fichier et vous prévient, avec des solutions, s'il ne passera pas sur votre Chromecast."
+  },
+  "Recently watched": {
+    "fr": "Récemment regardés"
+  },
+  "Rechercher un film": {
+    "en": "Search movies"
+  },
+  "Rechercher une série": {
+    "en": "Search shows"
+  },
+  "Record": {
+    "fr": "Enregistrer"
+  },
+  "Record live TV now or schedule recordings from the TV guide.": {
+    "fr": "Enregistrer la TV maintenant ou programmer depuis le guide TV."
+  },
+  "Recorded": {
+    "fr": "Enregistrés"
+  },
+  "Recording": {
+    "fr": "Enregistrement"
+  },
+  "Recording now": {
+    "fr": "En cours d'enregistrement"
+  },
+  "Recording scheduled": {
+    "fr": "Enregistrement programmé"
+  },
+  "Recordings": {
+    "fr": "Enregistrements"
+  },
+  "Recording…": {
+    "fr": "Enregistrement…"
+  },
+  "Regarder": {
+    "en": "Watch"
+  },
+  "Remembers the last movies and episodes.": {
+    "fr": "Mémorise les derniers films et épisodes."
+  },
+  "Remove from favorites": {
+    "fr": "Retirer des favoris"
+  },
+  "Replay: past programmes": {
+    "fr": "Replay : programmes passés"
+  },
+  "Reprendre": {
+    "en": "Resume"
+  },
+  "Retirer": {
+    "en": "Remove"
+  },
+  "RÉCEMMENT REGARDÉS": {
+    "en": "RECENTLY WATCHED"
+  },
+  "RÉCENTS / FAVORIS": {
+    "en": "RECENT / FAVORITES"
+  },
+  "Récemment regardées": {
+    "en": "Recently watched"
+  },
+  "Récemment regardés": {
+    "en": "Recently watched"
+  },
+  "Récents en priorité": {
+    "en": "Recent first"
+  },
+  "Réglages": {
+    "en": "Settings"
+  },
+  "Save DNS address": {
+    "fr": "Enregistrer l'adresse DNS"
+  },
+  "Say a channel name": {
+    "fr": "Dites un nom de chaîne"
+  },
+  "Schedule recording": {
+    "fr": "Programmer l'enregistrement"
+  },
+  "Scheduled": {
+    "fr": "Programmés"
+  },
+  "Search": {
+    "fr": "Rechercher"
+  },
+  "Series": {
+    "fr": "Séries"
+  },
+  "Series categories": {
+    "fr": "Catégories séries"
+  },
+  "Settings": {
+    "fr": "Réglages"
+  },
+  "Shows how much video is loaded ahead.": {
+    "fr": "Montre combien de vidéo est chargée d'avance."
+  },
+  "Shows one film with its language / quality versions.": {
+    "fr": "Affiche un seul film avec ses versions (langue, qualité)."
+  },
+  "Speeds vary from one test to the next; run it 2–3 times before deciding. Playback was stopped during the test.": {
+    "fr": "Les débits varient d'un test à l'autre : lancez-le 2 ou 3 fois avant de choisir. La lecture a été arrêtée pendant le test."
+  },
+  "Start over": {
+    "fr": "Reprendre au début"
+  },
+  "Suggestions": {
+    "en": "Suggestions"
+  },
+  "Supprimer": {
+    "en": "Delete"
+  },
+  "SÉRIES TV": {
+    "en": "TV SHOWS"
+  },
+  "Séries favorites": {
+    "en": "Favorite shows"
+  },
+  "TV Shows": {
+    "fr": "Séries TV"
+  },
+  "TV favoris": {
+    "en": "Favorite channels"
+  },
+  "TV guide": {
+    "fr": "Guide TV"
+  },
+  "TV guide (EPG)": {
+    "fr": "Guide TV (EPG)"
+  },
+  "TV guide XMLTV link (optional, auto-detected)": {
+    "fr": "Lien du guide TV XMLTV (facultatif, détecté automatiquement)"
+  },
+  "TV shows section.": {
+    "fr": "Section Séries."
+  },
+  "Terminé": {
+    "en": "Done"
+  },
+  "Test DNS speed": {
+    "fr": "Tester les DNS"
+  },
+  "Testing DNS": {
+    "fr": "Test des DNS"
+  },
+  "Testing…": {
+    "fr": "Test en cours…"
+  },
+  "The provider returned an empty channel list": {
+    "fr": "Le fournisseur a renvoyé une liste vide"
+  },
+  "This device": {
+    "fr": "Cet appareil"
+  },
+  "This server does not look like an Xtream Codes panel": {
+    "fr": "Ce serveur ne semble pas être un panel Xtream Codes"
+  },
+  "Today": {
+    "fr": "Aujourd'hui"
+  },
+  "Tous": {
+    "en": "All"
+  },
+  "Toutes les séries": {
+    "en": "All shows"
+  },
+  "Try HLS version": {
+    "fr": "Essayer la version HLS"
+  },
+  "Turn everything back on": {
+    "fr": "Tout réactiver"
+  },
+  "Unexpected answer from the provider": {
+    "fr": "Réponse inattendue du fournisseur"
+  },
+  "Uniquement jeunesse": {
+    "en": "Kids content only"
+  },
+  "Until I stop it (6 h max)": {
+    "fr": "Jusqu'à ce que j'arrête (6 h max)"
+  },
+  "Up Next": {
+    "fr": "À suivre"
+  },
+  "Update all": {
+    "fr": "Tout mettre à jour"
+  },
+  "Use": {
+    "fr": "Utiliser"
+  },
+  "Use the star to add channels here.": {
+    "fr": "Utilisez l'étoile pour ajouter des chaînes ici."
+  },
+  "Uses another DNS for this app only (encrypted DNS-over-HTTPS). It helps when your internet box's DNS is slow, ": {
+    "fr": "Utilise un autre DNS pour cette app uniquement (DNS-over-HTTPS chiffré). Utile quand le DNS de votre box est lent, "
+  },
+  "unreliable or doesn't find your provider's server. It does not increase your connection speed: use the ": {
+    "fr": "peu fiable ou ne trouve pas le serveur de votre fournisseur. Il n'augmente pas le débit de votre connexion : utilisez le "
+  },
+  "test to compare on your own provider. A Chromecast keeps its own DNS.": {
+    "fr": "test pour comparer sur votre fournisseur. Un Chromecast garde son propre DNS."
+  },
+  "Valider": {
+    "en": "Confirm"
+  },
+  "Video is 4K H.264. This Chromecast only plays up to 1080p.": {
+    "fr": "Vidéo en 4K H.264 : ce Chromecast ne lit que jusqu'au 1080p."
+  },
+  "Video is AV1, which this Chromecast can't decode.": {
+    "fr": "Vidéo en AV1, que ce Chromecast ne sait pas décoder."
+  },
+  "Video is H.264 10-bit (Hi10P). No Chromecast can decode it: sound only, black screen.": {
+    "fr": "Vidéo en H.264 10 bits (Hi10P). Aucun Chromecast ne la décode : son seul, écran noir."
+  },
+  "Video is H.265 / HEVC. This Chromecast can't decode it: you would get sound with a black screen. ": {
+    "fr": "Vidéo en H.265 / HEVC. Ce Chromecast ne sait pas la décoder : vous auriez le son avec un écran noir. "
+  },
+  "Video is HEVC 10-bit / HDR: it needs a 4K HDR Chromecast and TV.": {
+    "fr": "Vidéo en HEVC 10 bits / HDR : il faut un Chromecast et une TV 4K HDR."
+  },
+  "Voice search": {
+    "fr": "Recherche vocale"
+  },
+  "Voice search is not available on this device": {
+    "fr": "La recherche vocale n'est pas disponible sur cet appareil"
+  },
+  "Vu": {
+    "en": "Watched"
+  },
+  "Watch Now": {
+    "fr": "Regarder"
+  },
+  "Watch from the start": {
+    "fr": "Regarder depuis le début"
+  },
+  "Watch past programmes and restart the current one on channels that offer it.": {
+    "fr": "Revoir les programmes passés et reprendre au début sur les chaînes qui le proposent."
+  },
+  "Who's watching?": {
+    "fr": "Qui regarde ?"
+  },
+  "Yes": {
+    "fr": "Oui"
+  },
+  "Yesterday": {
+    "fr": "Hier"
+  },
+  "Your playlists": {
+    "fr": "Vos playlists"
+  },
+  "Your playlists don't contain movies.": {
+    "fr": "Vos playlists ne contiennent pas de films."
+  },
+  "Your playlists don't contain series.": {
+    "fr": "Vos playlists ne contiennent pas de séries."
+  },
+  "a disabled feature is hidden and does no background work.": {
+    "fr": "une fonction désactivée est masquée et ne travaille plus en arrière-plan."
+  },
+  "if your provider converts the video; otherwise nothing plays.": {
+    "fr": "si votre fournisseur convertit la vidéo ; sinon rien ne se lance."
+  },
+  "the server sent a web page instead of a playlist: ": {
+    "fr": "le serveur a envoyé une page web au lieu d'une playlist : "
+  },
+  "the server sent an empty answer (it may block this app or have the M3U export disabled)": {
+    "fr": "le serveur a envoyé une réponse vide (il bloque peut-être cette app ou l'export M3U est désactivé)"
+  },
+  "watching another channel while recording can stop one of them.": {
+    "fr": "regarder une autre chaîne pendant un enregistrement peut couper l'un des deux."
+  },
+  "your TV": {
+    "fr": "votre TV"
+  },
+  "Épisodes": {
+    "en": "Episodes"
+  },
+  "“Mirror the screen” plays the film on this device and opens Android's screen casting: pick your ": {
+    "fr": "« Dupliquer l'écran » lance le film sur cet appareil et ouvre la diffusion d'écran d'Android : choisissez votre "
+  },
+  "“Try HLS version” asks your provider for a converted stream; it only works if the provider supports it.": {
+    "fr": "« Essayer la version HLS » demande un flux converti au fournisseur ; cela ne marche que s'il le propose."
+  },
+  "Movies & series": {
+    "fr": "Films & séries"
+  },
+  "Sections": {
+    "fr": "Sections"
+  },
+  "Language of the app": {
+    "fr": "Langue de l'application"
+  },
+  "Automatic (device language)": {
+    "fr": "Automatique (langue de l'appareil)"
+  },
+  "This video won't play correctly on “{0}”": {
+    "fr": "Cette vidéo ne passera pas correctement sur « {0} »"
+  },
+  "Casting to “{0}”: possible problem": {
+    "fr": "Cast sur « {0} » : problème possible"
+  },
+  "Search in {0}": {
+    "fr": "Rechercher dans {0}"
+  },
+  "{0} channels": {
+    "fr": "{0} chaînes"
+  },
+  "No results for “{0}”": {
+    "fr": "Aucun résultat pour « {0} »"
+  },
+  "Only {0} is searched. Check the language filter too.": {
+    "fr": "La recherche se limite à {0}. Vérifiez aussi le filtre de langue."
+  },
+  "Record {0}": {
+    "fr": "Enregistrer {0}"
+  },
+  "{0}% vu": {
+    "en": "{0}% watched"
+  },
+  "{0} favoris · {1} récents": {
+    "en": "{0} favorites · {1} recent"
+  },
+  "No movie matches “{0}” in the selected languages.": {
+    "fr": "Aucun film ne correspond à « {0} » dans les langues choisies."
+  },
+  "Results: {0}": {
+    "fr": "Résultats : {0}"
+  },
+  "Director: {0}": {
+    "fr": "Réalisateur : {0}"
+  },
+  "Cast: {0}": {
+    "fr": "Acteurs : {0}"
+  },
+  "{0} left": {
+    "fr": "{0} restantes"
+  },
+  "Profil {0}": {
+    "en": "{0}'s profile"
+  },
+  "{0} personnages": {
+    "en": "{0} characters"
+  },
+  "Files are saved in {0}. Your provider may allow only one connection: ": {
+    "fr": "Les fichiers sont enregistrés dans {0}. Votre fournisseur n'autorise peut-être qu'une connexion : "
+  },
+  "Replay · {0}": {
+    "fr": "Replay · {0}"
+  },
+  "No TV show matches “{0}”": {
+    "fr": "Aucune série ne correspond à « {0} »"
+  },
+  "Results ({0})": {
+    "fr": "Résultats ({0})"
+  },
+  "{0} episodes": {
+    "fr": "{0} épisodes"
+  },
+  "Saison {0}": {
+    "en": "Season {0}"
+  },
+  "Downloading logos… {0} / {1}": {
+    "fr": "Téléchargement des logos… {0} / {1}"
+  },
+  "{0} of {1} logos saved for offline use": {
+    "fr": "{0} logos sur {1} enregistrés pour le hors-ligne"
+  },
+  " ({0} unavailable)": {
+    "fr": " ({0} indisponibles)"
+  },
+  "{0} entries · updated {1}": {
+    "fr": "{0} entrées · mise à jour {1}"
+  },
+  "first data {0} ms": {
+    "fr": "premières données {0} ms"
+  },
+  "Video is {0}, which Chromecast can't decode: sound only, black screen.": {
+    "fr": "Vidéo en {0}, que le Chromecast ne sait pas décoder : son seul, écran noir."
+  },
+  "Recording: {0}": {
+    "fr": "Enregistrement : {0}"
+  },
+  "About & privacy": {
+    "fr": "À propos & confidentialité"
+  },
+  "Version {0}": {
+    "fr": "Version {0}"
+  },
+  "Nova IPTV is a player: it does not provide, host or sell any channel, film or series.": {
+    "fr": "Nova IPTV est un lecteur : il ne fournit, n'héberge ni ne vend aucune chaîne, film ou série."
+  },
+  "No account, no ads, no analytics: no personal data is collected.": {
+    "fr": "Ni compte, ni publicité, ni statistiques : aucune donnée personnelle n'est collectée."
+  },
+  "Playlists, profiles, favorites, history and recordings stay on this device.": {
+    "fr": "Playlists, profils, favoris, historique et enregistrements restent sur cet appareil."
+  },
+  "Network: your provider, the iptv-org logo directory, the DNS you choose and Google Cast when casting.": {
+    "fr": "Réseau : votre fournisseur, l'annuaire de logos iptv-org, le DNS choisi et Google Cast lors d'un cast."
+  },
+  "Open-source components: AndroidX Media3, OkHttp, Coil (Apache 2.0), Inter font (SIL OFL), iptv-org data.": {
+    "fr": "Composants open source : AndroidX Media3, OkHttp, Coil (Apache 2.0), police Inter (SIL OFL), données iptv-org."
+  }
+}

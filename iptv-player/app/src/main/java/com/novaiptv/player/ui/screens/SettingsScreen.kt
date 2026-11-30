@@ -1,5 +1,7 @@
 package com.novaiptv.player.ui.screens
 
+import com.novaiptv.player.i18n.tr
+
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -89,43 +91,47 @@ fun SettingsScreen(vm: AppViewModel) {
             Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                 Text("Playlists", style = MaterialTheme.typography.headlineMedium, color = Nova.Foreground)
                 Spacer(Modifier.height(24.dp))
-                Text("Add an M3U playlist", style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
+                Text(tr("Add an M3U playlist"), style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
                 Text(
-                    "Paste the M3U / M3U8 link from your IPTV provider, or open a playlist file stored on this device.",
+                    tr("Paste the M3U / M3U8 link from your IPTV provider, or open a playlist file stored on this device."),
                     style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground,
                 )
                 Spacer(Modifier.height(16.dp))
-                Field(name, { name = it }, "Name (optional)", KeyboardType.Text)
+                Field(name, { name = it }, tr("Name (optional)"), KeyboardType.Text)
                 Spacer(Modifier.height(12.dp))
                 Field(url, { url = it }, "http://provider.example/get.php?…&type=m3u_plus", KeyboardType.Uri)
                 Spacer(Modifier.height(12.dp))
-                Field(epg, { epg = it }, "TV guide XMLTV link (optional, auto-detected)", KeyboardType.Uri)
+                Field(epg, { epg = it }, tr("TV guide XMLTV link (optional, auto-detected)"), KeyboardType.Uri)
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PillButton("Add link", Icons.Rounded.Add, {
+                    PillButton(tr("Add link"), Icons.Rounded.Add, {
                         if (url.isNotBlank()) { vm.addPlaylist(name, url, epg); name = ""; url = ""; epg = "" }
                     }, primary = true)
-                    PillButton("Open file", Icons.Rounded.FolderOpen, { picker.launch(arrayOf("*/*")) })
+                    PillButton(tr("Open file"), Icons.Rounded.FolderOpen, { picker.launch(arrayOf("*/*")) })
                 }
+                Spacer(Modifier.height(28.dp))
+                AppLanguageSection()
+                Spacer(Modifier.height(28.dp))
+                AboutSection()
                 Spacer(Modifier.height(28.dp))
                 FeaturesSection(vm)
                 Spacer(Modifier.height(28.dp))
-                Text("Channel logos", style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
+                Text(tr("Channel logos"), style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
                 Text(
                     when {
-                        logoCache.total == 0 -> "Logos are downloaded automatically after a playlist is loaded."
-                        logoCache.running -> "Downloading logos… ${logoCache.done} / ${logoCache.total}"
-                        else -> "${logoCache.total - logoCache.failed} of ${logoCache.total} logos saved for offline use" +
-                            (if (logoCache.failed > 0) " (${logoCache.failed} unavailable)" else "")
+                        logoCache.total == 0 -> tr("Logos are downloaded automatically after a playlist is loaded.")
+                        logoCache.running -> tr("Downloading logos… {0} / {1}", logoCache.done, logoCache.total)
+                        else -> tr("{0} of {1} logos saved for offline use", logoCache.total - logoCache.failed, logoCache.total) +
+                            (if (logoCache.failed > 0) tr(" ({0} unavailable)", logoCache.failed) else "")
                     },
                     style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground,
                 )
                 Text(
-                    "Missing logos are looked up in the open iptv-org channel database.",
+                    tr("Missing logos are looked up in the open iptv-org channel database."),
                     style = MaterialTheme.typography.labelMedium, color = Nova.Subtle,
                 )
                 Spacer(Modifier.height(10.dp))
-                PillButton("Re-download logos", Icons.Rounded.Refresh, { vm.refreshLogos() })
+                PillButton(tr("Re-download logos"), Icons.Rounded.Refresh, { vm.refreshLogos() })
                 Spacer(Modifier.height(28.dp))
                 BufferSettings(vm)
                 Spacer(Modifier.height(28.dp))
@@ -138,7 +144,7 @@ fun SettingsScreen(vm: AppViewModel) {
                 StorageSettings(vm)
                 Spacer(Modifier.height(20.dp))
                 Text(
-                    "Only add playlists you have the right to watch. Nova IPTV is a player: it does not provide any channels.",
+                    tr("Only add playlists you have the right to watch. Nova IPTV is a player: it does not provide any channels."),
                     style = MaterialTheme.typography.labelMedium, color = Nova.Subtle,
                 )
             }
@@ -146,9 +152,9 @@ fun SettingsScreen(vm: AppViewModel) {
             // ---- Saved playlists ----
             Column(Modifier.weight(1.2f).fillMaxHeight()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Your playlists", style = MaterialTheme.typography.titleLarge, color = Nova.Foreground, modifier = Modifier.weight(1f))
+                    Text(tr("Your playlists"), style = MaterialTheme.typography.titleLarge, color = Nova.Foreground, modifier = Modifier.weight(1f))
                     if (library.loading) CircularProgressIndicator(Modifier.size(22.dp), color = Nova.Foreground, strokeWidth = 2.dp)
-                    else if (playlists.isNotEmpty()) PillButton("Update all", Icons.Rounded.Refresh, { vm.loadAll(forceRefresh = true) })
+                    else if (playlists.isNotEmpty()) PillButton(tr("Update all"), Icons.Rounded.Refresh, { vm.loadAll(forceRefresh = true) })
                 }
                 library.message?.let {
                     Spacer(Modifier.height(10.dp))
@@ -159,7 +165,7 @@ fun SettingsScreen(vm: AppViewModel) {
                 }
                 Spacer(Modifier.height(14.dp))
                 if (playlists.isEmpty()) {
-                    Text("No playlist yet.", style = MaterialTheme.typography.bodyLarge, color = Nova.MutedForeground)
+                    Text(tr("No playlist yet."), style = MaterialTheme.typography.bodyLarge, color = Nova.MutedForeground)
                 }
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(playlists, key = { it.id }) { PlaylistRow(it) { vm.removePlaylist(it.id) } }
@@ -194,13 +200,13 @@ private fun PlaylistRow(playlist: Playlist, onDelete: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(playlist.name, style = MaterialTheme.typography.titleMedium, color = Nova.Foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                if (playlist.source.startsWith("content://")) "Local file" else playlist.source,
+                if (playlist.source.startsWith("content://")) tr("Local file") else playlist.source,
                 style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(
-                if (playlist.lastUpdated == 0L) "Not downloaded yet"
-                else "${playlist.channelCount} entries · updated ${DateUtils.getRelativeTimeSpanString(playlist.lastUpdated)}" +
-                    (if (playlist.epgUrl != null) " · TV guide" else "") +
+                if (playlist.lastUpdated == 0L) tr("Not downloaded yet")
+                else tr("{0} entries · updated {1}", playlist.channelCount, DateUtils.getRelativeTimeSpanString(playlist.lastUpdated)) +
+                    (if (playlist.epgUrl != null) tr(" · TV guide") else "") +
                     (if (playlist.hasInfo == true) " · Movie & series info" else ""),
                 style = MaterialTheme.typography.labelMedium, color = Nova.Subtle,
             )
@@ -214,7 +220,7 @@ private fun PlaylistRow(playlist: Playlist, onDelete: () -> Unit) {
 private fun BufferSettings(vm: AppViewModel) {
     val saved by vm.bufferSeconds.collectAsState()
     var value by remember(saved) { mutableFloatStateOf(saved.toFloat()) }
-    Text("Playback buffer", style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
+    Text(tr("Playback buffer"), style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
     Text(
         "Video loaded in advance before a channel or movie starts. More buffer = fewer freezes on a slow " +
             "connection, but channels take longer to start. 0 s = start immediately.",
@@ -258,10 +264,10 @@ private fun StorageSettings(vm: AppViewModel) {
     StorageGauge("Playlists & TV guide", storage.dataBytes, 0)
     if (storage.recordingsBytes > 0) {
         Spacer(Modifier.height(12.dp))
-        StorageGauge("Recordings", storage.recordingsBytes, 0)
+        StorageGauge(tr("Recordings"), storage.recordingsBytes, 0)
     }
     Spacer(Modifier.height(12.dp))
-    PillButton("Clear logo & poster cache", Icons.Rounded.Delete, { vm.clearImageCache() })
+    PillButton(tr("Clear logo & poster cache"), Icons.Rounded.Delete, { vm.clearImageCache() })
 }
 
 /** Chromecast options that avoid "sound but black screen" and similar problems. */
@@ -270,38 +276,38 @@ private fun CastSettingsSection(vm: AppViewModel) {
     val cs by vm.castSettings.collectAsState()
     Text("Chromecast", style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
     Text(
-        "A black screen with sound when casting means the Chromecast can't decode the video (often H.265/HEVC, " +
-            "10-bit or DivX files).",
+        tr("A black screen with sound when casting means the Chromecast can't decode the video (often H.265/HEVC, ") +
+            tr("10-bit or DivX files)."),
         style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground,
     )
     Spacer(Modifier.height(10.dp))
     ToggleRow(
-        "Check the video before casting",
-        "Reads the file format and warns you, with options, if it won't play on your Chromecast.",
+        tr("Check the video before casting"),
+        tr("Reads the file format and warns you, with options, if it won't play on your Chromecast."),
         cs.checkBeforeCast,
     ) { v -> vm.updateCastSettings { it.copy(checkBeforeCast = v) } }
     Spacer(Modifier.height(12.dp))
-    Text("My Chromecast plays H.265 / HEVC and 4K", style = MaterialTheme.typography.bodyLarge, color = Nova.Foreground)
+    Text(tr("My Chromecast plays H.265 / HEVC and 4K"), style = MaterialTheme.typography.bodyLarge, color = Nova.Foreground)
     Text(
-        "Auto: yes for Chromecast Ultra, Chromecast with Google TV and TVs with Chromecast built in; no for other Chromecasts.",
+        tr("Auto: yes for Chromecast Ultra, Chromecast with Google TV and TVs with Chromecast built in; no for other Chromecasts."),
         style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground,
     )
     Spacer(Modifier.height(6.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(HevcSupport.AUTO to "Auto", HevcSupport.YES to "Yes", HevcSupport.NO to "No").forEach { (v, label) ->
+        listOf(HevcSupport.AUTO to "Auto", HevcSupport.YES to tr("Yes"), HevcSupport.NO to tr("No")).forEach { (v, label) ->
             Chip(label, cs.hevc == v) { vm.updateCastSettings { it.copy(hevc = v) } }
         }
     }
     Spacer(Modifier.height(12.dp))
     ToggleRow(
-        "Cast movies & series as HLS (experimental)",
-        "Asks the provider for a converted .m3u8 stream instead of the original file. Fixes black screens only " +
-            "if your provider converts the video; otherwise nothing plays.",
+        tr("Cast movies & series as HLS (experimental)"),
+        tr("Asks the provider for a converted .m3u8 stream instead of the original file. Fixes black screens only ") +
+            tr("if your provider converts the video; otherwise nothing plays."),
         cs.vodAsHls,
     ) { v -> vm.updateCastSettings { it.copy(vodAsHls = v) } }
     Spacer(Modifier.height(8.dp))
     ToggleRow(
-        "Cast live channels as HLS",
+        tr("Cast live channels as HLS"),
         "Recommended: Chromecast can't play raw MPEG-TS (.ts) live streams.",
         cs.liveAsHls,
     ) { v -> vm.updateCastSettings { it.copy(liveAsHls = v) } }
@@ -333,11 +339,11 @@ private fun DnsSection(vm: AppViewModel) {
     val testing = tasks.any { it.id == "dnstest" }
     var custom by rememberSaveable(savedCustom) { mutableStateOf(savedCustom) }
 
-    Text("Network (DNS)", style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
+    Text(tr("Network (DNS)"), style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
     Text(
-        "Uses another DNS for this app only (encrypted DNS-over-HTTPS). It helps when your internet box's DNS is slow, " +
-            "unreliable or doesn't find your provider's server. It does not increase your connection speed: use the " +
-            "test to compare on your own provider. A Chromecast keeps its own DNS.",
+        tr("Uses another DNS for this app only (encrypted DNS-over-HTTPS). It helps when your internet box's DNS is slow, ") +
+            tr("unreliable or doesn't find your provider's server. It does not increase your connection speed: use the ") +
+            tr("test to compare on your own provider. A Chromecast keeps its own DNS."),
         style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground,
     )
     Spacer(Modifier.height(10.dp))
@@ -351,10 +357,10 @@ private fun DnsSection(vm: AppViewModel) {
         Spacer(Modifier.height(8.dp))
         Field(custom, { custom = it }, "https://dns.example/dns-query", KeyboardType.Uri)
         Spacer(Modifier.height(8.dp))
-        PillButton("Save DNS address", Icons.Rounded.Check, { vm.setDns(com.novaiptv.player.data.DnsChoice.CUSTOM, custom) })
+        PillButton(tr("Save DNS address"), Icons.Rounded.Check, { vm.setDns(com.novaiptv.player.data.DnsChoice.CUSTOM, custom) })
     }
     Spacer(Modifier.height(12.dp))
-    PillButton(if (testing) "Testing…" else "Test DNS speed", Icons.Rounded.Speed, { if (!testing) vm.runDnsTest() })
+    PillButton(if (testing) tr("Testing…") else tr("Test DNS speed"), Icons.Rounded.Speed, { if (!testing) vm.runDnsTest() })
     if (results.isNotEmpty()) {
         Spacer(Modifier.height(10.dp))
         val best = results.filter { it.mbps != null }.maxByOrNull { it.mbps!! }
@@ -366,11 +372,11 @@ private fun DnsSection(vm: AppViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(r.choice.label + if (r == best) "  (fastest)" else "", style = MaterialTheme.typography.bodyMedium,
+                    Text(r.choice.label + if (r == best) tr("  (fastest)") else "", style = MaterialTheme.typography.bodyMedium,
                         color = if (r == best) Nova.Accent else Nova.Foreground)
                     Text(
                         r.error ?: listOfNotNull(
-                            r.dnsMs?.let { "DNS $it ms" }, r.firstByteMs?.let { "first data $it ms" },
+                            r.dnsMs?.let { "DNS $it ms" }, r.firstByteMs?.let { tr("first data {0} ms", it) },
                             r.mbps?.let { "%.1f Mbit/s".format(it) }, r.address,
                         ).joinToString(" · "),
                         style = MaterialTheme.typography.labelMedium, color = if (r.error != null) Nova.Live else Nova.MutedForeground,
@@ -379,12 +385,12 @@ private fun DnsSection(vm: AppViewModel) {
                 }
                 if (r.error == null && r.choice != choice) {
                     Spacer(Modifier.width(8.dp))
-                    Chip("Use", false) { vm.setDns(r.choice, custom) }
+                    Chip(tr("Use"), false) { vm.setDns(r.choice, custom) }
                 }
             }
         }
         Text(
-            "Speeds vary from one test to the next; run it 2–3 times before deciding. Playback was stopped during the test.",
+            tr("Speeds vary from one test to the next; run it 2–3 times before deciding. Playback was stopped during the test."),
             style = MaterialTheme.typography.labelMedium, color = Nova.Subtle, modifier = Modifier.padding(top = 6.dp),
         )
     }
@@ -397,10 +403,10 @@ private fun DnsSection(vm: AppViewModel) {
 @Composable
 private fun FeaturesSection(vm: AppViewModel) {
     val disabled by vm.disabledFeatures.collectAsState()
-    Text("Features", style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
+    Text(tr("Features"), style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
     Text(
-        "Everything is on. Switch off what you don't use to make the app lighter and faster: " +
-            "a disabled feature is hidden and does no background work.",
+        tr("Everything is on. Switch off what you don't use to make the app lighter and faster: ") +
+            tr("a disabled feature is hidden and does no background work."),
         style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground,
     )
     com.novaiptv.player.data.Feature.entries.groupBy { it.section }.forEach { (section, features) ->
@@ -415,8 +421,47 @@ private fun FeaturesSection(vm: AppViewModel) {
     }
     if (disabled.isNotEmpty()) {
         Spacer(Modifier.height(10.dp))
-        PillButton("Turn everything back on", Icons.Rounded.Refresh, {
+        PillButton(tr("Turn everything back on"), Icons.Rounded.Refresh, {
             disabled.forEach { vm.setFeature(it, true) }
         })
     }
+}
+
+/** App language: automatic (device), French or English. The screen is reloaded in the new language. */
+@Composable
+private fun AppLanguageSection() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val choice = remember { mutableStateOf(com.novaiptv.player.i18n.I18n.choice(context)) }
+    Text(tr("Language of the app"), style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
+    Spacer(Modifier.height(8.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(com.novaiptv.player.i18n.I18n.AUTO to tr("Automatic (device language)"), "fr" to "Français", "en" to "English").forEach { (code, label) ->
+            Chip(label, choice.value == code) {
+                if (choice.value != code) {
+                    choice.value = code
+                    com.novaiptv.player.i18n.I18n.setChoice(context, code)
+                    (context as? android.app.Activity)?.recreate()
+                }
+            }
+        }
+    }
+}
+
+/** About & privacy (summary of docs/PRIVACY.md, required by the stores). */
+@Composable
+private fun AboutSection() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val version = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: ""
+    }
+    Text(tr("About & privacy"), style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
+    Text(tr("Version {0}", version), style = MaterialTheme.typography.labelMedium, color = Nova.Subtle)
+    Spacer(Modifier.height(6.dp))
+    listOf(
+        "Nova IPTV is a player: it does not provide, host or sell any channel, film or series.",
+        "No account, no ads, no analytics: no personal data is collected.",
+        "Playlists, profiles, favorites, history and recordings stay on this device.",
+        "Network: your provider, the iptv-org logo directory, the DNS you choose and Google Cast when casting.",
+        "Open-source components: AndroidX Media3, OkHttp, Coil (Apache 2.0), Inter font (SIL OFL), iptv-org data.",
+    ).forEach { Text("• " + tr(it), style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground) }
 }

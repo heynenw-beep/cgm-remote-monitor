@@ -1,5 +1,7 @@
 package com.novaiptv.player.data
 
+import com.novaiptv.player.i18n.tr
+
 import org.json.JSONArray
 import org.json.JSONObject
 
