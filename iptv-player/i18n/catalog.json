@@ -20,17 +20,29 @@
   "10-bit or DivX files).": {
     "fr": "10 bits ou DivX)."
   },
+  "2 channels": {
+    "fr": "2 chaînes"
+  },
   "30 min": {
     "en": "30 min"
   },
+  "4 channels": {
+    "fr": "4 chaînes"
+  },
   "4 chiffres pour verrouiller ce profil": {
     "en": "4 digits to lock this profile"
+  },
+  "A Follow button on series and an alert when a new episode arrives.": {
+    "fr": "Un bouton Suivre sur les séries et une alerte à chaque nouvel épisode."
   },
   "A black screen with sound when casting means the Chromecast can't decode the video (often H.265/HEVC, ": {
     "fr": "Un écran noir avec le son au cast signifie que le Chromecast ne sait pas décoder la vidéo (souvent H.265/HEVC, "
   },
   "A disabled feature is hidden and does no background work.": {
     "fr": "Une fonction désactivée est masquée et ne travaille pas en arrière-plan."
+  },
+  "A new episode is available": {
+    "fr": "Un nouvel épisode est disponible"
   },
   "A notification when a programme chosen in the guide starts.": {
     "fr": "Une notification quand un programme choisi dans le guide commence."
@@ -44,6 +56,9 @@
   "Active": {
     "fr": "Actif"
   },
+  "Add a channel": {
+    "fr": "Ajouter une chaîne"
+  },
   "Add a playlist first": {
     "fr": "Ajoutez d'abord une playlist"
   },
@@ -52,6 +67,9 @@
   },
   "Add link": {
     "fr": "Ajouter le lien"
+  },
+  "Add portal": {
+    "fr": "Ajouter un portail"
   },
   "Add to favorites": {
     "fr": "Ajouter aux favoris"
@@ -110,8 +128,14 @@
   "Auto: yes for Chromecast Ultra, Chromecast with Google TV and TVs with Chromecast built in; no for other Chromecasts.": {
     "fr": "Auto : oui pour Chromecast Ultra, Chromecast avec Google TV et les TV avec Chromecast intégré ; non pour les autres Chromecast."
   },
+  "Automatic": {
+    "fr": "Automatique"
+  },
   "Automatic (device language)": {
     "fr": "Automatique (langue de l'appareil)"
+  },
+  "A–Z": {
+    "fr": "A–Z"
   },
   "Back": {
     "fr": "Retour"
@@ -119,8 +143,20 @@
   "Back 10 seconds": {
     "fr": "Reculer de 10 secondes"
   },
+  "Back to automatic": {
+    "fr": "Revenir en automatique"
+  },
   "Back to the recommended settings": {
     "fr": "Revenir aux réglages recommandés"
+  },
+  "Backup & restore": {
+    "fr": "Sauvegarde et restauration"
+  },
+  "Backup failed: {0}": {
+    "fr": "Échec de la sauvegarde : {0}"
+  },
+  "Backup saved. It contains your playlist links: keep it private.": {
+    "fr": "Sauvegarde enregistrée. Elle contient vos liens de playlist : gardez-la privée."
   },
   "Bibliothèque d'avatars": {
     "en": "Avatar library"
@@ -139,6 +175,9 @@
   },
   "Cancelled": {
     "fr": "Annulé"
+  },
+  "Cannot reach the portal": {
+    "fr": "Impossible de joindre le portail"
   },
   "Cast ": {
     "fr": "Caster "
@@ -194,14 +233,29 @@
   "Checking…": {
     "fr": "Vérification…"
   },
+  "Checks your connection to each provider and gathers what support needs. Logins are never included.": {
+    "fr": "Vérifie votre connexion à chaque fournisseur et rassemble ce dont le support a besoin. Les identifiants ne sont jamais inclus."
+  },
   "Choisir un avatar": {
     "en": "Choose an avatar"
   },
   "Choisissez un profil à modifier": {
     "en": "Choose a profile to edit"
   },
+  "Choose a 4-digit code to hide this provider": {
+    "fr": "Choisissez un code à 4 chiffres pour masquer ce fournisseur"
+  },
+  "Choose a channel": {
+    "fr": "Choisir une chaîne"
+  },
   "Choose the audio language and the subtitles in the player.": {
     "fr": "Choisissez la langue audio et les sous-titres dans le lecteur."
+  },
+  "Choose the guide channel that shows the programmes of {0}.": {
+    "fr": "Choisissez la chaîne du guide qui affiche les programmes de {0}."
+  },
+  "Chromecast": {
+    "fr": "Chromecast"
   },
   "Chromecast there and the TV shows this device's screen. ": {
     "fr": "Chromecast et la TV affiche l'écran de cet appareil. "
@@ -233,6 +287,12 @@
   "DIRECT TV": {
     "en": "LIVE TV"
   },
+  "Daily limit: {0} min": {
+    "fr": "Limite quotidienne : {0} min"
+  },
+  "Daily viewing time": {
+    "fr": "Temps de visionnage quotidien"
+  },
   "Dans ma liste": {
     "en": "In my list"
   },
@@ -260,6 +320,9 @@
   "Dernières séries regardées": {
     "en": "Last watched shows"
   },
+  "Diagnostics": {
+    "fr": "Diagnostic"
+  },
   "Director: {0}": {
     "fr": "Réalisateur : {0}"
   },
@@ -281,6 +344,9 @@
   "Empty response": {
     "fr": "Réponse vide"
   },
+  "Empty tile": {
+    "fr": "Case vide"
+  },
   "En cours": {
     "en": "In progress"
   },
@@ -293,8 +359,14 @@
   "Enregistrer": {
     "en": "Save"
   },
+  "Enter the provider's code": {
+    "fr": "Saisissez le code du fournisseur"
+  },
   "Entrez le code à 4 chiffres": {
     "en": "Enter the 4-digit code"
+  },
+  "Evens out the sound: dialogue louder, explosions quieter (Android 9+).": {
+    "fr": "Égalise le son : dialogues plus forts, explosions plus douces (Android 9+)."
   },
   "Everything is on. Switch off what you don't use to make the app lighter and faster: ": {
     "fr": "Tout est activé. Désactivez ce que vous n'utilisez pas pour une app plus légère et plus rapide : "
@@ -359,6 +431,15 @@
   "Fit, fill or stretch the picture.": {
     "fr": "Ajuster, remplir ou étirer l'image."
   },
+  "Follow": {
+    "fr": "Suivre"
+  },
+  "Follow series": {
+    "fr": "Suivre des séries"
+  },
+  "Following": {
+    "fr": "Suivie"
+  },
   "Forward 10 seconds": {
     "fr": "Avancer de 10 secondes"
   },
@@ -371,8 +452,14 @@
   "Home": {
     "fr": "Accueil"
   },
+  "IPTV Unlocked is a player: it does not provide, host or sell any channel, film or series.": {
+    "fr": "IPTV Unlocked est un lecteur : il ne fournit, n'héberge ni ne vend aucune chaîne, film ou série."
+  },
   "Images": {
     "fr": "Images"
+  },
+  "In the TV guide": {
+    "fr": "Dans le guide TV"
   },
   "Interrupted (device restarted)": {
     "fr": "Interrompu (appareil redémarré)"
@@ -413,8 +500,17 @@
   "Local file": {
     "fr": "Fichier local"
   },
+  "Lock again": {
+    "fr": "Reverrouiller"
+  },
+  "Lock this provider with a code": {
+    "fr": "Verrouiller ce fournisseur avec un code"
+  },
   "Locked": {
     "fr": "Verrouillé"
+  },
+  "Locked: channels hidden": {
+    "fr": "Verrouillé : chaînes masquées"
   },
   "Login": {
     "fr": "Connexion"
@@ -428,6 +524,15 @@
   "Logos are downloaded automatically after a playlist is loaded.": {
     "fr": "Les logos sont téléchargés automatiquement après le chargement d'une playlist."
   },
+  "Lower it to save data or on a slow connection (streams that offer several qualities).": {
+    "fr": "Réduisez-la pour économiser des données ou sur une connexion lente (flux proposant plusieurs qualités)."
+  },
+  "M3U / Xtream link": {
+    "fr": "Lien M3U / Xtream"
+  },
+  "MAC address (00:1A:79:…)": {
+    "fr": "Adresse MAC (00:1A:79:…)"
+  },
   "MES FAVORIS / RÉCENTS": {
     "en": "MY FAVORITES / RECENT"
   },
@@ -436,6 +541,12 @@
   },
   "Masque les contenus pour adultes (+18, XXX…)": {
     "en": "Hides adult content (18+, XXX…)"
+  },
+  "Match with the guide": {
+    "fr": "Associer au guide"
+  },
+  "Maximum quality": {
+    "fr": "Qualité maximale"
   },
   "Medium": {
     "fr": "Moyen"
@@ -467,6 +578,9 @@
   "Modifier le profil": {
     "en": "Edit profile"
   },
+  "Most watched (7 days)": {
+    "fr": "Les plus regardés (7 jours)"
+  },
   "Movie & series details": {
     "fr": "Fiches films et séries"
   },
@@ -481,6 +595,9 @@
   },
   "Movies section.": {
     "fr": "Section Films."
+  },
+  "Multiview": {
+    "fr": "Multivue"
   },
   "My Chromecast plays H.265 / HEVC and 4K": {
     "fr": "Mon Chromecast lit le H.265 / HEVC et la 4K"
@@ -500,6 +617,9 @@
   "Network: your provider, the iptv-org logo directory, the DNS you choose and Google Cast when casting.": {
     "fr": "Réseau : votre fournisseur, l'annuaire de logos iptv-org, le DNS choisi et Google Cast lors d'un cast."
   },
+  "New: {0} ({1})": {
+    "fr": "Nouveau : {0} ({1})"
+  },
   "Next channel": {
     "fr": "Chaîne suivante"
   },
@@ -508,6 +628,9 @@
   },
   "Next episode in {0} s": {
     "fr": "Épisode suivant dans {0} s"
+  },
+  "Night mode": {
+    "fr": "Mode nuit"
   },
   "No": {
     "fr": "Non"
@@ -518,6 +641,9 @@
   "No TV guide for this day.": {
     "fr": "Pas de guide TV pour ce jour."
   },
+  "No TV guide is loaded: add a guide link to the playlist first.": {
+    "fr": "Aucun guide TV n'est chargé : ajoutez d'abord un lien de guide à la playlist."
+  },
   "No TV show matches “{0}”": {
     "fr": "Aucune série ne correspond à « {0} »"
   },
@@ -527,11 +653,20 @@
   "No answer from the provider": {
     "fr": "Pas de réponse du fournisseur"
   },
+  "No app can play this trailer.": {
+    "fr": "Aucune application ne peut lire cette bande-annonce."
+  },
   "No episodes available": {
     "fr": "Aucun épisode disponible"
   },
   "No favorites yet": {
     "fr": "Pas encore de favoris"
+  },
+  "No guide channel matches.": {
+    "fr": "Aucune chaîne du guide ne correspond."
+  },
+  "No limit": {
+    "fr": "Sans limite"
   },
   "No movie matches “{0}” in the selected languages.": {
     "fr": "Aucun film ne correspond à « {0} » dans les langues choisies."
@@ -584,14 +719,26 @@
   "Nouveau profil": {
     "en": "New profile"
   },
-  "IPTV Unlocked is a player: it does not provide, host or sell any channel, film or series.": {
-    "fr": "IPTV Unlocked est un lecteur : il ne fournit, n'héberge ni ne vend aucune chaîne, film ou série."
-  },
   "Now Playing": {
     "fr": "En cours de lecture"
   },
+  "OK": {
+    "fr": "OK"
+  },
+  "OK on a tile: sound from that channel. Each tile uses one connection to your provider.": {
+    "fr": "OK sur une case : son de cette chaîne. Chaque case utilise une connexion à votre fournisseur."
+  },
   "Off": {
     "fr": "Désactivé"
+  },
+  "On": {
+    "fr": "Activé"
+  },
+  "On air": {
+    "fr": "En direct"
+  },
+  "One list for all providers": {
+    "fr": "Une seule liste pour tous les fournisseurs"
   },
   "Only add playlists you have the right to watch. IPTV Unlocked is a player: it does not provide any channels.": {
     "fr": "N'ajoutez que des playlists que vous avez le droit de regarder. IPTV Unlocked est un lecteur : il ne fournit aucune chaîne."
@@ -619,6 +766,15 @@
   },
   "Ou une icône sur la couleur choisie": {
     "en": "Or an icon on the chosen colour"
+  },
+  "PIN of a parent profile": {
+    "fr": "PIN d'un profil parent"
+  },
+  "Parent code": {
+    "fr": "Code parent"
+  },
+  "Parent: +30 min": {
+    "fr": "Parent : +30 min"
   },
   "Pas de code PIN": {
     "en": "No PIN code"
@@ -674,6 +830,12 @@
   "Plot, cast, rating and backdrops from the provider.": {
     "fr": "Résumé, acteurs, note et images du fournisseur."
   },
+  "Portal: categories": {
+    "fr": "Portail : catégories"
+  },
+  "Portal: channels": {
+    "fr": "Portail : chaînes"
+  },
   "Preparing recording…": {
     "fr": "Préparation de l'enregistrement…"
   },
@@ -698,11 +860,17 @@
   "Profile": {
     "fr": "Profil"
   },
+  "Profiles": {
+    "fr": "Profils"
+  },
   "Programme reminders": {
     "fr": "Rappels de programme"
   },
   "Progress panel for playlists, guide and logo downloads.": {
     "fr": "Panneau de progression des playlists, du guide et des logos."
+  },
+  "Provider order": {
+    "fr": "Ordre du fournisseur"
   },
   "Prénom": {
     "en": "First name"
@@ -716,8 +884,14 @@
   "REPRISES / FAVORIS": {
     "en": "RESUME / FAVORITES"
   },
+  "Radio": {
+    "fr": "Radio"
+  },
   "Radio section.": {
     "fr": "Section Radio."
+  },
+  "Rating": {
+    "fr": "Note"
   },
   "Re-download logos": {
     "fr": "Retélécharger les logos"
@@ -727,6 +901,9 @@
   },
   "Reads the file format and warns you, with options, if it won't play on your Chromecast.": {
     "fr": "Lit le format du fichier et vous prévient, avec des solutions, s'il ne passera pas sur votre Chromecast."
+  },
+  "Recently added": {
+    "fr": "Ajoutés récemment"
   },
   "Recently watched": {
     "fr": "Récemment regardés"
@@ -782,6 +959,12 @@
   "Remove from favorites": {
     "fr": "Retirer des favoris"
   },
+  "Remove the code": {
+    "fr": "Supprimer le code"
+  },
+  "Replay": {
+    "fr": "Replay"
+  },
   "Replay · {0}": {
     "fr": "Replay · {0}"
   },
@@ -794,6 +977,12 @@
   "Resolution, codecs and bitrate in the player.": {
     "fr": "Résolution, codecs et débit dans le lecteur."
   },
+  "Restore": {
+    "fr": "Restaurer"
+  },
+  "Restore failed: {0}": {
+    "fr": "Échec de la restauration : {0}"
+  },
   "Results ({0})": {
     "fr": "Résultats ({0})"
   },
@@ -802,6 +991,9 @@
   },
   "Retirer": {
     "en": "Remove"
+  },
+  "Run diagnostics": {
+    "fr": "Lancer le diagnostic"
   },
   "RÉCEMMENT REGARDÉS": {
     "en": "RECENTLY WATCHED"
@@ -827,6 +1019,12 @@
   "Save DNS address": {
     "fr": "Enregistrer l'adresse DNS"
   },
+  "Save a backup": {
+    "fr": "Enregistrer une sauvegarde"
+  },
+  "Saves playlists, profiles, favorites, history and settings in one file, to move them to another device.": {
+    "fr": "Enregistre playlists, profils, favoris, historique et réglages dans un seul fichier, pour les transférer sur un autre appareil."
+  },
   "Say a channel name": {
     "fr": "Dites un nom de chaîne"
   },
@@ -842,6 +1040,9 @@
   "Search in {0}": {
     "fr": "Rechercher dans {0}"
   },
+  "Search the guide": {
+    "fr": "Rechercher dans le guide"
+  },
   "Sections": {
     "fr": "Sections"
   },
@@ -853,6 +1054,9 @@
   },
   "Settings": {
     "fr": "Réglages"
+  },
+  "Share": {
+    "fr": "Partager"
   },
   "Shows how much video is loaded ahead.": {
     "fr": "Montre combien de vidéo est chargée d'avance."
@@ -868,6 +1072,15 @@
   },
   "Speeds vary from one test to the next; run it 2–3 times before deciding. Playback was stopped during the test.": {
     "fr": "Les débits varient d'un test à l'autre : lancez-le 2 ou 3 fois avant de choisir. La lecture a été arrêtée pendant le test."
+  },
+  "Stalker portal": {
+    "fr": "Portail Stalker"
+  },
+  "Stalker portal (MAC)": {
+    "fr": "Portail Stalker (MAC)"
+  },
+  "Stalker portal: {0}": {
+    "fr": "Portail Stalker : {0}"
   },
   "Start over": {
     "fr": "Reprendre au début"
@@ -902,6 +1115,9 @@
   "Séries favorites": {
     "en": "Favorite shows"
   },
+  "TV": {
+    "fr": "TV"
+  },
   "TV Shows": {
     "fr": "Séries TV"
   },
@@ -932,17 +1148,44 @@
   "Testing…": {
     "fr": "Test en cours…"
   },
+  "That's all for today!": {
+    "fr": "C'est tout pour aujourd'hui !"
+  },
+  "The MAC address must look like 00:1A:79:12:34:56.": {
+    "fr": "L'adresse MAC doit être de la forme 00:1A:79:12:34:56."
+  },
+  "The portal did not answer like a Stalker portal": {
+    "fr": "Le portail n'a pas répondu comme un portail Stalker"
+  },
+  "The portal did not give a stream link": {
+    "fr": "Le portail n'a fourni aucun lien de flux"
+  },
+  "The portal refused this MAC address": {
+    "fr": "Le portail a refusé cette adresse MAC"
+  },
   "The provider returned an empty channel list": {
     "fr": "Le fournisseur a renvoyé une liste vide"
   },
   "The recommended features are on; the others are optional. ": {
     "fr": "Les fonctions recommandées sont activées ; les autres sont facultatives. "
   },
+  "The same channel from several providers is shown once; if one provider fails, the next one takes over.": {
+    "fr": "Une même chaîne proposée par plusieurs fournisseurs n'apparaît qu'une fois ; si un fournisseur échoue, le suivant prend le relais."
+  },
   "The video keeps playing in a small window when you leave the app (phones and tablets).": {
     "fr": "La vidéo continue dans une petite fenêtre quand vous quittez l'app (téléphones et tablettes)."
   },
+  "This MAC address is blocked by the portal": {
+    "fr": "Cette adresse MAC est bloquée par le portail"
+  },
   "This device": {
     "fr": "Cet appareil"
+  },
+  "This is not an IPTV Unlocked backup file.": {
+    "fr": "Ce fichier n'est pas une sauvegarde IPTV Unlocked."
+  },
+  "This provider does not answer: switching to another one…": {
+    "fr": "Ce fournisseur ne répond pas : passage à un autre…"
   },
   "This server does not look like an Xtream Codes panel": {
     "fr": "Ce serveur ne semble pas être un panel Xtream Codes"
@@ -953,8 +1196,14 @@
   "This video won't play correctly on “{0}”": {
     "fr": "Cette vidéo ne passera pas correctement sur « {0} »"
   },
+  "Time spent watching per day and most watched titles, per profile (stays on this device).": {
+    "fr": "Temps de visionnage par jour et titres les plus regardés, par profil (reste sur cet appareil)."
+  },
   "Today": {
     "fr": "Aujourd'hui"
+  },
+  "Today: {0} · 7 days: {1}": {
+    "fr": "Aujourd'hui : {0} · 7 jours : {1}"
   },
   "Tous": {
     "en": "All"
@@ -964,6 +1213,9 @@
   },
   "Track {0}": {
     "fr": "Piste {0}"
+  },
+  "Trailer": {
+    "fr": "Bande-annonce"
   },
   "Try HLS version": {
     "fr": "Essayer la version HLS"
@@ -976,6 +1228,9 @@
   },
   "Uniquement jeunesse": {
     "en": "Kids content only"
+  },
+  "Unlock for this session": {
+    "fr": "Déverrouiller pour cette session"
   },
   "Until I stop it (6 h max)": {
     "fr": "Jusqu'à ce que j'arrête (6 h max)"
@@ -1019,6 +1274,12 @@
   "Video is {0}, which Chromecast can't decode: sound only, black screen.": {
     "fr": "Vidéo en {0}, que le Chromecast ne sait pas décoder : son seul, écran noir."
   },
+  "Viewing report": {
+    "fr": "Rapport de visionnage"
+  },
+  "Viewing report – {0}": {
+    "fr": "Rapport de visionnage – {0}"
+  },
   "Voice search": {
     "fr": "Recherche vocale"
   },
@@ -1027,6 +1288,9 @@
   },
   "Vu": {
     "en": "Watched"
+  },
+  "Watch 2 or 4 channels at once (your provider must allow several connections).": {
+    "fr": "Regardez 2 ou 4 chaînes à la fois (votre fournisseur doit autoriser plusieurs connexions)."
   },
   "Watch Now": {
     "fr": "Regarder"
@@ -1039,6 +1303,9 @@
   },
   "Who's watching?": {
     "fr": "Qui regarde ?"
+  },
+  "Year": {
+    "fr": "Année"
   },
   "Yes": {
     "fr": "Oui"
@@ -1095,17 +1362,26 @@
   "{0} favoris · {1} récents": {
     "en": "{0} favorites · {1} recent"
   },
+  "{0} has used today's viewing time.": {
+    "fr": "{0} a utilisé son temps de visionnage du jour."
+  },
   "{0} left": {
     "fr": "{0} restantes"
   },
   "{0} min": {
     "fr": "{0} min"
   },
+  "{0} new episodes are available": {
+    "fr": "{0} nouveaux épisodes sont disponibles"
+  },
   "{0} of {1} logos saved for offline use": {
     "fr": "{0} logos sur {1} enregistrés pour le hors-ligne"
   },
   "{0} personnages": {
     "en": "{0} characters"
+  },
+  "{0} settings restored. The app restarts its library.": {
+    "fr": "{0} réglages restaurés. L'application recharge sa bibliothèque."
   },
   "{0}% vu": {
     "en": "{0}% watched"

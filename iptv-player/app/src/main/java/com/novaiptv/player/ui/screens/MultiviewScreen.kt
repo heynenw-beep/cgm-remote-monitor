@@ -83,9 +83,11 @@ fun MultiviewScreen(vm: AppViewModel) {
             val p = players[i]
             if (channel == null || i >= layout) { p.stop(); p.clearMediaItems(); return@LaunchedEffect }
             val url = withContext(Dispatchers.IO) { runCatching { StalkerClient.resolve(channel.url) }.getOrNull() } ?: return@LaunchedEffect
-            p.setMediaSource(vm.playback.mediaSource(channel, url))
-            p.prepare()
-            p.play()
+            withContext(Dispatchers.Main) {
+                p.setMediaSource(vm.playback.mediaSource(channel, url))
+                p.prepare()
+                p.play()
+            }
         }
     }
     LaunchedEffect(active, layout) { players.forEachIndexed { i, p -> p.volume = if (i == active) 1f else 0f } }

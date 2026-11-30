@@ -76,7 +76,7 @@ fun BackupSection(vm: AppViewModel) {
     Text(tr("Saves playlists, profiles, favorites, history and settings in one file, to move them to another device."),
         style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground)
     Spacer(Modifier.height(8.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PillButton(tr("Save a backup"), Icons.Rounded.Download, {
             try { save.launch("iptv-unlocked-backup.json") } catch (e: ActivityNotFoundException) {
                 vm.exportBackup({ fallback.writeText(it) }) { m -> message = m + "\n" + fallback.path }
