@@ -46,6 +46,10 @@ It is only a player: it ships no channels and no provider list.
   "EN - Havoc 2025 FHD", "Havoc (2025) MULTI x265") show as one film; its versions are listed as buttons
   (`FR · 4K`, `VOSTFR · FHD`, `MULTI · FHD · HEVC`). The default version follows the language filter (or the device
   language), then quality, preferring non-HEVC. Same title with different years (remakes) stays separate.
+- **Movie & series details from the provider**: when a playlist is added or updated, the app asks the Xtream panel
+  for the details of a few movies / series (`get_vod_info`, `get_series_info`). If the provider fills them, the
+  Movies and TV Shows screens show the plot, genre, rating, duration, director, cast and backdrop (cached on the
+  device for 30 days); if it doesn't, nothing extra is shown. Settings shows "Movie & series info" on such playlists.
 - **Recently watched**: the last 100 movies / episodes are remembered (survives restarts and playlist updates).
   Movies opens on "Recently watched", TV Shows shows a "Recently watched" row and opens on your last show.
 - **Search per section**: the search field (and voice search) only searches the section you are in: Live TV,

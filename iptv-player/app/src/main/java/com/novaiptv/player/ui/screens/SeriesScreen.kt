@@ -74,7 +74,9 @@ fun SeriesScreen(vm: AppViewModel) {
         recentShows.firstOrNull()
             ?: shows.maxByOrNull { s -> s.episodes.maxOfOrNull { progress[it.channel.key]?.updated ?: 0 } ?: 0 }
     }
-    LaunchedEffect(picked?.infoUrl) { picked?.let(vm::loadEpisodes) }
+    LaunchedEffect(picked?.infoUrl) { picked?.let { vm.loadEpisodes(it); vm.loadInfo(it) } }
+    val infoMap by vm.info.collectAsState()
+    val showInfo = picked?.infoUrl?.let { infoMap[it] }
     val show = remember(picked, loaded) { picked?.let(vm::withEpisodes) }
     val episodesPending = show != null && show.infoUrl != null && show.infoUrl !in loaded
     val resume = remember(show, progress) { show?.let { resumeEpisode(it, progress) } }
@@ -87,7 +89,7 @@ fun SeriesScreen(vm: AppViewModel) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val screenH = maxHeight
             if (show != null) {
-                Poster(show.name, show.poster, Modifier.align(Alignment.TopEnd).fillMaxWidth(0.6f).fillMaxHeight(0.62f), backdrop = true)
+                Poster(show.name, showInfo?.backdrop ?: show.poster, Modifier.align(Alignment.TopEnd).fillMaxWidth(0.6f).fillMaxHeight(0.62f), backdrop = true)
                 Box(Modifier.fillMaxSize().heroScrim())
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 36.dp, top = 22.dp, bottom = 24.dp)) {
@@ -109,7 +111,7 @@ fun SeriesScreen(vm: AppViewModel) {
                     Text(if (library.shows.isEmpty()) "Your playlists don't contain series." else "No series in the selected languages.", style = MaterialTheme.typography.bodyLarge, color = Nova.MutedForeground)
                     return@Column
                 }
-                Text(show.group, style = MaterialTheme.typography.labelLarge, color = Nova.Accent)
+                Text(showInfo?.genre ?: show.group, style = MaterialTheme.typography.labelLarge, color = Nova.Accent)
                 Text(
                     show.name.uppercase(), style = MaterialTheme.typography.displayMedium, color = Nova.Foreground,
                     maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(0.6f),
@@ -121,6 +123,19 @@ fun SeriesScreen(vm: AppViewModel) {
                     if (show.episodes.isNotEmpty()) {
                         Tag("${show.seasons.size} Season${if (show.seasons.size > 1) "s" else ""}")
                         Tag("${show.episodes.size} Episodes")
+                    }
+                }
+                // Details from the provider, only when it offers them.
+                showInfo?.let { inf ->
+                    val meta = listOfNotNull(inf.releaseDate?.take(4), inf.rating?.let { "★ %.1f".format(it) }).joinToString("  •  ")
+                    if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.bodyMedium, color = Nova.Foreground, modifier = Modifier.padding(top = 6.dp))
+                    inf.plot?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = Nova.Foreground.copy(alpha = 0.9f), maxLines = 2,
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(0.6f).padding(top = 4.dp))
+                    }
+                    inf.cast?.let {
+                        Text("Cast: $it", style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(0.6f))
                     }
                 }
                 VSpace(16.dp)

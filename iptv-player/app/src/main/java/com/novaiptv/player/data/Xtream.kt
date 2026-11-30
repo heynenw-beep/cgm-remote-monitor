@@ -24,6 +24,15 @@ data class XtreamLogin(val baseUrl: String, val username: String, val password: 
     fun episodeUrl(id: String, ext: String) = "$baseUrl/series/$username/$password/$id.${ext.ifBlank { "mp4" }}"
 
     companion object {
+        private val STREAM = Regex("""^(https?://[^/]+(?:/.*?)?)/(movie|series|live)/([^/]+)/([^/]+)/([^/.?]+)""")
+
+        /** Login + stream id from a stream URL such as http://host:8080/movie/user/pass/123.mkv. */
+        fun fromStreamUrl(url: String): Pair<XtreamLogin, String>? {
+            val m = STREAM.find(url) ?: return null
+            val (base, _, user, pass, id) = m.destructured
+            return XtreamLogin(base, user, pass) to id
+        }
+
         fun fromUrl(url: String): XtreamLogin? {
             val uri = runCatching { Uri.parse(url.trim()) }.getOrNull() ?: return null
             if (uri.scheme?.startsWith("http") != true || uri.host.isNullOrBlank()) return null
@@ -133,6 +142,33 @@ class XtreamClient(private val login: XtreamLogin) {
 
     companion object {
         fun isSeriesInfoUrl(url: String) = url.contains("action=get_series_info")
+
+        /** Details of one movie (get_vod_info), or null when the panel has none. */
+        fun movieInfo(movieUrl: String): MediaInfo? {
+            val (login, id) = XtreamLogin.fromStreamUrl(movieUrl) ?: return null
+            val body = XtreamClient(login).get(login.api("get_vod_info", "&vod_id=$id"))
+            if (!body.startsWith("{")) return null
+            return MediaInfo.fromXtream(JSONObject(body).optJSONObject("info"))
+        }
+
+        /** Details of a series from its get_series_info URL. */
+        fun seriesInfo(infoUrl: String): MediaInfo? {
+            val login = XtreamLogin.fromUrl(infoUrl) ?: return null
+            val body = XtreamClient(login).get(infoUrl)
+            if (!body.startsWith("{")) return null
+            return MediaInfo.fromXtream(JSONObject(body).optJSONObject("info"))
+        }
+
+        /**
+         * Does this provider offer movie / series details? Asks for the details of a few movies
+         * (or series) and checks that at least one comes back with real content.
+         */
+        fun providerHasInfo(channels: List<Channel>): Boolean {
+            val movies = channels.filter { it.type == ContentType.MOVIE && XtreamLogin.fromStreamUrl(it.url) != null }
+            val series = channels.filter { isSeriesInfoUrl(it.url) }
+            val samples = movies.shuffled().take(3).map { { movieInfo(it.url) } } + series.shuffled().take(2).map { { seriesInfo(it.url) } }
+            return samples.any { probe -> runCatching { probe() }.getOrNull() != null }
+        }
 
         /** Fetches the episodes of one series from its get_series_info URL. */
         fun loadEpisodes(infoUrl: String, showName: String, group: String): List<Episode> {

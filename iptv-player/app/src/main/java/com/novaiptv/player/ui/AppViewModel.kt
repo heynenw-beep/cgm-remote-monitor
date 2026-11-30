@@ -182,6 +182,36 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun endTask(id: String) = _tasks.update { list -> list.filterNot { it.id == id } }
 
+    // ---------- movie / series details from the provider ----------
+
+    private val _info = MutableStateFlow<Map<String, com.novaiptv.player.data.MediaInfo?>>(emptyMap())
+    /** Loaded details by channel key (movies) or info URL (series); null value = provider has none. */
+    val info: StateFlow<Map<String, com.novaiptv.player.data.MediaInfo?>> = _info.asStateFlow()
+
+    private fun hostOf(url: String) = runCatching { java.net.URI(url).let { "${it.host}:${it.port}" } }.getOrNull()
+
+    /** Details are only requested from providers that were found to offer them. */
+    private fun providerHasInfo(url: String): Boolean {
+        val host = hostOf(url) ?: return false
+        return playlists.value.any { it.hasInfo == true && hostOf(it.source) == host }
+    }
+
+    fun loadInfo(movie: Channel) = loadInfo(movie.key, movie.url) { com.novaiptv.player.data.XtreamClient.movieInfo(movie.url) }
+
+    fun loadInfo(show: Show) {
+        val url = show.infoUrl ?: return
+        loadInfo(url, url) { com.novaiptv.player.data.XtreamClient.seriesInfo(url) }
+    }
+
+    private fun loadInfo(key: String, url: String, load: () -> com.novaiptv.player.data.MediaInfo?) {
+        if (key in _info.value || !providerHasInfo(url)) return
+        _info.update { it + (key to null) }
+        viewModelScope.launch {
+            val result = repo.mediaInfo(key, load)
+            _info.update { it + (key to result) }
+        }
+    }
+
     private val _logoCache = MutableStateFlow(LogoCacheStatus())
     val logoCache: StateFlow<LogoCacheStatus> = _logoCache.asStateFlow()
 

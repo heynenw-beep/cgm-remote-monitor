@@ -191,7 +191,8 @@ private fun PlaylistRow(playlist: Playlist, onDelete: () -> Unit) {
             Text(
                 if (playlist.lastUpdated == 0L) "Not downloaded yet"
                 else "${playlist.channelCount} entries · updated ${DateUtils.getRelativeTimeSpanString(playlist.lastUpdated)}" +
-                    (if (playlist.epgUrl != null) " · TV guide" else ""),
+                    (if (playlist.epgUrl != null) " · TV guide" else "") +
+                    (if (playlist.hasInfo == true) " · Movie & series info" else ""),
                 style = MaterialTheme.typography.labelMedium, color = Nova.Subtle,
             )
         }

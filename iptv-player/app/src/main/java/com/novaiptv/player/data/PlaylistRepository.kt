@@ -196,11 +196,17 @@ class PlaylistRepository(private val context: Context) {
         progress?.invoke(0.95f, "Reading playlist…")
         cacheFile(playlist.id).writeText(text)
         val channels = M3uParser.parse(text)
+        // Does the provider offer details for movies / series? If not, nothing is shown.
+        val hasInfo = if (channels.any { it.isVod }) {
+            progress?.invoke(0.97f, "Checking movie & series info…")
+            runCatching { XtreamClient.providerHasInfo(channels) }.getOrDefault(false)
+        } else false
         save(current().map {
             if (it.id == playlist.id) it.copy(
                 lastUpdated = System.currentTimeMillis(),
                 channelCount = channels.size,
                 epgUrl = it.epgUrl ?: epg,
+                hasInfo = hasInfo,
             ) else it
         })
         channels
@@ -219,6 +225,22 @@ class PlaylistRepository(private val context: Context) {
             t.startsWith("{") || t.startsWith("[") -> "the server sent JSON instead of a playlist: ${t.take(80)}"
             else -> "the server sent ${t.length} characters that are not a playlist: ${t.take(60)}"
         }.redactCredentials()
+    }
+
+    private val infoDir get() = File(context.filesDir, "info").apply { mkdirs() }
+
+    /** Movie / series details, cached on the device for 30 days (empty results for 2 days). */
+    suspend fun mediaInfo(key: String, load: () -> MediaInfo?): MediaInfo? = withContext(Dispatchers.IO) {
+        val file = File(infoDir, "${key.hashCode().toUInt()}.json")
+        val age = System.currentTimeMillis() - file.lastModified()
+        if (file.exists()) {
+            val o = runCatching { JSONObject(file.readText()) }.getOrNull()
+            val empty = o?.optBoolean("none") == true
+            if (o != null && age < (if (empty) 2 else 30) * 24 * 3600_000L) return@withContext if (empty) null else MediaInfo.fromJson(o)
+        }
+        val info = runCatching { load() }.getOrElse { return@withContext null }
+        runCatching { file.writeText((info?.toJson() ?: JSONObject().put("none", true)).toString()) }
+        info
     }
 
     /** Returns cached channels, or null if this playlist was never downloaded. */
@@ -257,7 +279,7 @@ class PlaylistRepository(private val context: Context) {
     private fun encode(list: List<Playlist>): String = JSONArray().apply {
         list.forEach {
             put(JSONObject().put("id", it.id).put("name", it.name).put("source", it.source)
-                .put("updated", it.lastUpdated).put("count", it.channelCount).put("epg", it.epgUrl ?: ""))
+                .put("updated", it.lastUpdated).put("count", it.channelCount).put("epg", it.epgUrl ?: "").put("info", when (it.hasInfo) { true -> 1; false -> 0; null -> -1 }))
         }
     }.toString()
 
@@ -267,7 +289,8 @@ class PlaylistRepository(private val context: Context) {
         return (0 until arr.length()).map {
             val o = arr.getJSONObject(it)
             Playlist(o.getString("id"), o.getString("name"), o.getString("source"),
-                o.optLong("updated"), o.optInt("count"), o.optString("epg").ifBlank { null })
+                o.optLong("updated"), o.optInt("count"), o.optString("epg").ifBlank { null },
+                when (o.optInt("info", -1)) { 1 -> true; 0 -> false; else -> null })
         }
     }
 }

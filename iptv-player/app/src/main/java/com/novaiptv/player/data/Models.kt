@@ -48,6 +48,8 @@ data class Playlist(
     val channelCount: Int = 0,
     /** XMLTV guide URL (from the playlist header url-tvg / x-tvg-url, or typed by the user). */
     val epgUrl: String? = null,
+    /** Whether the provider offers movie / series details (null = not checked yet). */
+    val hasInfo: Boolean? = null,
 )
 
 data class ChannelGroup(val name: String, val count: Int)

@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.novaiptv.player.data.MediaInfo
 import com.novaiptv.player.data.MovieTitle
 import com.novaiptv.player.data.Versions
 import com.novaiptv.player.data.WatchProgress
@@ -102,8 +103,12 @@ fun MoviesScreen(vm: AppViewModel) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val screenH = maxHeight
             val hero = selected
+            val infoMap by vm.info.collectAsState()
+            LaunchedEffect(hero?.key) { hero?.let { vm.loadInfo(vm.bestVersion(it, languages)) } }
+            val heroInfo = hero?.versions?.firstNotNullOfOrNull { infoMap[it.key] }
             if (hero != null) {
-                Poster(hero.title, hero.poster, Modifier.align(Alignment.TopEnd).fillMaxWidth(0.6f).fillMaxHeight(0.82f), backdrop = true)
+                Poster(hero.title, heroInfo?.backdrop ?: hero.poster ?: heroInfo?.poster,
+                    Modifier.align(Alignment.TopEnd).fillMaxWidth(0.6f).fillMaxHeight(0.82f), backdrop = true)
                 Box(Modifier.fillMaxSize().heroScrim())
             }
             Column(Modifier.fillMaxSize().padding(start = 36.dp, top = 22.dp)) {
@@ -121,7 +126,7 @@ fun MoviesScreen(vm: AppViewModel) {
                         style = MaterialTheme.typography.bodyLarge, color = Nova.MutedForeground,
                     )
                 } else {
-                    MovieHero(vm, hero, progress, favorites, languages, Modifier.fillMaxWidth(0.62f))
+                    MovieHero(vm, hero, heroInfo, progress, favorites, languages, Modifier.fillMaxWidth(0.62f))
                 }
                 Spacer(Modifier.weight(1f))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(end = 36.dp, top = 6.dp, bottom = 6.dp)) {
@@ -162,6 +167,7 @@ private fun Map<String, WatchProgress>.latestFor(t: MovieTitle): WatchProgress? 
 private fun MovieHero(
     vm: AppViewModel,
     movie: MovieTitle,
+    info: MediaInfo?,
     progressMap: Map<String, WatchProgress>,
     favorites: Set<String>,
     languages: Set<String>,
@@ -181,13 +187,26 @@ private fun MovieHero(
             style = MaterialTheme.typography.displayMedium.copy(fontSize = MaterialTheme.typography.displayMedium.fontSize * 0.8f),
             color = Nova.Foreground, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        Text(version.group, style = MaterialTheme.typography.titleMedium, color = Nova.Accent, maxLines = 1)
+        Text(info?.genre ?: version.group, style = MaterialTheme.typography.titleMedium, color = Nova.Accent, maxLines = 1)
         VSpace(4.dp)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val meta = listOfNotNull(movie.year?.toString(), progress?.duration?.takeIf { it > 0 }?.let(::formatShort)).joinToString("  •  ")
+            val meta = listOfNotNull(
+                (movie.year ?: info?.releaseDate?.take(4)?.toIntOrNull())?.toString(),
+                info?.durationMinutes?.let { formatShort(it * 60_000L) } ?: progress?.duration?.takeIf { it > 0 }?.let(::formatShort),
+                info?.rating?.let { "★ %.1f".format(it) },
+            ).joinToString("  •  ")
             if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodyLarge, color = Nova.Foreground)
             if (movie.versions.size == 1) Tag(Versions.label(version))
             else Text("${movie.versions.size} versions", style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground)
+        }
+        // Details from the provider, only when it offers them.
+        info?.plot?.let {
+            VSpace(6.dp)
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = Nova.Foreground.copy(alpha = 0.9f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        val credits = listOfNotNull(info?.director?.let { "Director: $it" }, info?.cast?.let { "Cast: $it" }).joinToString("   ")
+        if (credits.isNotBlank()) {
+            Text(credits, style = MaterialTheme.typography.labelMedium, color = Nova.MutedForeground, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (movie.versions.size > 1) {
             // All versions of this film: language · quality · codec.

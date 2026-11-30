@@ -27,6 +27,7 @@ class ProviderCompatibilityTest {
     private val server = MockWebServer()
     private lateinit var base: String
     private var m3uExportEnabled = true
+    private var providerHasInfo = true
     private val repo get() = PlaylistRepository(ApplicationProvider.getApplicationContext())
 
     private val m3u = """
@@ -55,6 +56,10 @@ class ProviderCompatibilityTest {
                     "get_vod_streams" -> """[{"name":"Havoc (2025)","stream_id":201,"stream_icon":"http://img/havoc.jpg","category_id":"3","container_extension":"mkv"}]"""
                     "get_series_categories" -> """[{"category_id":"9","category_name":"Sci-Fi"}]"""
                     "get_series" -> """[{"name":"Chrono Fall","series_id":301,"cover":"http://img/cf.jpg","category_id":"9"}]"""
+                    "get_vod_info" -> if (providerHasInfo) """{"info":{"plot":"A cryptographer takes matters into his own hands.","genre":"Action, Thriller",
+                        "cast":"Actor One, Actor Two","director":"Some Director","rating":"7.2","duration_secs":"6720",
+                        "backdrop_path":["http://img/backdrop.jpg"],"tmdb_id":"1234","releasedate":"2025-04-09"},"movie_data":{}}"""
+                        else """{"info":[],"movie_data":{"stream_id":201}}"""
                     "get_series_info" -> """{"info":{"cover":"http://img/cf.jpg"},"episodes":{"1":[
                         {"id":"4001","episode_num":1,"title":"Chrono Fall - Pilot","season":1,"container_extension":"mp4","info":{}},
                         {"id":"4002","episode_num":2,"title":"Paradox","season":1,"container_extension":"mp4","info":{"movie_image":"http://img/e2.jpg"}}]}}"""
@@ -121,6 +126,31 @@ class ProviderCompatibilityTest {
         assertEquals(listOf("a", "Show S01 E02", "b"), h.map { it.channel.name })
         assertEquals("Show", h[1].showName)
         assertEquals(ContentType.SERIES, h[1].channel.type)
+    }
+
+    @Test fun detectsWhetherProviderOffersMovieInfo() = runBlocking {
+        m3uExportEnabled = false
+        providerHasInfo = true
+        load("$base/get.php?username=alice&password=s3cret&type=m3u_plus")
+        assertEquals(true, repo.playlists.first().last { it.channelCount > 0 }.hasInfo)
+        val info = XtreamClient.movieInfo("$base/movie/alice/s3cret/201.mkv")!!
+        assertEquals("Action, Thriller", info.genre)
+        assertEquals(112, info.durationMinutes)
+        assertEquals(7.2, info.rating!!, 0.01)
+        assertEquals("http://img/backdrop.jpg", info.backdrop)
+
+        providerHasInfo = false
+        load("$base/get.php?username=alice&password=s3cret&type=m3u_plus")
+        assertEquals(false, repo.playlists.first().last { it.channelCount > 0 }.hasInfo)
+        assertEquals(null, XtreamClient.movieInfo("$base/movie/alice/s3cret/201.mkv"))
+    }
+
+    @Test fun parsesInfoFieldVariants() {
+        val i = MediaInfo.fromXtream(org.json.JSONObject("""{"description":"Plot","rating_5based":3.5,"duration":"01:52:00","backdrop_path":"http://img/b.jpg"}"""))!!
+        assertEquals("Plot", i.plot)
+        assertEquals(7.0, i.rating!!, 0.01)
+        assertEquals(112, i.durationMinutes)
+        assertEquals(null, MediaInfo.fromXtream(org.json.JSONObject("""{"plot":"","cast":null,"rating":"0","cover":"http://img/c.jpg"}""")))
     }
 
     @Test fun wrongPasswordGivesReadableErrorWithoutCredentials() {
