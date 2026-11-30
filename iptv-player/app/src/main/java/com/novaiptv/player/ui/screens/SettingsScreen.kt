@@ -434,8 +434,9 @@ private fun AppLanguageSection() {
     val choice = remember { mutableStateOf(com.novaiptv.player.i18n.I18n.choice(context)) }
     Text(tr("Language of the app"), style = MaterialTheme.typography.titleMedium, color = Nova.Foreground)
     Spacer(Modifier.height(8.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(com.novaiptv.player.i18n.I18n.AUTO to tr("Automatic (device language)"), "fr" to "Français", "en" to "English").forEach { (code, label) ->
+    val options = listOf(com.novaiptv.player.i18n.I18n.AUTO to tr("Automatic (device language)")) + com.novaiptv.player.i18n.I18n.LANGUAGES
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 4.dp, horizontal = 2.dp)) {
+        items(options) { (code, label) ->
             Chip(label, choice.value == code) {
                 if (choice.value != code) {
                     choice.value = code

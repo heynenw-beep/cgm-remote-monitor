@@ -12,25 +12,55 @@ import java.util.Locale
 object I18n {
     const val AUTO = "auto"
     private const val PREFS = "i18n"
+
+    /** Supported languages (code → name in that language). Files: i18n/catalog.json (fr, en) and i18n/<code>.json. */
+    val LANGUAGES: List<Pair<String, String>> = listOf(
+        "fr" to "Français", "en" to "English", "es" to "Español", "pt" to "Português", "de" to "Deutsch",
+        "it" to "Italiano", "nl" to "Nederlands", "pl" to "Polski", "tr" to "Türkçe", "ru" to "Русский",
+        "ar" to "العربية", "zh" to "中文", "hi" to "हिन्दी", "ja" to "日本語",
+    )
+    private val RTL = setOf("ar", "he", "fa", "ur")
+    /** Device locale, kept to restore it when the user goes back to "automatic". */
+    private val systemLocale: Locale = Locale.getDefault()
+
     private var table: Map<String, String> = emptyMap()
+    private var english: Map<String, String> = emptyMap()
 
     @Volatile var language: String = "fr"
         private set
 
+    /** Right-to-left layout (Arabic). */
+    val isRtl: Boolean get() = language in RTL
+
     fun load(context: Context) {
-        val chosen = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("lang", AUTO) ?: AUTO
-        language = if (chosen == AUTO) (if (Locale.getDefault().language == "fr") "fr" else "en") else chosen
-        table = runCatching {
-            val json = JSONObject(context.assets.open("catalog.json").bufferedReader().use { it.readText() })
-            buildMap {
-                json.keys().forEach { key ->
-                    json.optJSONObject(key)?.optString(language)?.takeIf { it.isNotEmpty() }?.let { put(key, it) }
-                }
+        val chosen = choice(context)
+        val device = systemLocale.language
+        language = when {
+            chosen != AUTO -> chosen
+            LANGUAGES.any { it.first == device } -> device
+            else -> "en"
+        }
+        // Dates and numbers follow the chosen language too.
+        Locale.setDefault(if (chosen != AUTO) Locale.forLanguageTag(language) else systemLocale)
+        val catalog = runCatching {
+            JSONObject(context.assets.open("catalog.json").bufferedReader().use { it.readText() })
+        }.getOrNull()
+        fun fromCatalog(lang: String): Map<String, String> = buildMap {
+            catalog?.keys()?.forEach { key ->
+                catalog.optJSONObject(key)?.optString(lang)?.takeIf { it.isNotEmpty() }?.let { put(key, it) }
             }
-        }.getOrDefault(emptyMap())
+        }
+        english = fromCatalog("en")
+        table = when (language) {
+            "fr", "en" -> fromCatalog(language)
+            else -> runCatching {
+                val json = JSONObject(context.assets.open("$language.json").bufferedReader().use { it.readText() })
+                buildMap { json.keys().forEach { k -> json.optString(k).takeIf { it.isNotEmpty() }?.let { put(k, it) } } }
+            }.getOrDefault(emptyMap())
+        }
     }
 
-    /** Saved choice: "auto", "fr" or "en" (applied on the next start / activity recreation). */
+    /** Saved choice: "auto" or a language code (applied when the screen is recreated). */
     fun choice(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("lang", AUTO) ?: AUTO
 
@@ -39,7 +69,9 @@ object I18n {
         load(context)
     }
 
-    fun translate(source: String): String = table[source] ?: source
+    /** Translation for the current language, else English, else the source text. */
+    fun translate(source: String): String =
+        table[source] ?: if (language == "fr") source else english[source] ?: source
 }
 
 /** Translates a UI text (see [I18n]). */

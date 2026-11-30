@@ -63,7 +63,13 @@ class MainActivity : AppCompatActivity() {
         setContent {
             NovaTheme {
                 BackHandler { if (!vm.back()) finish() }
-                CompositionLocalProvider(LocalVoiceSearch provides ::startVoiceSearch) {
+                CompositionLocalProvider(
+                    LocalVoiceSearch provides ::startVoiceSearch,
+                    // Arabic: mirrored, right-to-left layout.
+                    androidx.compose.ui.platform.LocalLayoutDirection provides
+                        if (com.novaiptv.player.i18n.I18n.isRtl) androidx.compose.ui.unit.LayoutDirection.Rtl
+                        else androidx.compose.ui.unit.LayoutDirection.Ltr,
+                ) {
                     Box(Modifier.fillMaxSize()) {
                         AnimatedContent(vm.route, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "route") { route ->
                             when (route) {
