@@ -33,3 +33,18 @@ class AvatarLibraryTest {
         (Profile.DEFAULTS + Profile.GUEST).forEach { assertNotNull(it.name, AvatarLibrary.drawable(it.icon)) }
     }
 }
+
+class AvatarRandomTest {
+    @org.junit.Test fun randomNeverRepeatsTheCurrentAvatarAndCoversTheLibrary() {
+        val rnd = kotlin.random.Random(42)
+        var current: String? = "img:av1_1a"
+        val seen = HashSet<String>()
+        repeat(2000) {
+            val next = AvatarLibrary.random(current, rnd)
+            org.junit.Assert.assertNotEquals(current, next)
+            org.junit.Assert.assertTrue(AvatarLibrary.categoryOf(next) >= 0)
+            seen += next; current = next
+        }
+        org.junit.Assert.assertEquals(93, seen.size)   // every avatar can come up
+    }
+}

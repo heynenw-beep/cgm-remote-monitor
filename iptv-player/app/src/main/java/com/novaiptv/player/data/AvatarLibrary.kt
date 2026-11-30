@@ -124,4 +124,12 @@ object AvatarLibrary {
     fun drawable(icon: String?): Int? = icon?.takeIf { it.startsWith(PREFIX) }?.let { drawables[it.removePrefix(PREFIX)] }
 
     fun icon(id: String) = PREFIX + id
+
+    /** A random avatar, always different from [current]. */
+    fun random(current: String?, random: kotlin.random.Random = kotlin.random.Random.Default): String {
+        val all = categories.flatMap { it.ids }.map(::icon).filter { it != current }
+        return all[random.nextInt(all.size)]
+    }
+
+    fun categoryOf(icon: String?): Int = categories.indexOfFirst { c -> c.ids.any { icon(it) == icon } }
 }

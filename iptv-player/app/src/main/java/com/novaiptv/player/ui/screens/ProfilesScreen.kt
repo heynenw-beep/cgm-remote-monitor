@@ -28,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -336,6 +337,8 @@ private fun ProfileEditor(
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Personnage", style = MaterialTheme.typography.labelLarge, color = Nova.MutedForeground, modifier = Modifier.weight(1f))
+                PillButton("Aléatoire", Icons.Rounded.Casino, { p = p.copy(icon = com.novaiptv.player.data.AvatarLibrary.random(p.icon)) })
+                Spacer(Modifier.width(8.dp))
                 PillButton("Choisir un avatar", Icons.Rounded.Edit, { pickingAvatar = true })
             }
             Spacer(Modifier.height(12.dp))
@@ -380,7 +383,12 @@ private fun ProfileEditor(
             }
         }
     }
-    if (pickingAvatar) AvatarPicker(p.icon, onPick = { p = p.copy(icon = it); pickingAvatar = false }, onDismiss = { pickingAvatar = false })
+    if (pickingAvatar) AvatarPicker(
+        p.icon,
+        onPick = { p = p.copy(icon = it); pickingAvatar = false },
+        onDismiss = { pickingAvatar = false },
+        onRandom = { p = p.copy(icon = it) },
+    )
     if (settingPin) PinDialog("Nouveau code PIN", "4 chiffres pour verrouiller ce profil", false,
         onPin = { pin -> p = p.withPin(pin); settingPin = false }, onDismiss = { settingPin = false })
 }
@@ -489,10 +497,14 @@ private fun ProfileMenu(vm: AppViewModel, active: Profile, onClose: () -> Unit) 
 
 /** Avatar library: category chips and a grid of the 93 illustrated characters. */
 @Composable
-internal fun AvatarPicker(current: String?, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun AvatarPicker(current: String?, onPick: (String) -> Unit, onDismiss: () -> Unit, onRandom: (String) -> Unit = {}) {
     val categories = com.novaiptv.player.data.AvatarLibrary.categories
     var category by remember {
-        mutableStateOf(categories.indexOfFirst { c -> c.ids.any { com.novaiptv.player.data.AvatarLibrary.icon(it) == current } }.coerceAtLeast(0))
+        mutableStateOf(com.novaiptv.player.data.AvatarLibrary.categoryOf(current).coerceAtLeast(0))
+    }
+    // A random draw jumps to the drawn avatar's category; the picker stays open for another try.
+    LaunchedEffect(current) {
+        com.novaiptv.player.data.AvatarLibrary.categoryOf(current).takeIf { it >= 0 }?.let { category = it }
     }
     val first = remember { FocusRequester() }
     LaunchedEffect(category) { runCatching { first.requestFocus() } }
@@ -501,8 +513,17 @@ internal fun AvatarPicker(current: String?, onPick: (String) -> Unit, onDismiss:
             Modifier.fillMaxWidth(0.9f).clip(RoundedCornerShape(com.novaiptv.player.ui.theme.Radius.Card)).background(Nova.Surface)
                 .glass(RoundedCornerShape(com.novaiptv.player.ui.theme.Radius.Card)).padding(24.dp),
         ) {
-            Text("Bibliothèque d'avatars", style = MaterialTheme.typography.headlineMedium, color = Nova.Foreground)
-            Text("${categories.sumOf { it.ids.size }} personnages", style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (current != null) {
+                    ProfileAvatar(Profile("x", "", icon = current), 72.dp)
+                    Spacer(Modifier.width(16.dp))
+                }
+                Column(Modifier.weight(1f)) {
+                    Text("Bibliothèque d'avatars", style = MaterialTheme.typography.headlineMedium, color = Nova.Foreground)
+                    Text("${categories.sumOf { it.ids.size }} personnages", style = MaterialTheme.typography.bodyMedium, color = Nova.MutedForeground)
+                }
+                PillButton("Aléatoire", Icons.Rounded.Casino, { onRandom(com.novaiptv.player.data.AvatarLibrary.random(current)) }, primary = true)
+            }
             Spacer(Modifier.height(12.dp))
             // Opens scrolled to the category of the current avatar.
             val chips = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (category - 1).coerceAtLeast(0))
@@ -529,7 +550,10 @@ internal fun AvatarPicker(current: String?, onPick: (String) -> Unit, onDismiss:
             }
             }
             Spacer(Modifier.height(18.dp))
-            PillButton("Fermer", null, onDismiss)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (current != null) PillButton("Valider", Icons.Rounded.Check, { onPick(current) }, primary = true)
+                PillButton("Fermer", null, onDismiss)
+            }
         }
     }
 }
